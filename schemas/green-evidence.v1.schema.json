@@ -56,7 +56,8 @@
       "required": ["repository", "revision"],
       "properties": {
         "repository": {"$ref": "#/$defs/repo_name"},
-        "revision": {"$ref": "#/$defs/sha"}
+        "revision": {"$ref": "#/$defs/sha"},
+        "base_revision": {"$ref": "#/$defs/sha"}
       }
     },
     "change": {

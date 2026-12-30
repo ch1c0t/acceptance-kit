@@ -17,7 +17,8 @@ module AcceptanceKit
         "verified" : "failed"
       {"schema" => "acceptance.red.v1", "status" => status,
         "project" => manifest.fetch("project"), "suite" =>
-        {"repository" => suite, "revision" => options.head},
+        {"repository" => suite, "revision" => options.head,
+          "base_revision" => options.base},
         "change" => change, "run" => run, "proofs" => proofs}
     rescue ArgumentError
       raise Error, "run attempt must be an integer"

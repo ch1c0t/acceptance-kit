@@ -42,9 +42,8 @@ module AcceptanceKit
     end
 
     def clone_url(value)
-      valid = value.is_a?(String) &&
-        value.match?(/\A(?:https|ssh|file):\/\//)
-      raise Error, "invalid clone_url" unless valid
+      valid = value.is_a?(String) && value.match?(/\A(?:https|ssh):\/\//)
+      raise Error, "clone_url must use HTTPS or SSH" unless valid
     end
 
     def commands(value, name, minimum: 0)
