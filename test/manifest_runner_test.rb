@@ -19,6 +19,13 @@ class ManifestRunnerTest < Minitest::Test
     end
   end
 
+  def test_requires_fixture_artifact_binding
+    @data["runner"]["environment"] = {}
+    assert_raises(AcceptanceKit::Error) do
+      AcceptanceKit::Manifest.validate(@data)
+    end
+  end
+
   def test_requires_report_placeholder
     @data["runner"]["command"].delete("{report}")
     assert_raises(AcceptanceKit::Error) do
