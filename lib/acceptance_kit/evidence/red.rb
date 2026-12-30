@@ -5,7 +5,8 @@ module AcceptanceKit
     module_function
 
     def validate(data)
-      raise Error, "wrong RED evidence schema" unless data["schema"] == "acceptance.red.v1"
+      raise Error, "wrong RED evidence schema" unless
+        data["schema"] == "acceptance.red.v1"
       EvidenceCommon.repository(data, "project")
       suite = EvidenceCommon.pinned(data, "suite")
       change = EvidenceCommon.change(data)
@@ -17,23 +18,26 @@ module AcceptanceKit
       statuses = proofs.map { |proof| validate_proof(proof) }
       ids = proofs.map { |proof| proof.fetch("id") }
       raise Error, "duplicate proof ID" unless ids.uniq == ids
-      status = statuses.all? { |value| value == "verified" } ? "verified" : "failed"
-      raise Error, "RED status does not match proof results" unless data["status"] == status
+      status = statuses.all? { |value| value == "verified" } ?
+        "verified" : "failed"
+      raise Error, "RED status does not match results" unless
+        data["status"] == status
       data
     end
 
     def validate_proof(proof)
-      proof = Validation.object(proof, "proof")
-      Validation.string(proof.fetch("id"), "proof ID")
-      tests = Validation.array(proof.fetch("tests"), "tests", minimum: 1)
+      item = Validation.object(proof, "proof")
+      Validation.string(item.fetch("id"), "proof ID")
+      tests = Validation.array(item.fetch("tests"), "tests", minimum: 1)
       tests.each { |path| Validation.path(path, "test path") }
       raise Error, "duplicate test path" unless tests.uniq == tests
-      target = Validation.object(proof.fetch("known_bad"), "known_bad")
+      target = Validation.object(item.fetch("known_bad"), "known_bad")
       Validation.repository(target.fetch("repository"), "target repository")
       Validation.revision(target.fetch("revision"), "target revision")
-      status = proof.fetch("status")
-      raise Error, "invalid proof status" unless %w[verified failed].include?(status)
-      status == "verified" ? verify_result(proof) : validate_failure(proof)
+      status = item.fetch("status")
+      raise Error, "invalid proof status" unless
+        %w[verified failed].include?(status)
+      status == "verified" ? verify_result(item) : validate_failure(item)
       status
     end
 
@@ -50,9 +54,9 @@ module AcceptanceKit
       %w[process_exit_code tests_total tests_failed].each do |key|
         raise Error, "RED #{key} differs" unless result[key] == expected[key]
       end
-      expected.fetch("failure_contains").each do |fragment|
-        found = result["failure_messages"].any? { |msg| msg.include?(fragment) }
-        raise Error, "failure fragment absent: #{fragment}" unless found
+      expected.fetch("failure_contains").each do |part|
+        found = result["failure_messages"].any? { |msg| msg.include?(part) }
+        raise Error, "failure fragment absent: #{part}" unless found
       end
     end
 

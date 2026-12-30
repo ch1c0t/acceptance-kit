@@ -4,12 +4,13 @@
   "project": {"repository": "ch1c0t/example-service"},
   "suite": {
     "repository": "ch1c0t/example-service.acceptance",
-    "revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    "revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "base_revision": "cccccccccccccccccccccccccccccccccccccccc"
   },
   "change": {
     "repository": "ch1c0t/example-service.acceptance",
-    "pull_request": 12,
-    "revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    "revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "id": "change-12"
   },
   "run": {
     "id": "local-example",

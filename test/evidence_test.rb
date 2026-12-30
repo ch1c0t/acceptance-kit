@@ -15,6 +15,15 @@ class EvidenceTest < Minitest::Test
     end
   end
 
+  def test_rejects_relative_change_url
+    path = File.join(ROOT, "examples/red-evidence.json")
+    data = JSON.parse(File.read(path))
+    data["change"]["url"] = "/pull/1"
+    assert_raises(AcceptanceKit::Error) do
+      AcceptanceKit::RedEvidence.validate(data)
+    end
+  end
+
   def test_accepts_green_example
     path = File.join(ROOT, "examples/green-evidence.json")
     assert_equal "passed", AcceptanceKit::Evidence.load(path)["status"]

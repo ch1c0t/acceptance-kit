@@ -1,0 +1,45 @@
+require "optparse"
+
+module AcceptanceKit
+  class RunnerOptions
+    attr_reader :root, :manifest, :base, :head, :work_dir
+    attr_reader :evidence, :report, :change_id, :change_url
+    attr_reader :run_id, :run_url, :attempt
+
+    def initialize(values)
+      values.each { |key, value| instance_variable_set("@#{key}", value) }
+    end
+
+    def self.parse(args, env = ENV)
+      values = defaults(env)
+      parser(values).parse!(args)
+      raise Error, "unexpected arguments" unless args.empty?
+      raise Error, "--base and --head are required" unless
+        values[:base] && values[:head]
+      new(values)
+    rescue OptionParser::ParseError => error
+      raise Error, error.message
+    end
+
+    def self.defaults(env)
+      {root: Dir.pwd, manifest: ".acceptance-kit.yml",
+        base: env["BASE_SHA"], head: env["HEAD_SHA"],
+        work_dir: "build/acceptance-proof-work",
+        evidence: "build/acceptance.red-evidence.json",
+        report: "build/acceptance.red-report.md",
+        change_id: env["ACCEPTANCE_CHANGE_ID"],
+        change_url: env["ACCEPTANCE_CHANGE_URL"],
+        run_id: env["GITHUB_RUN_ID"],
+        run_url: env["GITHUB_RUN_URL"],
+        attempt: env.fetch("GITHUB_RUN_ATTEMPT", "1")}
+    end
+
+    def self.parser(values)
+      OptionParser.new do |p|
+        values.each_key do |key|
+          p.on("--#{key.to_s.tr('_', '-')} VALUE") { |v| values[key] = v }
+        end
+      end
+    end
+  end
+end
