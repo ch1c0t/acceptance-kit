@@ -16,8 +16,8 @@
   },
   "change": {
     "repository": "ch1c0t/example-service",
-    "pull_request": 27,
-    "revision": "dddddddddddddddddddddddddddddddddddddddd"
+    "revision": "dddddddddddddddddddddddddddddddddddddddd",
+    "id": "change-27"
   },
   "run": {
     "id": "local-example",

@@ -1,0 +1,28 @@
+require_relative "test_helper"
+
+class ManifestRunnerTest < Minitest::Test
+  def setup
+    @data = YAML.safe_load_file(
+      File.join(ROOT, "examples/proof-manifest.yml")
+    )
+  end
+
+  def test_accepts_runner_adapter
+    assert_equal "rspec-json-v1",
+      AcceptanceKit::Manifest.validate(@data).fetch("runner").fetch("adapter")
+  end
+
+  def test_rejects_unknown_command_placeholder
+    @data["runner"]["command"][0] = "{shell}"
+    assert_raises(AcceptanceKit::Error) do
+      AcceptanceKit::Manifest.validate(@data)
+    end
+  end
+
+  def test_requires_report_placeholder
+    @data["runner"]["command"].delete("{report}")
+    assert_raises(AcceptanceKit::Error) do
+      AcceptanceKit::Manifest.validate(@data)
+    end
+  end
+end

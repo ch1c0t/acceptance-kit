@@ -1,5 +1,6 @@
 require "yaml"
 require_relative "manifest/proof"
+require_relative "manifest/test_runner"
 
 module AcceptanceKit
   class Manifest
@@ -19,6 +20,7 @@ module AcceptanceKit
         Validation.repository(item.fetch("repository"), "#{key} repository")
       end
       validate_selection(data.fetch("selection"))
+      TestRunnerManifest.validate(data.fetch("runner"))
       ProofManifest.validate_all(data.fetch("proofs"),
         data["selection"].fetch("test_roots"))
       data
@@ -26,7 +28,8 @@ module AcceptanceKit
 
     def self.validate_selection(value)
       item = Validation.object(value, "selection")
-      roots = Validation.array(item.fetch("test_roots"), "test roots", minimum: 1)
+      roots = Validation.array(item.fetch("test_roots"), "test roots",
+        minimum: 1)
       roots.each { |root| Validation.path(root, "test root") }
       unless roots.all? { |root| root.end_with?("/") }
         raise Error, "test roots must end with /"

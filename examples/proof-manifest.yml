@@ -11,6 +11,21 @@ selection:
     - spec/spec_helper.rb
   manifest_paths:
     - .acceptance-kit.yml
+runner:
+  adapter: rspec-json-v1
+  command:
+    - bundle
+    - exec
+    - rspec
+    - --format
+    - progress
+    - --format
+    - json
+    - --out
+    - "{report}"
+    - "{tests}"
+  environment:
+    ACCEPTANCE_SUBJECT: "{artifact}"
 proofs:
   - id: signals.default-disposition
     description: Child processes retain the default signal disposition.

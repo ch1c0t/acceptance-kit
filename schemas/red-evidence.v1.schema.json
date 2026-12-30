@@ -48,11 +48,12 @@
     "change": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["repository", "pull_request", "revision"],
+      "required": ["repository", "revision"],
       "properties": {
         "repository": {"$ref": "#/$defs/repo_name"},
-        "pull_request": {"type": "integer", "minimum": 1},
-        "revision": {"$ref": "#/$defs/sha"}
+        "revision": {"$ref": "#/$defs/sha"},
+        "id": {"type": "string", "minLength": 1},
+        "url": {"type": "string", "format": "uri"}
       }
     },
     "run": {

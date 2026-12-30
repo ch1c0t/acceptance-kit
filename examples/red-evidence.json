@@ -8,8 +8,8 @@
   },
   "change": {
     "repository": "ch1c0t/example-service.acceptance",
-    "pull_request": 12,
-    "revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    "revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "id": "change-12"
   },
   "run": {
     "id": "local-example",

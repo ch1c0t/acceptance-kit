@@ -1,17 +1,25 @@
+require_relative "cli/prove"
+
 module AcceptanceKit
   module CLI
     module_function
 
     def call(args)
-      command, path, extra = args
-      valid = path && !extra
-      raise Error, "usage: acceptance-kit validate-manifest|validate-evidence PATH" unless valid
+      command, *rest = args
       case command
-      when "validate-manifest" then Manifest.load(path)
-      when "validate-evidence" then Evidence.load(path)
-      else raise Error, "unknown command: #{command}"
+      when "validate-manifest" then validate(Manifest, rest)
+      when "validate-evidence" then validate(Evidence, rest)
+      when "prove" then prove(rest)
+      else
+        warn "usage: acceptance-kit validate-manifest|validate-evidence|prove"
+        2
       end
-      puts "VALID: #{path}"
+    end
+
+    def validate(validator, args)
+      raise Error, "expected one path" unless args.size == 1
+      validator.load(args.first)
+      puts "VALID: #{args.first}"
       0
     rescue Error, Errno::ENOENT, KeyError => error
       warn "INVALID: #{error.message}"

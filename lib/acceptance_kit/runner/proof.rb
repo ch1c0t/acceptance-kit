@@ -1,0 +1,37 @@
+module AcceptanceKit
+  class ProofRun
+    def initialize(root, work, runner, fixtures)
+      @root = root
+      @work = work
+      @runner = runner
+      @fixtures = fixtures
+    end
+
+    def call(proof)
+      observed = nil
+      artifact = @fixtures.build(proof)
+      report = report_path(proof)
+      command = TestCommand.call(@root, @runner,
+        proof.fetch("tests"), artifact, report)
+      observed = RSpecReport.call(report, command)
+      ProofVerifier.call(observed, proof.fetch("expected"))
+      result(proof, "verified", observed, nil)
+    rescue StandardError => error
+      result(proof, "failed", observed, error.message)
+    end
+
+    def report_path(proof)
+      name = proof.fetch("id").gsub(/[^a-z0-9._-]/i, "-")
+      File.join(@work, "reports", "#{name}.rspec.json")
+    end
+
+    def result(proof, status, observed, error)
+      data = {"id" => proof.fetch("id"), "tests" => proof.fetch("tests"),
+        "status" => status, "known_bad" => proof.fetch("known_bad"),
+        "expected" => proof.fetch("expected")}
+      data["observed"] = observed if observed
+      data["error"] = error if error
+      data
+    end
+  end
+end

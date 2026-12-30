@@ -1,4 +1,5 @@
 require "time"
+require "uri"
 
 module AcceptanceKit
   module EvidenceCommon
@@ -17,15 +18,22 @@ module AcceptanceKit
     end
 
     def change(data)
-      item = repository(data, "change")
-      Validation.integer(item.fetch("pull_request"), "pull request", minimum: 1)
-      Validation.revision(item.fetch("revision"), "change revision")
+      item = pinned(data, "change")
+      Validation.string(item["id"], "change ID") if item.key?("id")
+      if item.key?("url")
+        uri = URI.parse(Validation.string(item["url"], "change URL"))
+        valid = uri.is_a?(URI::HTTP) && uri.host
+        raise Error, "change URL must be absolute" unless valid
+      end
       item
+    rescue URI::InvalidURIError
+      raise Error, "change URL must be valid"
     end
 
     def run(data)
       item = Validation.object(data.fetch("run"), "run")
-      Validation.integer(item.fetch("attempt", 1), "run attempt", minimum: 1)
+      Validation.integer(item.fetch("attempt", 1), "run attempt",
+        minimum: 1)
       Time.iso8601(Validation.string(item["started_at"], "started_at")) if
         item.key?("started_at")
       item

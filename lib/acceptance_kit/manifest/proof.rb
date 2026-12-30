@@ -12,28 +12,39 @@ module AcceptanceKit
     end
 
     def validate(proof, roots)
-      proof = Validation.object(proof, "proof")
-      id = Validation.string(proof.fetch("id"), "proof ID")
-      valid = id.match?(/\A[a-z0-9][a-z0-9._-]*\z/)
-      raise Error, "invalid proof ID" unless valid
-      Validation.string(proof.fetch("description"), "description")
-      tests = Validation.array(proof.fetch("tests"), "tests", minimum: 1)
-      tests.each { |path| Validation.path(path, "test path") }
-      valid = tests.all? { |path| roots.any? { |root| path.start_with?(root) } }
-      raise Error, "test path is outside test roots" unless valid
-      raise Error, "duplicate test path" unless tests.uniq == tests
-      target(proof.fetch("known_bad"))
-      expected(proof.fetch("expected"))
+      item = Validation.object(proof, "proof")
+      id = Validation.string(item.fetch("id"), "proof ID")
+      raise Error, "invalid proof ID" unless
+        id.match?(/\A[a-z0-9][a-z0-9._-]*\z/)
+      Validation.string(item.fetch("description"), "description")
+      tests(item.fetch("tests"), roots)
+      target(item.fetch("known_bad"))
+      expected(item.fetch("expected"))
       id
+    end
+
+    def tests(value, roots)
+      paths = Validation.array(value, "tests", minimum: 1)
+      paths.each { |path| Validation.path(path, "test path") }
+      valid = paths.all? { |path| roots.any? { |root| path.start_with?(root) } }
+      raise Error, "test path is outside test roots" unless valid
+      raise Error, "duplicate test path" unless paths.uniq == paths
     end
 
     def target(value)
       item = Validation.object(value, "known_bad")
       Validation.repository(item.fetch("repository"), "target repository")
       Validation.revision(item.fetch("revision"), "target revision")
+      clone_url(item["clone_url"]) if item.key?("clone_url")
       commands(item.fetch("prepare", []), "prepare")
       commands(item.fetch("build"), "build", minimum: 1)
       Validation.path(item.fetch("artifact"), "artifact")
+    end
+
+    def clone_url(value)
+      valid = value.is_a?(String) &&
+        value.match?(/\A(?:https|ssh|file):\/\//)
+      raise Error, "invalid clone_url" unless valid
     end
 
     def commands(value, name, minimum: 0)
@@ -47,11 +58,15 @@ module AcceptanceKit
     def expected(value)
       item = Validation.object(value, "expected")
       code = item.fetch("process_exit_code")
-      raise Error, "expected exit code must be nonzero" unless code.is_a?(Integer) && !code.zero?
-      total = Validation.integer(item.fetch("tests_total"), "tests_total", minimum: 1)
-      failed = Validation.integer(item.fetch("tests_failed"), "tests_failed", minimum: 1)
+      raise Error, "expected exit code must be nonzero" unless
+        code.is_a?(Integer) && !code.zero?
+      total = Validation.integer(item.fetch("tests_total"), "tests_total",
+        minimum: 1)
+      failed = Validation.integer(item.fetch("tests_failed"), "tests_failed",
+        minimum: 1)
       raise Error, "failures exceed tests" if failed > total
-      parts = Validation.array(item.fetch("failure_contains"), "fragments", minimum: 1)
+      parts = Validation.array(item.fetch("failure_contains"), "fragments",
+        minimum: 1)
       parts.each { |part| Validation.string(part, "failure fragment") }
       item
     end
