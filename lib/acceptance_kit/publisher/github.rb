@@ -27,6 +27,16 @@ module AcceptanceKit
         method: "PATCH", body: body)
     end
 
+    def delete_comment(repository, comment_id)
+      path = "repos/#{repository}/issues/comments/#{comment_id}"
+      _, err, status = Open3.capture3(
+        {"GH_TOKEN" => @token}, "gh", "api", path,
+        "--method", "DELETE"
+      )
+      raise Error, "GitHub API failed: #{err.lines.last(8).join}" unless
+        status.success?
+    end
+
     private
 
     def request(path, method: nil, body: nil)

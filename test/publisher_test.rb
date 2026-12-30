@@ -4,13 +4,14 @@ require "tmpdir"
 
 class PublisherTest < Minitest::Test
   class FakeAPI
-    attr_reader :created, :updated, :items
+    attr_reader :created, :updated, :deleted, :items
 
     def initialize(head)
       @head = head
       @items = []
       @created = 0
       @updated = 0
+      @deleted = []
     end
 
     def pull_request_head(_repository, _number)
@@ -27,9 +28,14 @@ class PublisherTest < Minitest::Test
         "user" => {"login" => "github-actions[bot]"}}
     end
 
-    def update_comment(_repository, _id, body)
+    def update_comment(_repository, id, body)
       @updated += 1
-      @items[0]["body"] = body
+      @items.find { |item| item["id"] == id }["body"] = body
+    end
+
+    def delete_comment(_repository, id)
+      @deleted << id
+      @items.reject! { |item| item["id"] == id }
     end
   end
 
@@ -69,6 +75,38 @@ class PublisherTest < Minitest::Test
     assert_equal 1, api.updated
   end
 
+  def test_adopts_a_legacy_unmarked_red_proof_comment
+    api = FakeAPI.new(@head)
+    api.items << legacy_comment(4)
+    assert_equal "PUBLISHED", publisher(api).call
+    assert_equal 0, api.created
+    assert_equal 1, api.updated
+    assert_includes api.items[0]["body"],
+      AcceptanceKit::RedPublisher::MARKER
+  end
+
+  def test_collapses_duplicate_legacy_red_proof_comments
+    api = FakeAPI.new(@head)
+    api.items.concat([legacy_comment(4), legacy_comment(5)])
+    api.items << {"id" => 6, "body" => "Other bot message",
+      "user" => {"login" => "github-actions[bot]"}}
+    assert_equal "PUBLISHED", publisher(api).call
+    assert_equal [5], api.deleted
+    assert_equal [4, 6], api.items.map { |item| item["id"] }
+    assert_equal 1, api.updated
+  end
+
+  def test_does_not_adopt_an_unrelated_bot_comment
+    api = FakeAPI.new(@head)
+    api.items << {"id" => 5, "body" =>
+      "## Interpretation\n## Phase status",
+      "user" => {"login" => "github-actions[bot]"}}
+    assert_equal "PUBLISHED", publisher(api).call
+    assert_equal 1, api.created
+    assert_equal 0, api.updated
+    assert_empty api.deleted
+  end
+
   def test_does_not_overwrite_a_user_comment_with_the_marker
     api = FakeAPI.new(@head)
     api.items << {"id" => 5, "body" =>
@@ -97,5 +135,20 @@ class PublisherTest < Minitest::Test
     File.delete(@evidence)
     assert_equal "SKIPPED: evidence missing",
       publisher(FakeAPI.new(@head)).call
+  end
+
+  private
+
+  def legacy_comment(id)
+    body = [
+      "The CI run did not publish a proof report.",
+      "## Interpretation",
+      "## Phase status",
+      "- RED proof: NOT REQUIRED.",
+      "- Tested commit: abc1234",
+      "## Evidence links"
+    ].join("\n")
+    {"id" => id, "body" => body,
+      "user" => {"login" => "github-actions[bot]"}}
   end
 end
