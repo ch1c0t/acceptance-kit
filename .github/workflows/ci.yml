@@ -12,6 +12,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'pull_request' && format('refs/pull/{0}/head', github.event.pull_request.number) || github.ref }}
+          persist-credentials: false
+      - name: Verify checked-out revision
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          actual="$(git rev-parse HEAD)"
+          test "$actual" = "$EXPECTED_SHA"
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: "4.1"
@@ -23,7 +32,9 @@ jobs:
             end
           '
       - name: Check Ruby syntax
-        run: find bin lib test -name '*.rb' -print0 | xargs -0 -n1 ruby -c
+        run: |
+          ruby -c bin/acceptance-kit
+          find lib test -name '*.rb' -print0 | xargs -0 -n1 ruby -c
       - name: Validate examples
         run: |
           bin/acceptance-kit validate-manifest examples/proof-manifest.yml
