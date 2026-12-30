@@ -25,8 +25,17 @@ module AcceptanceKit
     def clone(target, path)
       url = target.fetch("clone_url",
         "https://github.com/#{target.fetch("repository")}.git")
+      env = git_environment(target.fetch("revision"))
       Command.run(["git", "clone", "--no-checkout", url, path],
-        cwd: @work)
+        cwd: @work, env: env)
+    end
+
+    def git_environment(revision)
+      keys = %w[GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0]
+      return keys.to_h { |key| [key, nil] } if revision.length == 40
+      {"GIT_CONFIG_COUNT" => "1",
+        "GIT_CONFIG_KEY_0" => "init.defaultObjectFormat",
+        "GIT_CONFIG_VALUE_0" => "sha256"}
     end
 
     def checkout(target, path)

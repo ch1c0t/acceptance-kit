@@ -13,6 +13,9 @@ selection:
     - .acceptance-kit.yml
 runner:
   adapter: rspec-json-v1
+  setup:
+    - - bundle
+      - install
   command:
     - bundle
     - exec

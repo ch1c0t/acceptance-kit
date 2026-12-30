@@ -1,0 +1,148 @@
+name: Acceptance Kit RED Proof
+
+on:
+  workflow_call:
+    inputs:
+      kit-ref:
+        description: Immutable acceptance-kit commit containing the runner.
+        required: true
+        type: string
+      suite-repository:
+        description: Base repository containing the acceptance suite.
+        required: true
+        type: string
+      pull-request-number:
+        description: Pull request number in the suite repository.
+        required: true
+        type: number
+      base-sha:
+        description: Immutable base revision for changed-test selection.
+        required: true
+        type: string
+      head-sha:
+        description: Immutable proposed suite revision.
+        required: true
+        type: string
+      git-object-format:
+        description: Git object format used by the acceptance suite.
+        required: true
+        type: string
+      manifest-path:
+        description: Path to the acceptance-kit proof manifest.
+        required: false
+        type: string
+        default: .acceptance-kit.yml
+      artifact-name:
+        description: Name used for RED evidence and report artifacts.
+        required: false
+        type: string
+        default: acceptance-kit-red-proof
+      ruby-version:
+        description: Ruby version used for setup and proof commands.
+        required: false
+        type: string
+        default: "4.1"
+
+permissions:
+  contents: read
+
+jobs:
+  prove:
+    name: Acceptance RED
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Validate Git object format input
+        env:
+          BASE_SHA: ${{ inputs.base-sha }
+          HEAD_SHA: ${{ inputs.head-sha }
+          OBJECT_FORMAT: ${{ inputs.git-object-format }
+        run: |
+          [[ "$OBJECT_FORMAT" == "sha1" || "$OBJECT_FORMAT" == "sha256" ]]
+          [[ "$BASE_SHA" =~ ^[0-9a-f]+$ ]]
+          [[ "$HEAD_SHA" =~ ^[0-9a-f]+$ ]]
+          if [[ "$OBJECT_FORMAT" == "sha256" ]]; then
+            [[ $(printf %s "$BASE_SHA" | wc -c) -eq 64 ]]
+            [[ $(printf %s "$HEAD_SHA" | wc -c) -eq 64 ]]
+          else
+            [[ $(printf %s "$BASE_SHA" | wc -c) -eq 40 ]]
+            [[ $(printf %s "$HEAD_SHA" | wc -c) -eq 40 ]]
+          fi
+
+      - name: Check out proposed acceptance suite (SHA-1)
+        if: inputs.git-object-format == 'sha1'
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ inputs.suite-repository }
+          ref: refs/pull/${{ inputs.pull-request-number }/head
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check out proposed acceptance suite (SHA-256)
+        if: inputs.git-object-format == 'sha256'
+        uses: actions/checkout@v7
+        env:
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: init.defaultObjectFormat
+          GIT_CONFIG_VALUE_0: sha256
+        with:
+          repository: ${{ inputs.suite-repository }
+          ref: refs/pull/${{ inputs.pull-request-number }/head
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify proposed suite revision
+        env:
+          EXPECTED_HEAD: ${{ inputs.head-sha }
+        run: |
+          actual="$(git rev-parse HEAD)"
+          test "$actual" = "$EXPECTED_HEAD"
+
+      - name: Check out pinned Acceptance Kit
+        uses: actions/checkout@v7
+        env:
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: init.defaultObjectFormat
+          GIT_CONFIG_VALUE_0: sha256
+        with:
+          repository: ch1c0t/acceptance-kit
+          ref: ${{ inputs.kit-ref }
+          path: acceptance-kit
+          persist-credentials: false
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ inputs.ruby-version }
+
+      - name: Run registered RED proofs
+        id: proof
+        continue-on-error: true
+        env:
+          BASE_SHA: ${{ inputs.base-sha }
+          HEAD_SHA: ${{ inputs.head-sha }
+          MANIFEST_PATH: ${{ inputs.manifest-path }
+          ACCEPTANCE_CHANGE_ID: PR-${{ inputs.pull-request-number }
+          ACCEPTANCE_CHANGE_URL: ${{ github.server_url }/${{ inputs.suite-repository }/pull/${{ inputs.pull-request-number }
+          GITHUB_RUN_URL: ${{ github.server_url }/${{ github.repository }/actions/runs/${{ github.run_id }
+        run: |
+          ruby acceptance-kit/bin/acceptance-kit prove \
+            --root "$GITHUB_WORKSPACE" \
+            --manifest "$MANIFEST_PATH" \
+            --base "$BASE_SHA" \
+            --head "$HEAD_SHA"
+
+      - name: Upload RED evidence and report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ inputs.artifact-name }
+          path: |
+            build/acceptance.red-evidence.json
+            build/acceptance.red-report.md
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Fail when RED verification failed
+        if: steps.proof.outcome == 'failure'
+        run: exit 1

@@ -6,17 +6,25 @@ module AcceptanceKit
 
     def validate(value)
       item = Validation.object(value, "runner")
-      keys = %w[adapter command environment]
+      keys = %w[adapter command environment setup]
       raise Error, "unknown runner option" unless (item.keys - keys).empty?
       raise Error, "unsupported report adapter" unless
         item.fetch("adapter") == "rspec-json-v1"
       args = item.fetch("command")
       command(args)
       env = environment(item.fetch("environment", {}))
+      setup(item.fetch("setup", []))
       used = args.any? { |arg| arg.include?("{artifact}") }
       used ||= env.values.any? { |val| val.include?("{artifact}") }
       raise Error, "runner must receive {artifact}" unless used
       item
+    end
+
+    def setup(value)
+      Validation.array(value, "runner setup").each do |command|
+        args = Validation.array(command, "setup command", minimum: 1)
+        args.each { |arg| Validation.string(arg, "setup argument") }
+      end
     end
 
     def command(value)

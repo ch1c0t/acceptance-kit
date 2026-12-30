@@ -12,6 +12,19 @@ class ManifestRunnerTest < Minitest::Test
       AcceptanceKit::Manifest.validate(@data).fetch("runner").fetch("adapter")
   end
 
+  def test_accepts_root_setup_commands
+    @data["runner"]["setup"] = [["bundle", "install"]]
+    assert_equal [["bundle", "install"]],
+      AcceptanceKit::Manifest.validate(@data).fetch("runner").fetch("setup")
+  end
+
+  def test_rejects_empty_setup_command
+    @data["runner"]["setup"] = [[]]
+    assert_raises(AcceptanceKit::Error) do
+      AcceptanceKit::Manifest.validate(@data)
+    end
+  end
+
   def test_rejects_unknown_command_placeholder
     @data["runner"]["command"][0] = "{shell}"
     assert_raises(AcceptanceKit::Error) do
