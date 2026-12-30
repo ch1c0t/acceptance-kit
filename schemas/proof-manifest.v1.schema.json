@@ -102,7 +102,10 @@
           "properties": {
             "repository": {"$ref": "#/$defs/repo_name"},
             "revision": {"$ref": "#/$defs/sha"},
-            "clone_url": {\n              "type": "string",\n              "pattern": "^(https|ssh)://.+"\n            },
+            "clone_url": {
+              "type": "string",
+              "pattern": "^(https|ssh)://.+"
+            },
             "prepare": {"$ref": "#/$defs/commands"},
             "build": {
               "allOf": [
