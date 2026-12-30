@@ -5,22 +5,22 @@ publication for black-box acceptance testing across projects and languages.
 
 ## Validate contracts
 
-`sh
+```sh
 bin/acceptance-kit validate-manifest .acceptance-kit.yml
 bin/acceptance-kit validate-evidence build/acceptance.red-evidence.json
-`
+```
 
 ## Run RED proofs locally
 
 Check out the exact suite head and provide its base and head commit IDs:
 
-`sh
+```sh
 bin/acceptance-kit prove \
   --root . \
   --manifest .acceptance-kit.yml \
   --base "$BASE_SHA" \
   --head "$HEAD_SHA"
-`
+```
 
 The current checkout must equal `--head`. The runner compares
 base to head, selects proofs for changed acceptance tests, and runs all
@@ -71,7 +71,7 @@ permissions and stores the evidence and report as artifacts.
 
 A consumer's pull-request workflow can call it like this:
 
-`yaml
+```yaml
 name: Acceptance suite
 
 on:
@@ -90,7 +90,7 @@ jobs:
       base-sha: ${{ github.event.pull_request.base.sha }}
       head-sha: ${{ github.event.pull_request.head.sha }}
       git-object-format: sha256
-`
+```
 
 Use `sha1` or `sha256` according to
 `git rev-parse --show-object-format` in the suite repository. The
@@ -107,7 +107,7 @@ workflow completes. The wrapper is the trust boundary: it pins the
 publisher code and grants the write permissions that the RED job does not
 receive.
 
-`yaml
+```yaml
 name: Publish acceptance proof
 
 on:
@@ -133,7 +133,7 @@ jobs:
       pull-request-number: ${{ github.event.workflow_run.pull_requests[0].number }}
       head-sha: ${{ github.event.workflow_run.head_sha }}
       run-id: ${{ github.event.workflow_run.id }}
-`
+```
 
 The publisher downloads evidence from the originating workflow run,
 validates the versioned JSON contract, checks that evidence names the same

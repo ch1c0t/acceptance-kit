@@ -49,14 +49,14 @@ jobs:
     steps:
       - name: Validate originating workflow run
         env:
-          EVENT_NAME: ${{ github.event_name }
-          RUN_EVENT: ${{ github.event.workflow_run.event }
-          EVENT_RUN_ID: ${{ github.event.workflow_run.id }
-          INPUT_RUN_ID: ${{ inputs.run-id }
-          EVENT_HEAD_SHA: ${{ github.event.workflow_run.head_sha }
-          INPUT_HEAD_SHA: ${{ inputs.head-sha }
-          EVENT_PR_NUMBER: ${{ github.event.workflow_run.pull_requests[0].number || 0 }
-          INPUT_PR_NUMBER: ${{ inputs.pull-request-number }
+          EVENT_NAME: ${{ github.event_name }}
+          RUN_EVENT: ${{ github.event.workflow_run.event }}
+          EVENT_RUN_ID: ${{ github.event.workflow_run.id }}
+          INPUT_RUN_ID: ${{ inputs.run-id }}
+          EVENT_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          INPUT_HEAD_SHA: ${{ inputs.head-sha }}
+          EVENT_PR_NUMBER: ${{ github.event.workflow_run.pull_requests[0].number || 0 }}
+          INPUT_PR_NUMBER: ${{ inputs.pull-request-number }}
         run: |
           test "$EVENT_NAME" = "workflow_run"
           test "$RUN_EVENT" = "pull_request"
@@ -73,7 +73,7 @@ jobs:
           GIT_CONFIG_VALUE_0: sha256
         with:
           repository: ch1c0t/acceptance-kit
-          ref: ${{ inputs.kit-ref }
+          ref: ${{ inputs.kit-ref }}
           path: acceptance-kit
           persist-credentials: false
 
@@ -86,20 +86,20 @@ jobs:
         continue-on-error: true
         uses: actions/download-artifact@v8
         with:
-          name: ${{ inputs.artifact-name }
+          name: ${{ inputs.artifact-name }}
           path: red-proof
-          github-token: ${{ github.token }
-          repository: ${{ inputs.suite-repository }
-          run-id: ${{ inputs.run-id }
+          github-token: ${{ github.token }}
+          repository: ${{ inputs.suite-repository }}
+          run-id: ${{ inputs.run-id }}
 
       - name: Publish or update the RED proof comment
         env:
-          GH_TOKEN: ${{ github.token }
-          SUITE_REPOSITORY: ${{ inputs.suite-repository }
-          PR_NUMBER: ${{ inputs.pull-request-number }
-          HEAD_SHA: ${{ inputs.head-sha }
-          RUN_ID: ${{ inputs.run-id }
-          MARKER: ${{ inputs.comment-marker }
+          GH_TOKEN: ${{ github.token }}
+          SUITE_REPOSITORY: ${{ inputs.suite-repository }}
+          PR_NUMBER: ${{ inputs.pull-request-number }}
+          HEAD_SHA: ${{ inputs.head-sha }}
+          RUN_ID: ${{ inputs.run-id }}
+          MARKER: ${{ inputs.comment-marker }}
         run: |
           ruby acceptance-kit/bin/acceptance-kit publish-red \
             --evidence red-proof/acceptance.red-evidence.json \

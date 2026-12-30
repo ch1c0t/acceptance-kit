@@ -2,20 +2,30 @@ require_relative "test_helper"
 
 class WorkflowTest < Minitest::Test
   def setup
-    @red = load_workflow("red-proof.yml")
-    @publisher = load_workflow("publish-red-proof.yml")
+    @paths = %w[red-proof.yml publish-red-proof.yml]
+    @workflows = @paths.map { |path| load_workflow(path) }
   end
 
   def test_both_workflows_are_reusable
-    [@red, @publisher].each do |workflow|
+    @workflows.each do |workflow|
       trigger = workflow["on"] || workflow[true]
       assert_includes trigger.keys, "workflow_call"
     end
   end
 
+  def test_expression_braces_are_balanced
+    @paths.each do |name|
+      source = File.read(workflow_path(name))
+      openings = source.scan(/\$\{\{/).size
+      expressions = source.scan(/\$\{\{.*?\}\}/m).size
+      assert_equal openings, expressions, name
+    end
+  end
+
   def test_red_workflow_has_read_only_permissions
-    assert_equal({"contents" => "read"}, @red.fetch("permissions"))
-    steps = @red.fetch("jobs").fetch("prove").fetch("steps")
+    assert_equal({"contents" => "read"},
+      @workflows[0].fetch("permissions"))
+    steps = @workflows[0].fetch("jobs").fetch("prove").fetch("steps")
     uploads = steps.select do |step|
       step["uses"] == "actions/upload-artifact@v7"
     end
@@ -23,18 +33,21 @@ class WorkflowTest < Minitest::Test
   end
 
   def test_publisher_isolates_write_permissions
-    permissions = @publisher.fetch("jobs").fetch("publish")
+    permissions = @workflows[1].fetch("jobs").fetch("publish")
       .fetch("permissions")
     assert_equal "write", permissions.fetch("issues")
     assert_equal "read", permissions.fetch("actions")
     assert_equal "read", permissions.fetch("pull-requests")
-    refute @red.fetch("permissions").key?("issues")
+    refute @workflows[0].fetch("permissions").key?("issues")
   end
 
   private
 
   def load_workflow(name)
-    path = File.join(ROOT, ".github/workflows", name)
-    YAML.safe_load_file(path, aliases: false)
+    YAML.safe_load_file(workflow_path(name), aliases: false)
+  end
+
+  def workflow_path(name)
+    File.join(ROOT, ".github/workflows", name)
   end
 end
