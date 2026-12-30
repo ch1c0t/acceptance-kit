@@ -52,14 +52,17 @@ module AcceptanceKit
 
     def publish(data)
       body = render(data)
-      existing = @api.comments(@repository, @pull_request).find do |item|
-        author = item.fetch("user", {}).fetch("login", "")
-        author == BOT_LOGIN && item.fetch("body", "").include?(@marker)
+      matches = @api.comments(@repository, @pull_request).select do |item|
+        red_comment?(item)
       end
-      if existing
-        @api.update_comment(@repository, existing.fetch("id"), body)
-      else
+      if matches.empty?
         @api.create_comment(@repository, @pull_request, body)
+        return
+      end
+      existing, *duplicates = matches
+      @api.update_comment(@repository, existing.fetch("id"), body)
+      duplicates.each do |item|
+        @api.delete_comment(@repository, item.fetch("id"))
       end
     end
 
@@ -72,6 +75,25 @@ module AcceptanceKit
       lines.concat(["", "<details>", "<summary>Proof report</summary>",
         "", "<pre>#{safe_report}</pre>", "", "</details>", ""])
       lines.join("\n")
+    end
+
+    private
+
+    def red_comment?(item)
+      author = item.fetch("user", {}).fetch("login", "")
+      body = item.fetch("body", "")
+      author == BOT_LOGIN &&
+        (body.include?(@marker) || legacy_red_comment?(body))
+    end
+
+    def legacy_red_comment?(body)
+      [
+        "## Interpretation",
+        "## Phase status",
+        "## Evidence links",
+        "- RED proof:",
+        "- Tested commit:"
+      ].all? { |fragment| body.include?(fragment) }
     end
 
     def safe_report
