@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ch1c0t/acceptance-kit/schemas/green-evidence.v1.schema.json",
+  "title": "Acceptance Kit GREEN evidence v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema", "status", "project", "implementation",
+    "suite", "workflow", "change", "run", "result"
+  ],
+  "properties": {
+    "schema": {"const": "acceptance.green.v1"},
+    "status": {"enum": ["passed", "failed"]},
+    "project": {"$ref": "#/$defs/repository"},
+    "implementation": {"$ref": "#/$defs/pinned"},
+    "suite": {"$ref": "#/$defs/pinned"},
+    "workflow": {"$ref": "#/$defs/pinned"},
+    "change": {"$ref": "#/$defs/change"},
+    "run": {"$ref": "#/$defs/run"},
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "process_exit_code", "tests_total",
+        "tests_failed", "failure_messages"
+      ],
+      "properties": {
+        "process_exit_code": {"type": "integer"},
+        "tests_total": {"type": "integer", "minimum": 0},
+        "tests_failed": {"type": "integer", "minimum": 0},
+        "failure_messages": {
+          "type": "array",
+          "items": {"type": "string"}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "repo_name": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+    },
+    "sha": {
+      "type": "string",
+      "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"
+    },
+    "repository": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repository"],
+      "properties": {"repository": {"$ref": "#/$defs/repo_name"}}
+    },
+    "pinned": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repository", "revision"],
+      "properties": {
+        "repository": {"$ref": "#/$defs/repo_name"},
+        "revision": {"$ref": "#/$defs/sha"}
+      }
+    },
+    "change": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repository", "pull_request", "revision"],
+      "properties": {
+        "repository": {"$ref": "#/$defs/repo_name"},
+        "pull_request": {"type": "integer", "minimum": 1},
+        "revision": {"$ref": "#/$defs/sha"}
+      }
+    },
+    "run": {
+      "type": "object",
+      "properties": {
+        "id": {"type": ["string", "integer"]},
+        "url": {"type": "string", "format": "uri"},
+        "attempt": {"type": "integer", "minimum": 1},
+        "started_at": {"type": "string", "format": "date-time"}
+      }
+    }
+  }
+}

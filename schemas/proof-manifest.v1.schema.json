@@ -1,0 +1,120 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ch1c0t/acceptance-kit/schemas/proof-manifest.v1.schema.json",
+  "title": "Acceptance Kit proof manifest v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "project", "suite", "selection", "proofs"],
+  "properties": {
+    "version": {"const": 1},
+    "project": {"$ref": "#/$defs/repository"},
+    "suite": {"$ref": "#/$defs/repository"},
+    "selection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["test_roots", "shared_paths", "manifest_paths"],
+      "properties": {
+        "test_roots": {"$ref": "#/$defs/test_roots"},
+        "shared_paths": {"$ref": "#/$defs/paths"},
+        "manifest_paths": {"$ref": "#/$defs/paths"}
+      }
+    },
+    "proofs": {"type": "array", "items": {"$ref": "#/$defs/proof"}}
+  },
+  "$defs": {
+    "repo_name": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+    },
+    "sha": {
+      "type": "string",
+      "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"
+    },
+    "repository": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repository"],
+      "properties": {"repository": {"$ref": "#/$defs/repo_name"}}
+    },
+    "path": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.?(/|$)).+$"
+    },
+    "paths": {"type": "array", "items": {"$ref": "#/$defs/path"}},
+    "test_roots": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.?(/|$)).+/$"
+      }
+    },
+    "commands": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "minItems": 1,
+        "items": {"type": "string", "minLength": 1}
+      }
+    },
+    "proof": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id", "description", "tests", "known_bad", "expected"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9._-]*$"
+        },
+        "description": {"type": "string", "minLength": 1},
+        "tests": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {"$ref": "#/$defs/path"}
+        },
+        "known_bad": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["repository", "revision", "build", "artifact"],
+          "properties": {
+            "repository": {"$ref": "#/$defs/repo_name"},
+            "revision": {"$ref": "#/$defs/sha"},
+            "prepare": {"$ref": "#/$defs/commands"},
+            "build": {
+              "allOf": [
+                {"$ref": "#/$defs/commands"},
+                {"minItems": 1}
+              ]
+            },
+            "artifact": {"$ref": "#/$defs/path"}
+          }
+        },
+        "expected": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "process_exit_code", "tests_total",
+            "tests_failed", "failure_contains"
+          ],
+          "properties": {
+            "process_exit_code": {
+              "type": "integer",
+              "not": {"const": 0}
+            },
+            "tests_total": {"type": "integer", "minimum": 1},
+            "tests_failed": {"type": "integer", "minimum": 1},
+            "failure_contains": {
+              "type": "array",
+              "minItems": 1,
+              "items": {"type": "string", "minLength": 1}
+            }
+          }
+        }
+      }
+    }
+  }
+}

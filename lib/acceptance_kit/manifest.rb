@@ -1,0 +1,41 @@
+require "yaml"
+require_relative "manifest/proof"
+
+module AcceptanceKit
+  class Manifest
+    def self.load(path)
+      validate(YAML.safe_load_file(path, aliases: false))
+    rescue Psych::Exception => error
+      raise Error, "invalid YAML: #{error.message}"
+    rescue KeyError => error
+      raise Error, "missing manifest field: #{error.key}"
+    end
+
+    def self.validate(data)
+      data = Validation.object(data, "manifest")
+      raise Error, "unsupported manifest version" unless data["version"] == 1
+      %w[project suite].each do |key|
+        item = Validation.object(data.fetch(key), key)
+        Validation.repository(item.fetch("repository"), "#{key} repository")
+      end
+      validate_selection(data.fetch("selection"))
+      ProofManifest.validate_all(data.fetch("proofs"),
+        data["selection"].fetch("test_roots"))
+      data
+    end
+
+    def self.validate_selection(value)
+      item = Validation.object(value, "selection")
+      roots = Validation.array(item.fetch("test_roots"), "test roots", minimum: 1)
+      roots.each { |root| Validation.path(root, "test root") }
+      unless roots.all? { |root| root.end_with?("/") }
+        raise Error, "test roots must end with /"
+      end
+      %w[shared_paths manifest_paths].each do |key|
+        Validation.array(item.fetch(key), key).each do |path|
+          Validation.path(path, key)
+        end
+      end
+    end
+  end
+end

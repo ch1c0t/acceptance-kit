@@ -1,0 +1,33 @@
+{
+  "schema": "acceptance.green.v1",
+  "status": "passed",
+  "project": {"repository": "ch1c0t/example-service"},
+  "implementation": {
+    "repository": "ch1c0t/example-service",
+    "revision": "dddddddddddddddddddddddddddddddddddddddd"
+  },
+  "suite": {
+    "repository": "ch1c0t/example-service.acceptance",
+    "revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  },
+  "workflow": {
+    "repository": "ch1c0t/acceptance-kit",
+    "revision": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+  },
+  "change": {
+    "repository": "ch1c0t/example-service",
+    "pull_request": 27,
+    "revision": "dddddddddddddddddddddddddddddddddddddddd"
+  },
+  "run": {
+    "id": "local-example",
+    "attempt": 1,
+    "started_at": "2026-12-30T12:05:00Z"
+  },
+  "result": {
+    "process_exit_code": 0,
+    "tests_total": 41,
+    "tests_failed": 0,
+    "failure_messages": []
+  }
+}

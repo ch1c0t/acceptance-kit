@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        env:
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: init.defaultObjectFormat
+          GIT_CONFIG_VALUE_0: sha256
+        with:
+          ref: ${{ github.event_name == 'pull_request' && format('refs/pull/{0}/head', github.event.pull_request.number) || github.ref }}
+          persist-credentials: false
+      - name: Verify checked-out revision
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          actual="$(git rev-parse HEAD)"
+          test "$actual" = "$EXPECTED_SHA"
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "4.1"
+      - name: Run tests
+        run: |
+          ruby -Itest -e '
+            Dir["test/**/*_test.rb"].sort.each do |file|
+              require File.expand_path(file)
+            end
+          '
+      - name: Check Ruby syntax
+        run: |
+          ruby -c bin/acceptance-kit
+          find lib test -name '*.rb' -print0 | xargs -0 -n1 ruby -c
+      - name: Validate examples
+        run: |
+          bin/acceptance-kit validate-manifest examples/proof-manifest.yml
+          bin/acceptance-kit validate-evidence examples/red-evidence.json
+          bin/acceptance-kit validate-evidence examples/green-evidence.json
