@@ -9,17 +9,17 @@ GitHub publisher, or package-manager-specific installer.
 
 ## Validate the examples
 
-\`\`\`sh
+~~~sh
 bin/acceptance-kit validate-manifest examples/proof-manifest.yml
 bin/acceptance-kit validate-evidence examples/red-evidence.json
 bin/acceptance-kit validate-evidence examples/green-evidence.json
-\`\`\`
+~~~
 
 ## Contracts
 
-- \`schemas/proof-manifest.v1.schema.json\`: RED proof inputs.
-- \`schemas/red-evidence.v1.schema.json\`: known-bad test evidence.
-- \`schemas/green-evidence.v1.schema.json\`: implementation test evidence.
+- `schemas/proof-manifest.v1.schema.json`: RED proof inputs.
+- `schemas/red-evidence.v1.schema.json`: known-bad test evidence.
+- `schemas/green-evidence.v1.schema.json`: implementation test evidence.
 
 All source references use immutable 40- or 64-character Git object IDs.
 GREEN independently pins the implementation, suite, and workflow revisions.
