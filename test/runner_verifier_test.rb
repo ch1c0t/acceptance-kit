@@ -6,7 +6,8 @@ class RunnerVerifierTest < Minitest::Test
       "tests_failed" => 1, "failure_messages" => ["broken behavior"]}
     expected = {"process_exit_code" => 1, "tests_total" => 1,
       "tests_failed" => 1, "failure_contains" => ["broken"]}
-    assert_nil AcceptanceKit::ProofVerifier.call(actual, expected)
+    assert_equal ["broken"],
+      AcceptanceKit::ProofVerifier.call(actual, expected)
   end
 
   def test_rejects_unexpected_pass
