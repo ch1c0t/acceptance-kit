@@ -1,0 +1,33 @@
+version: 1
+project:
+  repository: ch1c0t/example-service
+suite:
+  repository: ch1c0t/example-service.acceptance
+selection:
+  test_roots:
+    - spec/acceptance/
+  shared_paths:
+    - spec/support/
+    - spec/spec_helper.rb
+  manifest_paths:
+    - .acceptance-kit.yml
+proofs:
+  - id: signals.default-disposition
+    description: Child processes retain the default signal disposition.
+    tests:
+      - spec/acceptance/signals_spec.rb
+    known_bad:
+      repository: ch1c0t/example-service
+      revision: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+      prepare: []
+      build:
+        - - make
+          - all
+      artifact: build/example-service
+    expected:
+      process_exit_code: 1
+      tests_total: 1
+      tests_failed: 1
+      failure_contains:
+        - expected signal exit status
+        - observed successful exit

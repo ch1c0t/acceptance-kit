@@ -1,0 +1,47 @@
+{
+  "schema": "acceptance.red.v1",
+  "status": "verified",
+  "project": {"repository": "ch1c0t/example-service"},
+  "suite": {
+    "repository": "ch1c0t/example-service.acceptance",
+    "revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  },
+  "change": {
+    "repository": "ch1c0t/example-service.acceptance",
+    "pull_request": 12,
+    "revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  },
+  "run": {
+    "id": "local-example",
+    "attempt": 1,
+    "started_at": "2026-12-30T12:00:00Z"
+  },
+  "proofs": [
+    {
+      "id": "signals.default-disposition",
+      "tests": ["spec/acceptance/signals_spec.rb"],
+      "status": "verified",
+      "known_bad": {
+        "repository": "ch1c0t/example-service",
+        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "expected": {
+        "process_exit_code": 1,
+        "tests_total": 1,
+        "tests_failed": 1,
+        "failure_contains": [
+          "expected signal exit status",
+          "observed successful exit"
+        ]
+      },
+      "observed": {
+        "process_exit_code": 1,
+        "tests_total": 1,
+        "tests_failed": 1,
+        "failure_messages": [
+          "expected signal exit status 141, observed successful exit 0"
+        ]
+      }
+    }
+  ]
+}

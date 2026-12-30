@@ -1,0 +1,32 @@
+module AcceptanceKit
+  module GreenEvidence
+    module_function
+
+    def validate(data)
+      raise Error, "wrong GREEN evidence schema" unless data["schema"] == "acceptance.green.v1"
+      EvidenceCommon.repository(data, "project")
+      implementation = EvidenceCommon.pinned(data, "implementation")
+      %w[suite workflow].each { |key| EvidenceCommon.pinned(data, key) }
+      change = EvidenceCommon.change(data)
+      same = change["repository"] == implementation["repository"]
+      same &&= change["revision"] == implementation["revision"]
+      raise Error, "GREEN change must pin the implementation" unless same
+      EvidenceCommon.run(data)
+      result(data)
+      data
+    end
+
+    def result(data)
+      item = Validation.object(data.fetch("result"), "result")
+      code = Validation.integer(item.fetch("process_exit_code"), "exit code")
+      total = Validation.integer(item.fetch("tests_total"), "tests_total")
+      failed = Validation.integer(item.fetch("tests_failed"), "tests_failed")
+      raise Error, "failures exceed tests" if failed > total
+      messages = Validation.array(item.fetch("failure_messages"), "messages")
+      messages.each { |message| Validation.string(message, "failure message") }
+      passed = code.zero? && total.positive? && failed.zero?
+      expected = passed ? "passed" : "failed"
+      raise Error, "GREEN status does not match result" unless data["status"] == expected
+    end
+  end
+end
