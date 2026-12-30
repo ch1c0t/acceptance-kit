@@ -51,7 +51,8 @@ The runner writes:
 - \`build/acceptance.red-evidence.json\`: machine-readable proof results.
 - \`build/acceptance.red-report.md\`: a reviewer-oriented summary.
 
-RED evidence pins the suite, changed revision, each known-bad target, and
+RED evidence pins the suite base and head revisions, each known-bad target,
+and
 the observed test result. A failed proof records its diagnostic and never
 reports a verified RED result.
 
