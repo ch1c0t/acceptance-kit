@@ -1,0 +1,111 @@
+name: Publish Acceptance Kit RED Proof
+
+on:
+  workflow_call:
+    inputs:
+      kit-ref:
+        description: Trusted immutable acceptance-kit commit.
+        required: true
+        type: string
+      suite-repository:
+        description: Repository containing the acceptance suite and PR.
+        required: true
+        type: string
+      pull-request-number:
+        description: Pull request number in the acceptance suite.
+        required: true
+        type: number
+      head-sha:
+        description: Exact suite head tested by the originating run.
+        required: true
+        type: string
+      run-id:
+        description: Workflow run ID that produced the evidence artifact.
+        required: true
+        type: string
+      artifact-name:
+        description: Name of the RED evidence artifact.
+        required: false
+        type: string
+        default: acceptance-kit-red-proof
+      comment-marker:
+        description: Stable marker used to update one PR comment.
+        required: false
+        type: string
+        default: "<!-- acceptance-kit-red-proof -->"
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Publish verified RED evidence
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      issues: write
+      pull-requests: read
+    steps:
+      - name: Validate originating workflow run
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          RUN_EVENT: ${{ github.event.workflow_run.event }}
+          EVENT_RUN_ID: ${{ github.event.workflow_run.id }}
+          INPUT_RUN_ID: ${{ inputs.run-id }}
+          EVENT_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          INPUT_HEAD_SHA: ${{ inputs.head-sha }}
+          EVENT_PR_NUMBER: ${{ github.event.workflow_run.pull_requests[0].number || 0 }}
+          INPUT_PR_NUMBER: ${{ inputs.pull-request-number }}
+        run: |
+          test "$EVENT_NAME" = "workflow_run"
+          test "$RUN_EVENT" = "pull_request"
+          test "$EVENT_RUN_ID" = "$INPUT_RUN_ID"
+          test "$EVENT_HEAD_SHA" = "$INPUT_HEAD_SHA"
+          test "$EVENT_PR_NUMBER" = "$INPUT_PR_NUMBER"
+          [[ "$INPUT_HEAD_SHA" =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ ]]
+
+      - name: Check out trusted Acceptance Kit
+        uses: actions/checkout@v7
+        env:
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: init.defaultObjectFormat
+          GIT_CONFIG_VALUE_0: sha256
+        with:
+          repository: ch1c0t/acceptance-kit
+          ref: ${{ inputs.kit-ref }}
+          path: acceptance-kit
+          persist-credentials: false
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "4.1"
+
+      - name: Download evidence from originating run
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          name: ${{ inputs.artifact-name }}
+          path: red-proof
+          github-token: ${{ github.token }}
+          repository: ${{ inputs.suite-repository }}
+          run-id: ${{ inputs.run-id }}
+
+      - name: Publish or update the RED proof comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SUITE_REPOSITORY: ${{ inputs.suite-repository }}
+          PR_NUMBER: ${{ inputs.pull-request-number }}
+          HEAD_SHA: ${{ inputs.head-sha }}
+          RUN_ID: ${{ inputs.run-id }}
+          MARKER: ${{ inputs.comment-marker }}
+        run: |
+          ruby acceptance-kit/bin/acceptance-kit publish-red \
+            --evidence red-proof/acceptance.red-evidence.json \
+            --report red-proof/acceptance.red-report.md \
+            --repository "$SUITE_REPOSITORY" \
+            --pull-request "$PR_NUMBER" \
+            --head "$HEAD_SHA" \
+            --run-id "$RUN_ID" \
+            --marker "$MARKER"

@@ -5,26 +5,47 @@ require "tmpdir"
 class RunnerFixtureTest < Minitest::Test
   def test_builds_and_caches_pinned_fixture
     Dir.mktmpdir do |dir|
-      source = File.join(dir, "source")
-      FileUtils.mkdir_p(source)
-      git("init", source)
-      git("-C", source, "config", "user.name", "Fixture")
-      git("-C", source, "config", "user.email", "fixture@example.test")
-      File.write(File.join(source, "marker"), "fixture")
-      git("-C", source, "add", "marker")
-      git("-C", source, "commit", "-m", "fixture")
-      ref = IO.popen(["git", "-C", source, "rev-parse", "HEAD"],
-        &:read).strip
-      target = {"repository" => "owner/project",
-        "clone_url" => "file://#{source}", "revision" => ref,
-        "build" => [["mkdir", "-p", "out"], ["touch", "out/app"],
-          ["chmod", "+x", "out/app"]], "artifact" => "out/app"}
-      proof = {"known_bad" => target}
+      source = source_repo(dir)
+      target = target(source, commit(source))
       fixture = AcceptanceKit::Fixture.new(File.join(dir, "work"))
-      binary = fixture.build(proof)
+      binary = fixture.build("known_bad" => target)
       assert File.executable?(binary)
-      assert_equal binary, fixture.build(proof)
+      assert_equal binary, fixture.build("known_bad" => target)
     end
+  end
+
+  def test_clones_sha256_known_bad_repositories
+    Dir.mktmpdir do |dir|
+      source = source_repo(dir, format: "sha256")
+      target = target(source, commit(source))
+      binary = AcceptanceKit::Fixture.new(
+        File.join(dir, "work")
+      ).build("known_bad" => target)
+      assert File.executable?(binary)
+    end
+  end
+
+  def source_repo(dir, format: "sha1")
+    source = File.join(dir, "source")
+    FileUtils.mkdir_p(source)
+    git("init", "--object-format=#{format}", source)
+    git("-C", source, "config", "user.name", "Fixture")
+    git("-C", source, "config", "user.email", "fixture@example.test")
+    File.write(File.join(source, "marker"), "fixture")
+    git("-C", source, "add", "marker")
+    git("-C", source, "commit", "-m", "fixture")
+    source
+  end
+
+  def commit(source)
+    IO.popen(["git", "-C", source, "rev-parse", "HEAD"], &:read).strip
+  end
+
+  def target(source, revision)
+    {"repository" => "owner/project",
+      "clone_url" => "file://#{source}", "revision" => revision,
+      "build" => [["mkdir", "-p", "out"], ["touch", "out/app"],
+        ["chmod", "+x", "out/app"]], "artifact" => "out/app"}
   end
 
   def git(*args)

@@ -27,12 +27,21 @@ module AcceptanceKit
       return report_only(changes, selected, root) unless
         selected.missing.empty?
       return no_tests(changes, selected, root) if selected.proofs.empty?
+      prepare(root, manifest.fetch("runner").fetch("setup", []))
       results = execute(root, manifest, selected.proofs)
       evidence = EvidenceBuilder.call(manifest, @options, results)
       Evidence.validate(evidence)
       write_evidence(evidence, root)
       write_report(changes, selected, results, root)
       evidence["status"] == "verified" ? 0 : 1
+    end
+
+    def prepare(root, commands)
+      commands.each do |args|
+        result = Command.run(args, cwd: root)
+        $stdout.write(result.stdout)
+        $stderr.write(result.stderr)
+      end
     end
 
     def verify_head(root)

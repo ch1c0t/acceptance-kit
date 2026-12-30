@@ -1,4 +1,5 @@
 require_relative "cli/prove"
+require_relative "cli/publish_red"
 
 module AcceptanceKit
   module CLI
@@ -10,8 +11,9 @@ module AcceptanceKit
       when "validate-manifest" then validate(Manifest, rest)
       when "validate-evidence" then validate(Evidence, rest)
       when "prove" then prove(rest)
+      when "publish-red" then publish_red(rest)
       else
-        warn "usage: acceptance-kit validate-manifest|validate-evidence|prove"
+        warn "usage: acceptance-kit validate-manifest|validate-evidence|prove|publish-red"
         2
       end
     end

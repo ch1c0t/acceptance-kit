@@ -1,0 +1,101 @@
+require_relative "test_helper"
+require "fileutils"
+require "tmpdir"
+
+class PublisherTest < Minitest::Test
+  class FakeAPI
+    attr_reader :created, :updated, :items
+
+    def initialize(head)
+      @head = head
+      @items = []
+      @created = 0
+      @updated = 0
+    end
+
+    def pull_request_head(_repository, _number)
+      @head
+    end
+
+    def comments(_repository, _number)
+      @items
+    end
+
+    def create_comment(_repository, _number, body)
+      @created += 1
+      @items << {"id" => 7, "body" => body,
+        "user" => {"login" => "github-actions[bot]"}}
+    end
+
+    def update_comment(_repository, _id, body)
+      @updated += 1
+      @items[0]["body"] = body
+    end
+  end
+
+  def setup
+    @dir = Dir.mktmpdir
+    @evidence = File.join(@dir, "evidence.json")
+    @report = File.join(@dir, "report.md")
+    @data = JSON.parse(File.read(File.join(ROOT,
+      "examples/red-evidence.json")))
+    @repository = "ch1c0t/example-service.acceptance"
+    @head = @data.fetch("suite").fetch("revision")
+    @data["suite"]["repository"] = @repository
+    @data["change"]["repository"] = @repository
+    @data["run"]["id"] = "123"
+    File.write(@evidence, JSON.pretty_generate(@data))
+    File.write(@report, "<script>alert('x')</script>")
+  end
+
+  def teardown
+    FileUtils.remove_entry(@dir)
+  end
+
+  def publisher(api)
+    AcceptanceKit::RedPublisher.new(api: api,
+      repository: @repository, pull_request: 12, head: @head,
+      run_id: "123", evidence: @evidence, report: @report)
+  end
+
+  def test_publishes_and_updates_one_bot_comment
+    api = FakeAPI.new(@head)
+    assert_equal "PUBLISHED", publisher(api).call
+    assert_equal 1, api.created
+    assert_includes api.items[0]["body"], "VERIFIED"
+    assert_includes api.items[0]["body"], "&lt;script&gt;"
+    assert_equal "PUBLISHED", publisher(api).call
+    assert_equal 1, api.created
+    assert_equal 1, api.updated
+  end
+
+  def test_does_not_overwrite_a_user_comment_with_the_marker
+    api = FakeAPI.new(@head)
+    api.items << {"id" => 5, "body" =>
+      "<!-- acceptance-kit-red-proof --> user text",
+      "user" => {"login" => "contributor"}}
+    assert_equal "PUBLISHED", publisher(api).call
+    assert_equal 1, api.created
+    assert_equal 0, api.updated
+  end
+
+  def test_skips_stale_pull_request_heads
+    api = FakeAPI.new("f" * 40)
+    assert_equal "SKIPPED: stale PR head", publisher(api).call
+    assert_equal 0, api.created
+  end
+
+  def test_rejects_evidence_for_another_run
+    @data["run"]["id"] = "other"
+    File.write(@evidence, JSON.pretty_generate(@data))
+    assert_raises(AcceptanceKit::Error) do
+      publisher(FakeAPI.new(@head)).call
+    end
+  end
+
+  def test_skips_when_evidence_is_missing
+    File.delete(@evidence)
+    assert_equal "SKIPPED: evidence missing",
+      publisher(FakeAPI.new(@head)).call
+  end
+end
