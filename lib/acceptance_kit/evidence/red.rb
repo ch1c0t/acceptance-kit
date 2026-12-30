@@ -24,7 +24,7 @@ module AcceptanceKit
 
     def validate_proof(proof)
       proof = Validation.object(proof, "proof")
-      id = Validation.string(proof.fetch("id"), "proof ID")
+      Validation.string(proof.fetch("id"), "proof ID")
       tests = Validation.array(proof.fetch("tests"), "tests", minimum: 1)
       tests.each { |path| Validation.path(path, "test path") }
       raise Error, "duplicate test path" unless tests.uniq == tests
@@ -33,11 +33,7 @@ module AcceptanceKit
       Validation.revision(target.fetch("revision"), "target revision")
       status = proof.fetch("status")
       raise Error, "invalid proof status" unless %w[verified failed].include?(status)
-      if status == "verified"
-        verify_result(proof)
-      else
-        validate_failure(proof)
-      end
+      status == "verified" ? verify_result(proof) : validate_failure(proof)
       status
     end
 
@@ -45,22 +41,30 @@ module AcceptanceKit
       present = proof.key?("error") || proof.key?("observed")
       raise Error, "failed proof has no diagnostic" unless present
       Validation.string(proof["error"], "proof error") if proof.key?("error")
+      observed(proof["observed"]) if proof.key?("observed")
     end
 
     def verify_result(proof)
       expected = ProofManifest.expected(proof.fetch("expected"))
-      result = Validation.object(proof.fetch("observed"), "observed")
+      result = observed(proof.fetch("observed"))
       %w[process_exit_code tests_total tests_failed].each do |key|
-        unless result.fetch(key) == expected[key]
-          raise Error, "RED #{key} differs"
-        end
+        raise Error, "RED #{key} differs" unless result[key] == expected[key]
       end
-      messages = Validation.array(result.fetch("failure_messages"), "messages")
-      messages.each { |message| Validation.string(message, "failure message") }
       expected.fetch("failure_contains").each do |fragment|
-        found = messages.any? { |message| message.include?(fragment) }
+        found = result["failure_messages"].any? { |msg| msg.include?(fragment) }
         raise Error, "failure fragment absent: #{fragment}" unless found
       end
+    end
+
+    def observed(value)
+      item = Validation.object(value, "observed")
+      Validation.integer(item.fetch("process_exit_code"), "exit code")
+      total = Validation.integer(item.fetch("tests_total"), "tests_total")
+      failed = Validation.integer(item.fetch("tests_failed"), "tests_failed")
+      raise Error, "failures exceed tests" if failed > total
+      messages = Validation.array(item.fetch("failure_messages"), "messages")
+      messages.each { |msg| Validation.string(msg, "failure message") }
+      item
     end
   end
 end

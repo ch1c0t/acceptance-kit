@@ -24,7 +24,7 @@ module AcceptanceKit
       raise Error, "failures exceed tests" if failed > total
       messages = Validation.array(item.fetch("failure_messages"), "messages")
       messages.each { |message| Validation.string(message, "failure message") }
-      passed = code.zero? && total.positive? && failed.zero?
+      passed = code.zero? && total.positive? && failed.zero? && messages.empty?
       expected = passed ? "passed" : "failed"
       raise Error, "GREEN status does not match result" unless data["status"] == expected
     end

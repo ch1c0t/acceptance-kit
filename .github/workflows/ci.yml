@@ -16,7 +16,12 @@ jobs:
         with:
           ruby-version: "4.1"
       - name: Run tests
-        run: ruby -Itest -e 'Dir["test/**/*_test.rb"].sort.each { |f| require_relative f }'
+        run: |
+          ruby -Itest -e '
+            Dir["test/**/*_test.rb"].sort.each do |file|
+              require File.expand_path(file)
+            end
+          '
       - name: Check Ruby syntax
         run: find bin lib test -name '*.rb' -print0 | xargs -0 -n1 ruby -c
       - name: Validate examples
