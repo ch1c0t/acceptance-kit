@@ -10,8 +10,12 @@ module AcceptanceKit
       raise Error, "unknown runner option" unless (item.keys - keys).empty?
       raise Error, "unsupported report adapter" unless
         item.fetch("adapter") == "rspec-json-v1"
-      command(item.fetch("command"))
-      environment(item.fetch("environment", {}))
+      args = item.fetch("command")
+      command(args)
+      env = environment(item.fetch("environment", {}))
+      used = args.any? { |arg| arg.include?("{artifact}") }
+      used ||= env.values.any? { |val| val.include?("{artifact}") }
+      raise Error, "runner must receive {artifact}" unless used
       item
     end
 
