@@ -97,7 +97,7 @@ class PublisherTest < Minitest::Test
       "user" => {"login" => "github-actions[bot]"}}
     assert_equal "PUBLISHED", publisher(api).call
     assert_equal [5], api.deleted
-    assert_equal [4, 6], api.items.map { |item| item["id"] }
+    assert_equal [4, 6], (api.items.map { |item| item["id"] })
     assert_equal 1, api.updated
   end
 

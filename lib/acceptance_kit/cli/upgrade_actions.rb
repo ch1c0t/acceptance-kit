@@ -1,5 +1,4 @@
 require "open3"
-require "pathname"
 require "tempfile"
 require "yaml"
 
@@ -161,7 +160,7 @@ module AcceptanceKit
     private
 
     def workflow_paths
-      Dir.glob(File.join(@root, WORKFLOW_GLOB)).sort.select do |path|
+      Dir.glob(File.join(@root, WORKFLOW_GLOB)).select do |path|
         File.file?(path)
       end
     end
@@ -199,7 +198,7 @@ module AcceptanceKit
       updated = lines.join
       Psych.parse(updated)
       summary = edits.map do |_number, _line, reference, release|
-        "#{reference.fetch(:path)}@#{reference.fetch(:ref)} -> "           "#{release.version} (#{release.revision})"
+        "#{reference.fetch(:path)}@#{reference.fetch(:ref)} -> #{release.version} (#{release.revision})"
       end.join("\n")
 
       relative = Pathname.new(path).relative_path_from(

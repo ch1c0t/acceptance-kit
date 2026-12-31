@@ -3,6 +3,8 @@
 Acceptance Kit provides reusable contracts, proof execution, and evidence
 publication for black-box acceptance testing across projects and languages.
 
+Ruby 4.0 or newer is required.
+
 ## Select the Kit revision
 
 Every suite declares the executable Kit revision in `.acceptance-kit.yml`:
@@ -42,6 +44,20 @@ acceptance-kit validate-manifest .acceptance-kit.yml
 The gem has no runtime gem dependencies. Its executable is installed as
 `acceptance-kit`; the checkout's `bin/acceptance-kit` remains available
 for development.
+
+## Develop and lint
+
+Install the locked development dependencies and run RuboCop:
+
+```sh
+bundle install
+bundle exec rubocop
+```
+
+RuboCop is a development-only dependency and is not included in the gem's
+runtime dependencies. The initial policy checks lint and security issues and
+preserves the repository's double-quote convention without applying a
+repository-wide formatting rewrite.
 
 ## Upgrade the Kit and GitHub Actions
 

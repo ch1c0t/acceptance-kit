@@ -1,0 +1,23 @@
+AllCops:
+  TargetRubyVersion: 4.0
+  DisabledByDefault: true
+  NewCops: enable
+  SuggestExtensions: false
+
+Layout/LineLength:
+  Enabled: true
+  Max: 140
+
+Lint:
+  Enabled: true
+
+Security:
+  Enabled: true
+
+Style/StringLiterals:
+  Enabled: true
+  EnforcedStyle: double_quotes
+
+Style/StringLiteralsInInterpolation:
+  Enabled: true
+  EnforcedStyle: double_quotes

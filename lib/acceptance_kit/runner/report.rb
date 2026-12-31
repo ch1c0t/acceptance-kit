@@ -151,7 +151,12 @@ module AcceptanceKit
         "git -C acceptance-suite fetch origin #{base}",
         "git -C acceptance-suite checkout --detach #{head}",
         "cd acceptance-suite",
-        "ACCEPTANCE_KIT_REVISION=#{kit} ruby ../acceptance-kit/bin/acceptance-kit prove --root \"$PWD\" --manifest #{manifest_path} --base #{base} --head #{head}",
+        [
+          "ACCEPTANCE_KIT_REVISION=#{kit}",
+          "ruby ../acceptance-kit/bin/acceptance-kit prove",
+          "--root \"$PWD\" --manifest #{manifest_path}",
+          "--base #{base} --head #{head}"
+        ].join(" "),
         "~~~", ""
       ]
     end
