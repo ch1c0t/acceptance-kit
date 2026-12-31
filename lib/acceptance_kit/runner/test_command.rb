@@ -1,10 +1,11 @@
 require "fileutils"
+require_relative "command_log"
 
 module AcceptanceKit
   module TestCommand
     module_function
 
-    def call(root, config, tests, artifact, report)
+    def call(root, config, tests, artifact, report, log_path: nil)
       FileUtils.mkdir_p(File.dirname(report))
       FileUtils.rm_f(report)
       args = config.fetch("command").flat_map do |arg|
@@ -13,7 +14,9 @@ module AcceptanceKit
       env = config.fetch("environment", {}).transform_values do |value|
         value.gsub("{artifact}", artifact).gsub("{report}", report)
       end
-      Command.capture(args, cwd: root, env: env)
+      result = Command.capture(args, cwd: root, env: env)
+      CommandLog.append(log_path, "test runner", args, root, result) if log_path
+      result
     end
 
     def expand(arg, tests, artifact, report)

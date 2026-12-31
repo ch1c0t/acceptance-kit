@@ -27,6 +27,21 @@ class WorkflowTest < Minitest::Test
     proof = steps.find { |step| step["id"] == "proof" }
     assert_equal "${{ inputs.kit-ref }}",
       proof.fetch("env").fetch("ACCEPTANCE_KIT_REVISION")
+    assert_equal "${{ inputs.artifact-name }}",
+      proof.fetch("env").fetch("ACCEPTANCE_ARTIFACT_NAME")
+  end
+
+  def test_red_workflow_pins_ruby_and_uploads_diagnostics
+    trigger = @workflows[0]["on"] || @workflows[0][true]
+    inputs = trigger.fetch("workflow_call").fetch("inputs")
+    assert_equal "4.1.0", inputs.fetch("ruby-version").fetch("default")
+    steps = @workflows[0].fetch("jobs").fetch("prove").fetch("steps")
+    upload = steps.find { |step| step["uses"] == "actions/upload-artifact@v7" }
+    paths = upload.fetch("with").fetch("path")
+    assert_includes paths, "build/acceptance.red-reproduce.sh"
+    assert_includes paths, "build/acceptance-proof-work/logs/"
+    assert_includes paths, "build/acceptance-proof-work/reports/"
+    assert_equal 30, upload.fetch("with").fetch("retention-days")
   end
 
   def test_red_workflow_has_read_only_permissions

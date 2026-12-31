@@ -13,6 +13,7 @@ class RunnerCommandTest < Minitest::Test
     Dir.mktmpdir do |dir|
       artifact = File.join(dir, "program")
       report = File.join(dir, "report.json")
+      log = File.join(dir, "test.log")
       File.write(artifact, "fixture")
       script = "raise unless File.file?(ENV.fetch('SUBJECT')); " \
         "File.write(ARGV.shift, '{}')"
@@ -21,10 +22,12 @@ class RunnerCommandTest < Minitest::Test
         "environment" => {"SUBJECT" => "{artifact}"}
       }
       result = AcceptanceKit::TestCommand.call(
-        dir, config, ["one test.rb", "two.rb"], artifact, report
+        dir, config, ["one test.rb", "two.rb"], artifact, report,
+        log_path: log
       )
       assert result.status.success?
       assert File.file?(report)
+      assert_includes File.read(log), "test runner"
     end
   end
 end

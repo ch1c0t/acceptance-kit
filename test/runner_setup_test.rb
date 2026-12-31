@@ -9,6 +9,9 @@ class RunnerSetupTest < Minitest::Test
       runner = AcceptanceKit::Runner.new(nil)
       runner.prepare(root, [command])
       assert_equal "ready", File.read(path)
+      log = File.join(root, "build", "acceptance-proof-work",
+        "logs", "setup.log")
+      assert_includes File.read(log), "setup 1"
     end
   end
 end

@@ -12,7 +12,8 @@ module AcceptanceKit
       artifact = @fixtures.build(proof)
       report = report_path(proof)
       command = TestCommand.call(@root, @runner,
-        proof.fetch("tests"), artifact, report)
+        proof.fetch("tests"), artifact, report,
+        log_path: test_log_path(proof))
       observed = RSpecReport.call(report, command)
       ProofVerifier.call(observed, proof.fetch("expected"))
       result(proof, "verified", observed, nil)
@@ -21,8 +22,16 @@ module AcceptanceKit
     end
 
     def report_path(proof)
-      name = proof.fetch("id").gsub(/[^a-z0-9._-]/i, "-")
+      name = slug(proof)
       File.join(@work, "reports", "#{name}.rspec.json")
+    end
+
+    def test_log_path(proof)
+      File.join(@work, "logs", "#{slug(proof)}.test.log")
+    end
+
+    def slug(proof)
+      proof.fetch("id").gsub(/[^a-z0-9._-]/i, "-")
     end
 
     def result(proof, status, observed, error)

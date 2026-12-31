@@ -5,6 +5,7 @@ module AcceptanceKit
     attr_reader :root, :manifest, :base, :head, :work_dir
     attr_reader :evidence, :report, :change_id, :change_url
     attr_reader :run_id, :run_url, :attempt, :kit_revision
+    attr_reader :artifact_name
 
     def initialize(values)
       values.each { |key, value| instance_variable_set("@#{key}", value) }
@@ -32,13 +33,15 @@ module AcceptanceKit
         kit_revision: env["ACCEPTANCE_KIT_REVISION"],
         run_id: env["GITHUB_RUN_ID"],
         run_url: env["GITHUB_RUN_URL"],
+        artifact_name: env.fetch("ACCEPTANCE_ARTIFACT_NAME",
+          "acceptance-kit-red-proof"),
         attempt: env.fetch("GITHUB_RUN_ATTEMPT", "1")}
     end
 
     def self.parser(values)
       OptionParser.new do |p|
         values.each_key do |key|
-          p.on("--#{key.to_s.tr('_', '-')} VALUE") { |v| values[key] = v }
+          p.on("--#{key.to_s.tr("_", "-")} VALUE") { |v| values[key] = v }
         end
       end
     end

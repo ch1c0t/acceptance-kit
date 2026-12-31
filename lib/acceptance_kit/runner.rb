@@ -2,6 +2,10 @@ require "fileutils"
 require "json"
 require_relative "runner/options"
 require_relative "runner/command"
+require_relative "runner/command_log"
+require_relative "runner/environment_snapshot"
+require_relative "runner/diagnostics"
+require_relative "runner/reproducer"
 require_relative "runner/changes"
 require_relative "runner/selection"
 require_relative "runner/fixture"
@@ -28,8 +32,12 @@ module AcceptanceKit
         selected.missing.empty?
       return no_tests(changes, selected, root, manifest) if
         selected.proofs.empty?
-      prepare(root, manifest.fetch("runner").fetch("setup", []))
-      results = execute(root, manifest, selected.proofs)
+      work = File.expand_path(@options.work_dir, root)
+      Reproducer.write(root, @options, manifest)
+      prepare(root, manifest.fetch("runner").fetch("setup", []), work)
+      EnvironmentSnapshot.write(root, work)
+      results = execute(root, work, manifest, selected.proofs)
+      Diagnostics.write(work, results)
       evidence = EvidenceBuilder.call(manifest, @options, results)
       Evidence.validate(evidence)
       write_evidence(evidence, root)
@@ -37,11 +45,15 @@ module AcceptanceKit
       evidence["status"] == "verified" ? 0 : 1
     end
 
-    def prepare(root, commands)
-      commands.each do |args|
-        result = Command.run(args, cwd: root)
+    def prepare(root, commands, work = File.join(root,
+      "build/acceptance-proof-work"))
+      log = File.join(work, "logs", "setup.log")
+      commands.each_with_index do |args, index|
+        result = Command.capture(args, cwd: root)
+        CommandLog.append(log, "setup #{index + 1}", args, root, result)
         $stdout.write(result.stdout)
         $stderr.write(result.stderr)
+        raise CommandLog.failure(args, result) unless result.status.success?
       end
     end
 
@@ -52,8 +64,7 @@ module AcceptanceKit
         actual == @options.head
     end
 
-    def execute(root, manifest, proofs)
-      work = File.expand_path(@options.work_dir, root)
+    def execute(root, work, manifest, proofs)
       fixtures = Fixture.new(work)
       proofs.map do |proof|
         ProofRun.new(root, work, manifest.fetch("runner"), fixtures).call(proof)

@@ -1,4 +1,5 @@
 require "fileutils"
+require "json"
 require "shellwords"
 require "uri"
 
@@ -28,6 +29,12 @@ module AcceptanceKit
       unless results.empty?
         lines.concat(commands("Runner setup",
           manifest.fetch("runner").fetch("setup", [])))
+        lines.concat([
+          "", "Environment: #{inline("build/acceptance-proof-work/environment.txt")}",
+          "Diagnostic index: #{inline("build/acceptance-proof-work/diagnostics.json")}",
+          "Diagnostic paths below are relative to that directory.",
+          "Reproduction script: #{inline("build/acceptance.red-reproduce.sh")}"
+        ])
         lines.concat(reproduction(base, head, manifest, options))
       end
       lines.join("\n") + "\n"
@@ -47,6 +54,7 @@ module AcceptanceKit
       repo = target.fetch("repository")
       revision = target.fetch("revision")
       url = "https://github.com/#{repo}/commit/#{revision}"
+      name = slug(proof.fetch("id"))
       lines = ["## #{proof.fetch("id")}", "",
         "**#{proof.fetch("status").upcase}**", "",
         "Known-bad implementation: [#{repo}@#{revision}](#{url})", "",
@@ -57,15 +65,14 @@ module AcceptanceKit
       lines.concat(commands("Fixture prepare", target.fetch("prepare", [])))
       lines.concat(commands("Fixture build", target.fetch("build")))
       lines << "Fixture artifact: #{inline(target.fetch("artifact"))}"
-      argv = runner.fetch("command").flat_map do |arg|
-        arg == "{tests}" ? spec.fetch("tests") : [arg]
-      end
-      lines << "Test argv: #{inline(Shellwords.join(argv))}"
-      environment = runner.fetch("environment", {}).map do |key, value|
-        inline(Shellwords.join(["#{key}=#{value}"]))
-      end
-      lines << "Test environment: #{environment.join(", ")}" unless
-        environment.empty?
+      lines << "Fixture log: #{inline("logs/#{name}.fixture.log")}"
+      argv = JSON.generate(runner.fetch("command"))
+      lines << "Test argv template: #{inline(argv)}"
+      keys = runner.fetch("environment", {}).keys
+      lines << "Test environment keys: #{keys.map { |key| inline(key) }.join(", ")}" unless
+        keys.empty?
+      lines << "Test log: #{inline("logs/#{name}.test.log")}"
+      lines << "RSpec JSON: #{inline("reports/#{name}.rspec.json")}"
       lines << "Error: #{proof["error"]}" if proof["error"]
       lines << ""
       lines
@@ -106,12 +113,34 @@ module AcceptanceKit
       number = pull_request_number(options.change_url)
       return [] unless kit && number
       Validation.revision(kit, "Acceptance Kit revision")
+      if options.respond_to?(:run_id) && options.run_id
+        return artifact_reproduction(options)
+      end
+      local_reproduction(base, head, manifest, options, kit, number)
+    end
+
+    def artifact_reproduction(options)
+      artifact = options.respond_to?(:artifact_name) ?
+        options.artifact_name : "acceptance-kit-red-proof"
+      [
+        "", "## One-command reproduction", "",
+        "Download the workflow artifact, then run its bundled script:",
+        "", "~~~sh",
+        "gh run download #{options.run_id} --name #{Shellwords.escape(artifact)} --dir red-proof",
+        "(cd red-proof && bash ./acceptance.red-reproduce.sh)",
+        "~~~", ""
+      ]
+    end
+
+    def local_reproduction(base, head, manifest, options, kit, number)
       suite = manifest.fetch("suite").fetch("repository")
       manifest_path = Shellwords.escape(options.manifest)
-      lines = ["", "## Reproduce locally", "",
+      [
+        "", "## Reproduce locally", "",
         "Requires Git and Ruby #{RUBY_VERSION}. The proof command runs",
         "the fixture prepare/build and runner setup commands above.",
-        "It uses Acceptance Kit revision #{inline(kit)}.", "", "~~~sh",
+        "The generated script pins Acceptance Kit to #{inline(kit)}.",
+        "", "~~~sh",
         "git clone https://github.com/ch1c0t/acceptance-kit.git acceptance-kit",
         "git -C acceptance-kit fetch origin #{kit}",
         "git -C acceptance-kit checkout --detach #{kit}",
@@ -121,8 +150,8 @@ module AcceptanceKit
         "git -C acceptance-suite checkout --detach #{head}",
         "cd acceptance-suite",
         "ACCEPTANCE_KIT_REVISION=#{kit} ruby ../acceptance-kit/bin/acceptance-kit prove --root \"$PWD\" --manifest #{manifest_path} --base #{base} --head #{head}",
-        "~~~", ""]
-      lines
+        "~~~", ""
+      ]
     end
 
     def pull_request_number(url)
@@ -131,6 +160,10 @@ module AcceptanceKit
       match[1] if uri.host == "github.com" && match
     rescue URI::InvalidURIError
       nil
+    end
+
+    def slug(value)
+      value.gsub(/[^a-z0-9._-]/i, "-")
     end
 
     def inline(value)
