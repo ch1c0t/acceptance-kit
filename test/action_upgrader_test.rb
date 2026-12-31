@@ -21,7 +21,8 @@ module ActionUpgraderTestSupport
     @path = File.join(@directory, "ci.yml")
     @resolver = FixedActionRevisionResolver.new
     @upgrader = AcceptanceKit::ActionUpgrader.new(
-      root: @root, resolver: @resolver
+      root: @root, resolver: @resolver,
+      kit_repository: "ch1c0t/acceptance-kit", kit_revision: "d" * 40
     )
   end
 
@@ -103,6 +104,44 @@ class ActionUpgraderTest < Minitest::Test
     assert_includes change.updated, %("ruby/setup-ruby@#{sha}" # 3.9.9; keep)
     assert_includes change.updated, %('org/example/action@#{sha}' # 2.9.9)
     assert_equal EXPECTED_CALLS, @resolver.calls
+  end
+
+  def test_rewrites_kit_workflows_and_publisher_fallback
+    repository = "ch1c0t/acceptance-kit"
+    revision = "d" * 40
+    source = <<~YAML
+      jobs:
+        red:
+          uses: #{repository}/.github/workflows/red-proof.yml@#{SHA}
+        publisher:
+          uses: #{repository}/.github/workflows/publish-red-proof.yml@#{SHA}
+          with:
+            fallback-kit-ref: #{SHA}
+        local:
+          uses: ./.github/workflows/local.yml
+        other:
+          uses: example/other/.github/workflows/ci.yml@v1
+    YAML
+    change = prepare(source)
+
+    assert_includes change.updated, "red-proof.yml@#{revision}"
+    assert_includes change.updated, "publish-red-proof.yml@#{revision}"
+    assert_includes change.updated, "fallback-kit-ref: #{revision}"
+    assert_includes change.updated, "uses: ./.github/workflows/local.yml"
+    assert_includes change.updated,
+                    "uses: example/other/.github/workflows/ci.yml@v1"
+    assert_empty @resolver.calls
+  end
+
+  def test_rejects_invalid_publisher_fallback
+    source = <<~YAML
+      jobs:
+        publisher:
+          uses: ch1c0t/acceptance-kit/.github/workflows/publish-red-proof.yml@main
+          with:
+            fallback-kit-ref: main
+    YAML
+    assert_upgrade_error(source, "fallback-kit-ref")
   end
 
   def test_skips_local_docker_and_expression_references

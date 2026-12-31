@@ -13,10 +13,10 @@ module AcceptanceKit
     keyword_init: true
   )
 
-  # Coordinates Kit and Action revisions before one transactional apply.
+  # Coordinates one Kit revision across the manifest and workflow files.
   class UpgradeCoordinator
     Options = Struct.new(
-      :target, :manifest, :repository, :root, :mode,
+      :target, :manifest, :repository, :root,
       :kit_resolver, :action_resolver, keyword_init: true
     )
 
@@ -25,30 +25,29 @@ module AcceptanceKit
       @manifest = options.manifest || ".acceptance-kit.yml"
       @repository = options.repository || "ch1c0t/acceptance-kit"
       @root = options.root || Dir.pwd
-      @mode = options.mode || :both
       @kit_resolver = options.kit_resolver || KitRevisionResolver
       @action_resolver = options.action_resolver || ActionRevisionResolver.new
     end
 
     def call
-      changes = kit_changes + action_changes
-      UpgradeTransaction.new(@root).apply(changes)
+      kit = kit_upgrader
+      manifest_change = kit.prepare
+      workflow_changes = ActionUpgrader.new(
+        root: @root, resolver: @action_resolver,
+        kit_repository: @repository, kit_revision: kit.revision
+      ).prepare
+      UpgradeTransaction.new(@root).apply(
+        [manifest_change, *workflow_changes].compact
+      )
     end
 
-    def kit_changes
-      return [] if @mode == :actions
+    private
 
-      change = KitUpgrader.new(
+    def kit_upgrader
+      KitUpgrader.new(
         target: @target, manifest: @manifest, repository: @repository,
         root: @root, resolver: @kit_resolver
-      ).prepare
-      change ? [change] : []
-    end
-
-    def action_changes
-      return [] if @mode == :kit
-
-      ActionUpgrader.new(root: @root, resolver: @action_resolver).prepare
+      )
     end
   end
 end

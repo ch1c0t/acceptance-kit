@@ -87,6 +87,8 @@ module AcceptanceKit
 
   # Prepares and transactionally applies a revision update to a kit manifest.
   class KitUpgrader
+    attr_reader :revision
+
     def initialize(target:, manifest: ".acceptance-kit.yml",
                    repository: "ch1c0t/acceptance-kit", root: Dir.pwd,
                    resolver: KitRevisionResolver)
@@ -101,8 +103,8 @@ module AcceptanceKit
       path = manifest_path
       original = read_source(path)
       current = current_revision(original)
-      revision = resolve_revision
-      change_for(path, original, current, revision)
+      @revision = resolve_revision
+      change_for(path, original, current, @revision)
     end
 
     def manifest_path
@@ -223,45 +225,36 @@ module AcceptanceKit
 
     def self.upgrade_values(args)
       values = upgrade_defaults
-      selected = []
-      upgrade_parser(values, selected).parse!(args)
-      validate_upgrade_arguments(args, selected, values)
+      upgrade_parser(values).parse!(args)
+      validate_upgrade_arguments(args, values)
     end
 
     def self.upgrade_defaults
       { manifest: ".acceptance-kit.yml",
-        repository: "ch1c0t/acceptance-kit", mode: :both }
+        repository: "ch1c0t/acceptance-kit" }
     end
 
-    def self.upgrade_parser(values, selected)
+    def self.upgrade_parser(values)
       OptionParser.new do |opts|
-        upgrade_options(opts, values, selected)
+        upgrade_options(opts, values)
       end
     end
 
-    def self.upgrade_options(opts, values, selected)
-      opts.banner = "usage: acceptance-kit upgrade [--to REF] [--only-kit|--only-actions]"
+    def self.upgrade_options(opts, values)
+      opts.banner = "usage: acceptance-kit upgrade --to REF " \
+                    "[--manifest PATH] [--repository OWNER/REPO]"
       opts.on("--to REF") { |value| values[:target] = value }
       opts.on("--manifest PATH") { |value| values[:manifest] = value }
       opts.on("--repository OWNER/REPO") do |value|
         values[:repository] = value
       end
-      opts.on("--only-kit") { selected << :kit }
-      opts.on("--only-actions") { selected << :actions }
     end
 
-    def self.validate_upgrade_arguments(args, selected, values)
+    def self.validate_upgrade_arguments(args, values)
       raise Error, "unexpected arguments: #{args.join(" ")}" unless args.empty?
-      raise Error, "upgrade modes are mutually exclusive" if selected.size > 1
+      raise Error, "missing --to REF" unless values[:target]
 
-      values[:mode] = selected.first || :both
-      missing_target(values)
       values
-    end
-
-    def self.missing_target(values)
-      required = values[:mode] != :actions && !values[:target]
-      raise Error, "missing --to REF" if required
     end
   end
 end

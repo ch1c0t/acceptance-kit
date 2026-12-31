@@ -68,28 +68,26 @@ separate checkout:
 /path/to/acceptance-kit/bin/acceptance-kit upgrade --to main
 ```
 
-By default this updates both the manifest's Kit revision and versioned
-third-party actions used in workflow steps. Action references are resolved to
-the newest stable release within their existing major version and rewritten
-as full commit SHAs with a version comment. Reusable workflow calls
-(`jobs.<job>.uses`) are intentionally left unchanged: those are bootstrap
-references and need a deliberate workflow migration.
+One invocation resolves the selected Kit ref to a single immutable commit and
+updates every reference to that revision:
 
-Select one phase when needed:
+- `acceptance_kit.revision` in `.acceptance-kit.yml`.
+- Reusable Kit workflows referenced by `jobs.<job>.uses`.
+- `fallback-kit-ref` inputs supplied to those reusable Kit workflows.
 
-```sh
-acceptance-kit upgrade --to main --only-kit
-acceptance-kit upgrade --only-actions
-```
+The command also updates third-party Actions in workflow steps. Each Action is
+resolved to the newest stable release within its existing major version and
+rewritten as a full commit SHA with a version comment. Local reusable workflow
+references and reusable workflows from other repositories remain unchanged.
 
-The `--only-kit` and `--only-actions` flags are mutually exclusive. The
-`--to REF` option selects a branch, tag, or full SHA in the Kit repository;
-it is not used by the actions-only mode.
+The command previews the complete set of changes, validates the manifest and
+workflow YAML, and then applies the changes as one transaction. It refuses to
+overwrite locally modified files, preserves YAML formatting and comments, and
+does not commit or push. For a Kit fork, pass `--repository OWNER/REPO`; its
+reusable workflow references are upgraded along with the manifest.
 
-The command previews every change, validates the manifest and workflow YAML,
-and then applies the complete set. It refuses to overwrite locally modified
-files, preserves YAML formatting and comments, and does not commit or push.
-For a Kit fork, pass `--repository OWNER/REPO`.
+The `--to REF` option accepts a branch, tag, or full commit SHA in the selected
+Kit repository. It is required for every upgrade.
 
 ## Validate contracts
 
