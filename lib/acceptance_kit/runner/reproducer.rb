@@ -28,15 +28,19 @@ module AcceptanceKit
       return unless number && options.kit_revision
 
       kit = Validation.revision(options.kit_revision, "Acceptance Kit revision")
-      format = EnvironmentSnapshot.git_format(root)
-      raise Error, "unsupported suite Git object format" unless
-        %w[sha1 sha256].include?(format)
-
       Inputs.new(
         suite: manifest.fetch("suite").fetch("repository"), number: number,
         base: options.base, head: options.head, kit: kit,
-        manifest: options.manifest, format: format
+        manifest: options.manifest, format: git_format(root)
       )
+    end
+
+    def git_format(root)
+      format = EnvironmentSnapshot.git_format(root)
+      valid = %w[sha1 sha256].include?(format)
+      raise Error, "unsupported suite Git object format" unless valid
+
+      format
     end
 
     def write_script(path, source)
@@ -51,18 +55,21 @@ module AcceptanceKit
     end
 
     def assignments(input)
+      assignment_values(input).map do |key, value|
+        "#{key}=#{Shellwords.escape(value.to_s)}"
+      end.join("\n")
+    end
+
+    def assignment_values(input)
       kit_format = input.kit.length == 64 ? "sha256" : "sha1"
-      values = {
+      {
         "SUITE_URL" => "https://github.com/#{input.suite}.git",
-        "PULL_REQUEST_NUMBER" => input.number,
-        "BASE_SHA" => input.base, "HEAD_SHA" => input.head,
-        "KIT_SHA" => input.kit, "KIT_GIT_OBJECT_FORMAT" => kit_format,
-        "MANIFEST_PATH" => input.manifest,
-        "GIT_OBJECT_FORMAT" => input.format,
+        "PULL_REQUEST_NUMBER" => input.number, "BASE_SHA" => input.base,
+        "HEAD_SHA" => input.head, "KIT_SHA" => input.kit,
+        "KIT_GIT_OBJECT_FORMAT" => kit_format,
+        "MANIFEST_PATH" => input.manifest, "GIT_OBJECT_FORMAT" => input.format,
         "EXPECTED_RUBY" => RUBY_VERSION
       }
-      values.map { |key, value| "#{key}=#{Shellwords.escape(value.to_s)}" }
-            .join("\n")
     end
 
     def script(assignments)

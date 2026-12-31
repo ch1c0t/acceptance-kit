@@ -36,8 +36,11 @@ module AcceptanceKit
       return [] unless kit && number
 
       Validation.revision(kit, "Acceptance Kit revision")
-      artifact?(options) ? artifact_instructions(context) :
+      if artifact?(options)
+        artifact_instructions(context)
+      else
         local_instructions(context, kit, number)
+      end
     end
 
     def artifact?(options)
@@ -47,11 +50,8 @@ module AcceptanceKit
     def artifact_instructions(context)
       options = context.options
       suite = context.manifest.fetch("suite").fetch("repository")
-      artifact = if options.respond_to?(:artifact_name)
-                   options.artifact_name
-                 else
-                   "acceptance-kit-red-proof"
-                 end
+      artifact = options.respond_to?(:artifact_name) ?
+        options.artifact_name : "acceptance-kit-red-proof"
       [
         "", "## Reproduce from the CI artifact", "",
         "Download the workflow artifact, then run its bundled script:",
@@ -63,17 +63,18 @@ module AcceptanceKit
     end
 
     def local_instructions(context, kit, number)
+      local_header(kit) + kit_commands(kit) +
+        suite_commands(context, number) +
+        ["cd acceptance-suite", reproduce_command(context, kit), "~~~", ""]
+    end
+
+    def local_header(kit)
       [
         "", "## Reproduce locally", "",
         "Requires Git and Ruby #{RUBY_VERSION}. The proof command runs",
         "the fixture prepare/build and runner setup commands above.",
         "The generated script pins Acceptance Kit to #{ReportFormatting.inline(kit)}.",
-        "", "~~~sh",
-        *kit_commands(kit),
-        *suite_commands(context, number),
-        "cd acceptance-suite",
-        reproduce_command(context, kit),
-        "~~~", ""
+        "", "~~~sh"
       ]
     end
 
@@ -87,9 +88,16 @@ module AcceptanceKit
     end
 
     def suite_commands(context, number)
+      clone_suite(context) + checkout_suite(context, number)
+    end
+
+    def clone_suite(context)
       suite = context.manifest.fetch("suite").fetch("repository")
+      ["git clone https://github.com/#{suite}.git acceptance-suite"]
+    end
+
+    def checkout_suite(context, number)
       [
-        "git clone https://github.com/#{suite}.git acceptance-suite",
         "git -C acceptance-suite fetch origin refs/pull/#{number}/head",
         "git -C acceptance-suite fetch origin #{context.base}",
         "git -C acceptance-suite checkout --detach #{context.head}"

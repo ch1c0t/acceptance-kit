@@ -23,14 +23,21 @@ module AcceptanceKit
       target = spec.fetch("known_bad")
       name = ReportFormatting.slug(proof.fetch("id"))
       lines = introduction(proof, target)
-      lines.concat(test_paths(spec))
-      lines.concat(expected(spec.fetch("expected")))
-      lines.concat(observed(proof["observed"]))
+      lines.concat(proof_details(proof, spec, runner, target, name))
+    end
+
+    def proof_details(proof, spec, runner, target, name)
+      lines = test_details(proof, spec, runner)
       lines.concat(fixture(target, name))
       lines.concat(runner_details(runner, name))
       lines << "Error: #{proof["error"]}" if proof["error"]
       lines << ""
       lines
+    end
+
+    def test_details(proof, spec, runner)
+      test_paths(spec) + expected(spec.fetch("expected")) +
+        observed(proof["observed"])
     end
 
     def introduction(proof, target)
