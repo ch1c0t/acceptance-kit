@@ -119,7 +119,7 @@ permissions:
   actions: read
   contents: read
   issues: write
-  pull-requests: read
+  pull-requests: write
 
 jobs:
   publish:
@@ -145,7 +145,7 @@ truncated before being embedded.
 
 The publisher job needs `actions: read`,
 `contents: read`, `issues: write`, and
-`pull-requests: read`. The caller's `workflow_run` workflow
+`pull-requests: write`. The caller's `workflow_run` workflow
 must grant those permissions. Keep that wrapper on the default branch and
 pin `kit-ref` to a reviewed commit; do not derive it from PR code.
 
