@@ -3,6 +3,7 @@
 require "time"
 
 module AcceptanceKit
+  # Builds versioned RED evidence from the runner inputs and proof results.
   module EvidenceBuilder
     module_function
 

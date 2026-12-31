@@ -4,6 +4,7 @@ require "fileutils"
 require_relative "command_log"
 
 module AcceptanceKit
+  # Expands and runs the configured test command for a proof.
   module TestCommand
     module_function
 

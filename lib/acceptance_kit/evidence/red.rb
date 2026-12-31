@@ -3,6 +3,7 @@
 require_relative "../manifest/proof"
 
 module AcceptanceKit
+  # Validates evidence documenting known-bad implementation test results.
   module RedEvidence
     module_function
 

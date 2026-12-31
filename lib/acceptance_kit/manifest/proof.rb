@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 module AcceptanceKit
+  # Validates configured proof definitions and their known-bad fixtures.
   module ProofManifest
     module_function
 

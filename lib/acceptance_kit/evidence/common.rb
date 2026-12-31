@@ -4,6 +4,7 @@ require "time"
 require "uri"
 
 module AcceptanceKit
+  # Shared validators for evidence identity, references, and run metadata.
   module EvidenceCommon
     module_function
 

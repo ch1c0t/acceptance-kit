@@ -5,6 +5,7 @@ require_relative "manifest/proof"
 require_relative "manifest/test_runner"
 
 module AcceptanceKit
+  # Loads and validates the Acceptance Kit project manifest.
   class Manifest
     KEYS = %w[version project suite acceptance_kit selection runner proofs].freeze
 

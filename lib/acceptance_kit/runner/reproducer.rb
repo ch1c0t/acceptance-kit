@@ -4,6 +4,7 @@ require "fileutils"
 require "shellwords"
 
 module AcceptanceKit
+  # Writes a standalone script that reproduces a proof with pinned inputs.
   module Reproducer
     module_function
 

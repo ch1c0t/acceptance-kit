@@ -6,6 +6,7 @@ require_relative "evidence/red"
 require_relative "evidence/green"
 
 module AcceptanceKit
+  # Loads and validates versioned acceptance evidence.
   class Evidence
     def self.load(path)
       data = Validation.object(JSON.parse(File.read(path)), "evidence")

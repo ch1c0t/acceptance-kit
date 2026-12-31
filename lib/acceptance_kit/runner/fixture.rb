@@ -6,6 +6,7 @@ require "json"
 require_relative "command_log"
 
 module AcceptanceKit
+  # Builds and caches executable fixtures at the configured known-bad revisions.
   class Fixture
     def initialize(work)
       @work = File.join(work, "fixtures")

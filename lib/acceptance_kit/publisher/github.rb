@@ -4,6 +4,7 @@ require "json"
 require "open3"
 
 module AcceptanceKit
+  # Performs the GitHub API operations used by RED proof publication.
   class GitHubAPI
     def initialize(token:)
       raise Error, "GH_TOKEN is required" if token.to_s.empty?

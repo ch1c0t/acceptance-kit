@@ -4,6 +4,7 @@ require "fileutils"
 require "json"
 
 module AcceptanceKit
+  # Persists command transcripts and formats command failures for proof diagnostics.
   module CommandLog
     module_function
 

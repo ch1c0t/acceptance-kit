@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 module AcceptanceKit
+  # Validates runner commands, environment settings, and setup steps from a manifest.
   module TestRunnerManifest
     module_function
 

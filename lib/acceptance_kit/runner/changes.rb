@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 module AcceptanceKit
+  # Determines the paths changed between the selected Git revisions.
   module Changes
     module_function
 

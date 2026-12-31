@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 module AcceptanceKit
+  # Validates evidence describing a successful acceptance proof run.
   module GreenEvidence
     module_function
 

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 module AcceptanceKit
+  # Compares observed test results with the expected known-bad outcome.
   module ProofVerifier
     module_function
 
