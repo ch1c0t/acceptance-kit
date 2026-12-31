@@ -1,5 +1,6 @@
 require_relative "test_helper"
 require "open3"
+require "fileutils"
 require "tmpdir"
 
 class FixedKitResolver
