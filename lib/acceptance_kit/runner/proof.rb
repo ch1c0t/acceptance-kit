@@ -26,8 +26,10 @@ module AcceptanceKit
     end
 
     def result(proof, status, observed, error)
+      target = proof.fetch("known_bad")
+      known_bad = target.slice("repository", "revision")
       data = {"id" => proof.fetch("id"), "tests" => proof.fetch("tests"),
-        "status" => status, "known_bad" => proof.fetch("known_bad"),
+        "status" => status, "known_bad" => known_bad,
         "expected" => proof.fetch("expected")}
       data["observed"] = observed if observed
       data["error"] = error if error

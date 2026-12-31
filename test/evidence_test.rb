@@ -6,6 +6,22 @@ class EvidenceTest < Minitest::Test
     assert_equal "verified", AcceptanceKit::Evidence.load(path)["status"]
   end
 
+  def test_accepts_pinned_kit_revision
+    path = File.join(ROOT, "examples/red-evidence.json")
+    data = JSON.parse(File.read(path))
+    data["run"]["kit_revision"] = "a" * 40
+    assert_equal "verified", AcceptanceKit::Evidence.validate(data)["status"]
+  end
+
+  def test_rejects_invalid_kit_revision
+    path = File.join(ROOT, "examples/red-evidence.json")
+    data = JSON.parse(File.read(path))
+    data["run"]["kit_revision"] = "main"
+    assert_raises(AcceptanceKit::Error) do
+      AcceptanceKit::Evidence.validate(data)
+    end
+  end
+
   def test_rejects_red_without_expected_failure
     path = File.join(ROOT, "examples/red-evidence.json")
     data = JSON.parse(File.read(path))

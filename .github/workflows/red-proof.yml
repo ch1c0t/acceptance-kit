@@ -124,6 +124,7 @@ jobs:
           MANIFEST_PATH: ${{ inputs.manifest-path }}
           ACCEPTANCE_CHANGE_ID: PR-${{ inputs.pull-request-number }}
           ACCEPTANCE_CHANGE_URL: ${{ github.server_url }}/${{ inputs.suite-repository }}/pull/${{ inputs.pull-request-number }}
+          ACCEPTANCE_KIT_REVISION: ${{ inputs.kit-ref }}
           GITHUB_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           ruby acceptance-kit/bin/acceptance-kit prove \

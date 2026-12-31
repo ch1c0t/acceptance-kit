@@ -4,7 +4,7 @@ module AcceptanceKit
   class RunnerOptions
     attr_reader :root, :manifest, :base, :head, :work_dir
     attr_reader :evidence, :report, :change_id, :change_url
-    attr_reader :run_id, :run_url, :attempt
+    attr_reader :run_id, :run_url, :attempt, :kit_revision
 
     def initialize(values)
       values.each { |key, value| instance_variable_set("@#{key}", value) }
@@ -29,6 +29,7 @@ module AcceptanceKit
         report: "build/acceptance.red-report.md",
         change_id: env["ACCEPTANCE_CHANGE_ID"],
         change_url: env["ACCEPTANCE_CHANGE_URL"],
+        kit_revision: env["ACCEPTANCE_KIT_REVISION"],
         run_id: env["GITHUB_RUN_ID"],
         run_url: env["GITHUB_RUN_URL"],
         attempt: env.fetch("GITHUB_RUN_ATTEMPT", "1")}
