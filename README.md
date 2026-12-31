@@ -3,6 +3,32 @@
 Acceptance Kit provides reusable contracts, proof execution, and evidence
 publication for black-box acceptance testing across projects and languages.
 
+## Select the Kit revision
+
+Every suite declares the executable Kit revision in `.acceptance-kit.yml`:
+
+```yaml
+acceptance_kit:
+  revision: <KIT_SHA>
+```
+
+The revision must be a full immutable Git commit SHA. Both SHA-1 and SHA-256
+revisions are supported. The RED reusable workflow reads this field from the
+proposed suite revision and checks out that exact Kit commit before running
+proofs. Manifest validation also checks out the selected revision.
+
+The publisher deliberately does something different: it checks out the suite's
+default branch, reads `acceptance_kit.revision` from that trusted configuration,
+and only then checks out Kit publisher code. It never selects executable
+publisher code from a PR checkout or a downloaded artifact. A bootstrap
+fallback is available for the one-time migration from manifests that do not
+yet contain `acceptance_kit.revision`.
+
+After the bootstrap workflows have been adopted, upgrading Acceptance Kit
+requires changing only `acceptance_kit.revision` in `.acceptance-kit.yml`.
+The workflow references remain pinned to their stable bootstrap commit; they
+are not the version of the Kit implementation being run.
+
 ## Validate contracts
 
 ```sh
@@ -97,13 +123,10 @@ RED evidence pins the suite base and head revisions, each known-bad target,
 the Acceptance Kit revision, and the observed test result. Failed proof
 execution records diagnostics and never reports a verified RED result.
 
-## Reusable RED workflows
+## Call the reusable RED workflow
 
-Pin the workflow reference and its `kit-ref` input to the same immutable
-Acceptance Kit commit. The first workflow runs without write permissions and
-stores evidence, a reproduction script, and diagnostic logs as artifacts.
-
-A consumer's pull-request workflow can call it like this:
+Pin the reusable workflow once to a stable bootstrap commit. It reads the
+implementation revision from the suite's `.acceptance-kit.yml`:
 
 ```yaml
 name: Acceptance suite
@@ -116,9 +139,8 @@ permissions:
 
 jobs:
   red:
-    uses: ch1c0t/acceptance-kit/.github/workflows/red-proof.yml@<KIT_SHA>
+    uses: ch1c0t/acceptance-kit/.github/workflows/red-proof.yml@<BOOTSTRAP_SHA>
     with:
-      kit-ref: <KIT_SHA>
       suite-repository: ${{ github.repository }}
       pull-request-number: ${{ github.event.pull_request.number }}
       base-sha: ${{ github.event.pull_request.base.sha }}
@@ -131,43 +153,26 @@ Use `sha1` or `sha256` according to
 checks out `refs/pull/<number>/head` from the base repository and verifies
 the checked-out commit against `head-sha`. Its setup commands come from
 `runner.setup` in the manifest, so the reusable workflow does not assume a
-package manager. The default Ruby version is pinned to `4.1.0`; consumers may
-override `ruby-version` and the generated script records and checks the
-actual version used.
+package manager.
 
-### Publish the proof comment
+## Publish the proof comment
 
-The publisher is intentionally separate. A consumer keeps this wrapper
-workflow on its default branch and triggers it after the pull-request workflow
-completes. The wrapper is the trust boundary: it pins the publisher code and
-grants the write permissions that the RED job does not receive.
+The publisher wrapper runs on `workflow_run` and is pinned to the same
+stable bootstrap commit. It reads its Kit revision from the suite default
+branch, which makes the selection trusted. Supply `fallback-kit-ref` only
+for the one-time migration when the default-branch manifest has no Kit pin:
 
 ```yaml
-name: Publish acceptance proof
-
-on:
-  workflow_run:
-    workflows: ["Acceptance suite"]
-    types: [completed]
-
-permissions:
-  actions: read
-  contents: read
-  issues: write
-  pull-requests: write
-
-jobs:
-  publish:
-    if: >-
-      github.event.workflow_run.event == 'pull_request' &&
-      github.event.workflow_run.pull_requests[0].number != ''
-    uses: ch1c0t/acceptance-kit/.github/workflows/publish-red-proof.yml@<KIT_SHA>
-    with:
-      kit-ref: <KIT_SHA>
-      suite-repository: ${{ github.repository }}
-      pull-request-number: ${{ github.event.workflow_run.pull_requests[0].number }}
-      head-sha: ${{ github.event.workflow_run.head_sha }}
-      run-id: ${{ github.event.workflow_run.id }}
+publish:
+  uses: ch1c0t/acceptance-kit/.github/workflows/publish-red-proof.yml@<BOOTSTRAP_SHA>
+  with:
+    suite-repository: ${{ github.repository }}
+    suite-default-branch: ${{ github.event.repository.default_branch }}
+    git-object-format: sha256
+    fallback-kit-ref: <BOOTSTRAP_SHA>
+    pull-request-number: ${{ github.event.workflow_run.pull_requests[0].number }}
+    head-sha: ${{ github.event.workflow_run.head_sha }}
+    run-id: ${{ github.event.workflow_run.id }}
 ```
 
 The publisher downloads evidence from the originating workflow run,
@@ -180,9 +185,8 @@ embedded.
 
 The publisher job needs `actions: read`, `contents: read`,
 `issues: write`, and `pull-requests: write`. The caller's
-`workflow_run` workflow must grant those permissions. Keep that wrapper on
-the default branch and pin `kit-ref` to a reviewed commit; do not derive it
-from PR code.
+`workflow_run` workflow must grant those permissions. Never select the
+publisher implementation from the PR head or its artifacts.
 
 ## GREEN evidence
 
