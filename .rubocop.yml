@@ -16,8 +16,8 @@ Security:
 
 Style/StringLiterals:
   Enabled: true
-  EnforcedStyle: double
+  EnforcedStyle: double_quotes
 
 Style/StringLiteralsInInterpolation:
   Enabled: true
-  EnforcedStyle: double
+  EnforcedStyle: double_quotes
