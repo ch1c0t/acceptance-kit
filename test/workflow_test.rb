@@ -37,7 +37,7 @@ class WorkflowTest < Minitest::Test
       .fetch("permissions")
     assert_equal "write", permissions.fetch("issues")
     assert_equal "read", permissions.fetch("actions")
-    assert_equal "read", permissions.fetch("pull-requests")
+    assert_equal "write", permissions.fetch("pull-requests")
     refute @workflows[0].fetch("permissions").key?("issues")
   end
 
