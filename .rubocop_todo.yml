@@ -3,41 +3,19 @@
 # Remove entries as the listed code is documented or refactored.
 Metrics/AbcSize:
   Exclude:
-    - 'lib/acceptance_kit/runner/evidence_builder.rb'
-    - 'test/gem_package_test.rb'
-    - 'test/publisher_test.rb'
-    - 'test/runner_report_test.rb'
-    - 'test/upgrade_test.rb'
-    - 'test/workflow_test.rb'
 
 Metrics/ClassLength:
   Exclude:
-    - 'test/publisher_test.rb'
 
 Metrics/CyclomaticComplexity:
   Exclude:
-    - 'lib/acceptance_kit/runner/evidence_builder.rb'
 
 Metrics/MethodLength:
   Exclude:
-    - 'lib/acceptance_kit/runner/evidence_builder.rb'
-    - 'lib/acceptance_kit/runner/verifier.rb'
-    - 'test/gem_package_test.rb'
-    - 'test/publisher_test.rb'
-    - 'test/runner_report_test.rb'
-    - 'test/runner_reproducer_test.rb'
-    - 'test/upgrade_modes_test.rb'
-    - 'test/upgrade_test.rb'
-    - 'test/workflow_test.rb'
 
-Metrics/ModuleLength:
-  Exclude:
 
-Metrics/ParameterLists:
-  Exclude:
 
 Metrics/PerceivedComplexity:
   Exclude:
-    - 'lib/acceptance_kit/runner/evidence_builder.rb'
 
 

@@ -56,7 +56,10 @@ module AcceptanceKit
     def save_results(root, changes, selection, manifest, results)
       work = File.expand_path(@options.work_dir, root)
       Diagnostics.write(work, results)
-      evidence = EvidenceBuilder.call(manifest, @options, results)
+      request = EvidenceBuilder::Request.new(
+        manifest: manifest, options: @options, proofs: results
+      )
+      evidence = EvidenceBuilder.call(request)
       Evidence.validate(evidence)
       write_evidence(evidence, root)
       write_report(changes, selection, results, root, manifest)
