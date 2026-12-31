@@ -4,7 +4,9 @@ require_relative "test_helper"
 require "fileutils"
 require "tmpdir"
 
+# Tests publication and reconciliation of RED proof comments.
 class PublisherTest < Minitest::Test
+  # A recording GitHub API double for publisher behavior tests.
   class FakeAPI
     attr_reader :created, :updated, :deleted, :items
 

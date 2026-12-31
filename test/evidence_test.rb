@@ -2,6 +2,7 @@
 
 require_relative "test_helper"
 
+# Tests validation of GREEN and RED evidence documents.
 class EvidenceTest < Minitest::Test
   def test_accepts_red_example
     path = File.join(ROOT, "examples/red-evidence.json")

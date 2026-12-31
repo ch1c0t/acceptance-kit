@@ -2,6 +2,7 @@
 
 require_relative "test_helper"
 
+# Tests that published JSON schemas describe the supported evidence contracts.
 class SchemaTest < Minitest::Test
   def test_schemas_are_valid_json_documents
     Dir[File.join(ROOT, "schemas/*.schema.json")].each do |path|

@@ -2,6 +2,7 @@
 
 require_relative "test_helper"
 
+# Tests comparison of observed results with expected proof outcomes.
 class RunnerVerifierTest < Minitest::Test
   def test_accepts_exact_known_bad_failure
     actual = { "process_exit_code" => 1, "tests_total" => 1,

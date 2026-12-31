@@ -2,6 +2,7 @@
 
 require_relative "test_helper"
 
+# Tests acceptance manifest validation and error handling.
 class ManifestTest < Minitest::Test
   def setup
     path = File.join(ROOT, "examples/proof-manifest.yml")

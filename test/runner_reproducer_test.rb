@@ -3,6 +3,7 @@
 require_relative "test_helper"
 require "open3"
 
+# Tests reproducibility scripts pin the expected inputs and reject head drift.
 class RunnerReproducerTest < Minitest::Test
   def test_pins_reproduction_inputs_and_rejects_head_drift
     kit = "a" * 64

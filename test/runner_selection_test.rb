@@ -2,6 +2,7 @@
 
 require_relative "test_helper"
 
+# Tests mapping changed paths to registered acceptance proofs.
 class RunnerSelectionTest < Minitest::Test
   def setup
     @manifest = AcceptanceKit::Manifest.load(

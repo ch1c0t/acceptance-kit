@@ -5,6 +5,7 @@ require "open3"
 require "fileutils"
 require "tmpdir"
 
+# A test resolver that returns a predetermined Acceptance Kit revision.
 class FixedKitResolver
   def initialize(revision)
     @revision = revision
@@ -15,6 +16,7 @@ class FixedKitResolver
   end
 end
 
+# A test resolver that returns a predetermined GitHub Action revision.
 class FixedActionResolver
   def resolve(_repository, major)
     AcceptanceKit::ActionRelease.new(
@@ -24,6 +26,7 @@ class FixedActionResolver
   end
 end
 
+# Tests upgrade modes and their effects on manifests and workflows.
 class UpgradeModesTest < Minitest::Test
   def setup
     @root = Dir.mktmpdir("upgrade-modes")

@@ -3,6 +3,7 @@
 require "rbconfig"
 require "tmpdir"
 
+# Tests configured test command expansion and execution.
 class RunnerCommandTest < Minitest::Test
   def test_expands_tests_as_separate_arguments
     args = AcceptanceKit::TestCommand.expand(

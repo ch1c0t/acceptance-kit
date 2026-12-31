@@ -2,6 +2,7 @@
 
 require_relative "test_helper"
 
+# Tests execution and verification of individual proof cases.
 class RunnerProofTest < Minitest::Test
   def test_evidence_keeps_only_the_pinned_fixture_identity
     target = { "repository" => "ch1c0t/project",

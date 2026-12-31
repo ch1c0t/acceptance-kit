@@ -5,6 +5,7 @@ require "fileutils"
 require "open3"
 require "tmpdir"
 
+# Verifies the built gem installs and runs outside its source checkout.
 class GemPackageTest < Minitest::Test
   def test_builds_installs_and_runs_outside_the_checkout
     Dir.mktmpdir("acceptance-kit-gem") do |directory|

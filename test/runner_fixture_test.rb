@@ -4,6 +4,7 @@ require_relative "test_helper"
 require "fileutils"
 require "tmpdir"
 
+# Tests creation and caching of pinned known-bad fixtures.
 class RunnerFixtureTest < Minitest::Test
   def test_builds_and_caches_pinned_fixture
     Dir.mktmpdir do |dir|

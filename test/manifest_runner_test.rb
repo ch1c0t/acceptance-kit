@@ -2,6 +2,7 @@
 
 require_relative "test_helper"
 
+# Tests validation of manifest runner configuration.
 class ManifestRunnerTest < Minitest::Test
   def setup
     @data = YAML.safe_load_file(
