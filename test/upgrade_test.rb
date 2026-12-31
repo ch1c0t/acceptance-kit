@@ -22,18 +22,38 @@ class KitRevisionResolverTest < Minitest::Test
     @root = Dir.mktmpdir("kit-revision-resolver")
     @remote = File.join(@root, "kit.git")
     @work = File.join(@root, "work")
+    initialize_repositories
+    create_initial_commit
+    publish_main
+    create_annotated_tag
+  end
+
+  def initialize_repositories
     command("git", "init", "--bare", "--quiet", @remote)
     command("git", "init", "--quiet", "--initial-branch=main", @work)
+  end
+
+  def create_initial_commit
     File.write(File.join(@work, "README.md"), "kit\n")
     command("git", "-C", @work, "add", "README.md")
-    command("git", "-C", @work, "-c", "user.name=Test",
-            "-c", "user.email=test@example.com", "commit", "-m", "fixture")
+    commit_fixture(@work, "fixture")
+    @revision = command("git", "-C", @work, "rev-parse", "HEAD")
+  end
+
+  def publish_main
     command("git", "-C", @work, "remote", "add", "origin", @remote)
     command("git", "-C", @work, "push", "--quiet", "origin", "main")
-    @revision = command("git", "-C", @work, "rev-parse", "HEAD")
+  end
+
+  def create_annotated_tag
     command("git", "-C", @work, "-c", "user.name=Test",
             "-c", "user.email=test@example.com", "tag", "-a", "v1.0", "-m", "v1.0")
     command("git", "-C", @work, "push", "--quiet", "origin", "v1.0")
+  end
+
+  def commit_fixture(path, message)
+    command("git", "-C", path, "-c", "user.name=Test",
+            "-c", "user.email=test@example.com", "commit", "-m", message)
   end
 
   def teardown
@@ -56,25 +76,32 @@ class KitRevisionResolverTest < Minitest::Test
   end
 
   def test_resolves_sha256_commit
-    root = Dir.mktmpdir("kit-sha256")
+    Dir.mktmpdir("kit-sha256") do |root|
+      remote, work = sha256_repositories(root)
+      revision = create_sha256_commit(work, remote)
+      assert_equal 64, revision.size
+      assert_equal revision,
+                   AcceptanceKit::KitRevisionResolver.resolve(remote, revision)
+    end
+  end
+
+  def sha256_repositories(root)
     remote = File.join(root, "kit.git")
     work = File.join(root, "work")
     command("git", "init", "--bare", "--quiet",
             "--object-format=sha256", remote)
     command("git", "init", "--quiet", "--object-format=sha256",
             "--initial-branch=main", work)
+    [remote, work]
+  end
+
+  def create_sha256_commit(work, remote)
     File.write(File.join(work, "README.md"), "kit\\n")
     command("git", "-C", work, "add", "README.md")
-    command("git", "-C", work, "-c", "user.name=Test",
-            "-c", "user.email=test@example.com", "commit", "-m", "fixture")
+    commit_fixture(work, "fixture")
     command("git", "-C", work, "remote", "add", "origin", remote)
     command("git", "-C", work, "push", "--quiet", "origin", "main")
-    revision = command("git", "-C", work, "rev-parse", "HEAD")
-    assert_equal 64, revision.size
-    assert_equal revision,
-                 AcceptanceKit::KitRevisionResolver.resolve(remote, revision)
-  ensure
-    FileUtils.remove_entry(root) if root
+    command("git", "-C", work, "rev-parse", "HEAD")
   end
 
   def test_rejects_ambiguous_short_ref
@@ -99,13 +126,24 @@ end
 class KitUpgraderTest < Minitest::Test
   def setup
     @root = Dir.mktmpdir("kit-upgrader")
+    create_manifest
+    initialize_manifest_repository
+    set_revisions
+  end
+
+  def create_manifest
     @path = File.join(@root, ".acceptance-kit.yml")
     @source = File.read(File.join(ROOT, "examples/proof-manifest.yml"))
     File.write(@path, @source)
+  end
+
+  def initialize_manifest_repository
     command("git", "init", "--quiet", @root)
     command("git", "-C", @root, "add", ".acceptance-kit.yml")
-    command("git", "-C", @root, "-c", "user.name=Test",
-            "-c", "user.email=test@example.com", "commit", "-m", "manifest")
+    commit_manifest
+  end
+
+  def set_revisions
     @current = AcceptanceKit::Manifest.load(@path)
                                       .fetch("acceptance_kit").fetch("revision")
     @next_revision = "b" * @current.size
@@ -120,12 +158,14 @@ class KitUpgraderTest < Minitest::Test
       "  revision: #{@current}\n",
       "  revision: #{@next_revision}\n"
     )
-    capture_io do
-      assert_equal 0, upgrader.call
-    end
+    capture_io { assert_equal 0, upgrader.call }
+    assert_revision_updated(expected)
+  end
+
+  def assert_revision_updated(expected)
     assert_equal expected, File.read(@path)
-    assert_equal @next_revision,
-                 AcceptanceKit::Manifest.load(@path).dig("acceptance_kit", "revision")
+    manifest = AcceptanceKit::Manifest.load(@path)
+    assert_equal @next_revision, manifest.dig("acceptance_kit", "revision")
   end
 
   def test_preserves_quotes_and_trailing_comment

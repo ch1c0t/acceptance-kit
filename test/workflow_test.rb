@@ -26,34 +26,63 @@ class WorkflowTest < Minitest::Test
   end
 
   def test_red_workflow_resolves_the_pr_manifest_revision
+    assert_proposed_manifest_resolution
+    assert_selected_kit_checkout
+    assert_no_external_kit_ref(@workflows[0])
+  end
+
+  def assert_proposed_manifest_resolution
     steps = @workflows[0].fetch("jobs").fetch("prove").fetch("steps")
     resolve = steps.find { |step| step["id"] == "kit" }
     assert_includes resolve.fetch("name"), "proposed manifest"
-    checkout = steps.find do |step|
-      step["name"] == "Check out selected Acceptance Kit (SHA-256)"
-    end
+  end
+
+  def assert_selected_kit_checkout
+    steps = @workflows[0].fetch("jobs").fetch("prove").fetch("steps")
+    checkout = selected_kit_checkout(steps)
     assert_equal "${{ steps.kit.outputs.revision }}",
                  checkout.dig("with", "ref")
-    trigger = @workflows[0]["on"] || @workflows[0][true]
-    refute trigger.fetch("workflow_call").fetch("inputs").key?("kit-ref")
+  end
+
+  def selected_kit_checkout(steps)
+    steps.find do |step|
+      step["name"] == "Check out selected Acceptance Kit (SHA-256)"
+    end
+  end
+
+  def assert_no_external_kit_ref(workflow)
+    trigger = workflow["on"] || workflow[true]
+    inputs = trigger.fetch("workflow_call").fetch("inputs")
+    refute inputs.key?("kit-ref")
   end
 
   def test_publisher_uses_trusted_default_branch_configuration
+    assert_trusted_configuration_checkout
+    assert_trusted_kit_resolution
+    assert_selected_publisher_kit_checkout
+    assert_no_external_kit_ref(@workflows[1])
+  end
+
+  def assert_trusted_configuration_checkout
     steps = @workflows[1].fetch("jobs").fetch("publish").fetch("steps")
     config = steps.find do |step|
       step["name"] == "Check out trusted suite configuration (SHA-256)"
     end
     assert_equal "${{ inputs.suite-default-branch }}",
                  config.dig("with", "ref")
+  end
+
+  def assert_trusted_kit_resolution
+    steps = @workflows[1].fetch("jobs").fetch("publish").fetch("steps")
     resolve = steps.find { |step| step["id"] == "kit" }
     assert_includes resolve.fetch("name"), "trusted configuration"
-    checkout = steps.find do |step|
-      step["name"] == "Check out selected Acceptance Kit (SHA-256)"
-    end
+  end
+
+  def assert_selected_publisher_kit_checkout
+    steps = @workflows[1].fetch("jobs").fetch("publish").fetch("steps")
+    checkout = selected_kit_checkout(steps)
     assert_equal "${{ steps.kit.outputs.revision }}",
                  checkout.dig("with", "ref")
-    trigger = @workflows[1]["on"] || @workflows[1][true]
-    refute trigger.fetch("workflow_call").fetch("inputs").key?("kit-ref")
   end
 
   def test_red_workflow_pins_the_runner_and_ruby
