@@ -1,4 +1,5 @@
 require_relative "test_helper"
+require "open3"
 
 class RunnerReproducerTest < Minitest::Test
   def test_pins_reproduction_inputs_and_rejects_head_drift
@@ -14,7 +15,9 @@ class RunnerReproducerTest < Minitest::Test
     assert_includes script, "KIT_SHA=a" + ("a" * 39)
     assert_includes script, "GIT_OBJECT_FORMAT=sha256"
     assert_includes script, "PR head changed"
-    assert_includes script, "checkout --detach $HEAD_SHA"
+    assert_includes script, 'checkout --detach "$HEAD_SHA"'
     assert_includes script, "tee \"$WORK_DIR/reproduction.log\""
+    _, error, status = Open3.capture3("bash", "-n", stdin_data: script)
+    assert status.success?, error
   end
 end
