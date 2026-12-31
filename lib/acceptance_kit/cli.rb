@@ -10,8 +10,19 @@ module AcceptanceKit
     module_function
 
     def call(args)
+      return print_version if version_request?(args)
+
       command, *rest = args
       dispatch(command, rest)
+    end
+
+    def version_request?(args)
+      args.one? && %w[-v --version].include?(args.first)
+    end
+
+    def print_version
+      puts "acceptance-kit #{VERSION}"
+      0
     end
 
     def dispatch(command, args)
