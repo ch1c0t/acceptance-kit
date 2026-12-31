@@ -152,10 +152,10 @@ module AcceptanceKit
         "git -C acceptance-suite checkout --detach #{head}",
         "cd acceptance-suite",
         [
-          "ACCEPTANCE_KIT_REVISION=#{'#{'}kit}",
+          "ACCEPTANCE_KIT_REVISION=#{kit}",
           "ruby ../acceptance-kit/bin/acceptance-kit prove",
-          "--root \"$PWD\" --manifest #{'#{'}manifest_path}",
-          "--base #{'#{'}base} --head #{'#{'}head}"
+          "--root \"$PWD\" --manifest #{manifest_path}",
+          "--base #{base} --head #{head}"
         ].join(" "),
         "~~~", ""
       ]
