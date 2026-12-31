@@ -39,11 +39,20 @@ module AcceptanceKit
 
     def run(data)
       item = Validation.object(data.fetch("run"), "run")
-      id = item["id"]
-      valid = id.nil? || (id.is_a?(String) && !id.empty?) ||
-              id.is_a?(Integer)
-      raise Error, "invalid run ID" unless valid
+      validate_run_id(item["id"])
+      validate_run_metadata(item)
+      item
+    rescue ArgumentError, TypeError
+      raise Error, "started_at must be an ISO 8601 timestamp"
+    end
 
+    def validate_run_id(value)
+      valid = value.nil? || (value.is_a?(String) && !value.empty?) ||
+              value.is_a?(Integer)
+      raise Error, "invalid run ID" unless valid
+    end
+
+    def validate_run_metadata(item)
       url(item["url"], "run URL") if item.key?("url")
       Validation.revision(item["kit_revision"], "kit revision") if
         item.key?("kit_revision")
@@ -51,11 +60,11 @@ module AcceptanceKit
         item.key?("ruby_version")
       Validation.integer(item.fetch("attempt", 1), "run attempt",
                          minimum: 1)
-      Time.iso8601(Validation.string(item["started_at"], "started_at")) if
-        item.key?("started_at")
-      item
-    rescue ArgumentError, TypeError
-      raise Error, "started_at must be an ISO 8601 timestamp"
+      validate_started_at(item["started_at"]) if item.key?("started_at")
+    end
+
+    def validate_started_at(value)
+      Time.iso8601(Validation.string(value, "started_at"))
     end
   end
 end

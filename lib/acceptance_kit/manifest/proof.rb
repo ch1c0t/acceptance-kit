@@ -61,20 +61,29 @@ module AcceptanceKit
 
     def expected(value)
       item = Validation.object(value, "expected")
-      code = item.fetch("process_exit_code")
-      raise Error, "expected exit code must be nonzero" unless
-        code.is_a?(Integer) && !code.zero?
+      validate_exit_code(item.fetch("process_exit_code"))
+      validate_failure_counts(item)
+      validate_failure_fragments(item)
+      item
+    end
 
+    def validate_exit_code(value)
+      valid = value.is_a?(Integer) && !value.zero?
+      raise Error, "expected exit code must be nonzero" unless valid
+    end
+
+    def validate_failure_counts(item)
       total = Validation.integer(item.fetch("tests_total"), "tests_total",
                                  minimum: 1)
       failed = Validation.integer(item.fetch("tests_failed"), "tests_failed",
                                   minimum: 1)
       raise Error, "failures exceed tests" if failed > total
+    end
 
+    def validate_failure_fragments(item)
       parts = Validation.array(item.fetch("failure_contains"), "fragments",
                                minimum: 1)
       parts.each { |part| Validation.string(part, "failure fragment") }
-      item
     end
   end
 end

@@ -5,11 +5,6 @@ Metrics/AbcSize:
   Exclude:
     - 'lib/acceptance_kit/cli/publish_red.rb'
     - 'lib/acceptance_kit/cli/upgrade.rb'
-    - 'lib/acceptance_kit/evidence/common.rb'
-    - 'lib/acceptance_kit/evidence/green.rb'
-    - 'lib/acceptance_kit/evidence/red.rb'
-    - 'lib/acceptance_kit/manifest.rb'
-    - 'lib/acceptance_kit/manifest/test_runner.rb'
     - 'lib/acceptance_kit/runner.rb'
     - 'lib/acceptance_kit/runner/command_log.rb'
     - 'lib/acceptance_kit/runner/diagnostics.rb'
@@ -32,9 +27,6 @@ Metrics/ClassLength:
 
 Metrics/CyclomaticComplexity:
   Exclude:
-    - 'lib/acceptance_kit/evidence/common.rb'
-    - 'lib/acceptance_kit/evidence/green.rb'
-    - 'lib/acceptance_kit/evidence/red.rb'
     - 'lib/acceptance_kit/runner/evidence_builder.rb'
     - 'lib/acceptance_kit/runner/selection.rb'
 
@@ -44,12 +36,6 @@ Metrics/MethodLength:
     - 'lib/acceptance_kit/cli/publish_red.rb'
     - 'lib/acceptance_kit/cli/upgrade.rb'
     - 'lib/acceptance_kit/cli/upgrade_actions.rb'
-    - 'lib/acceptance_kit/evidence/common.rb'
-    - 'lib/acceptance_kit/evidence/green.rb'
-    - 'lib/acceptance_kit/evidence/red.rb'
-    - 'lib/acceptance_kit/manifest.rb'
-    - 'lib/acceptance_kit/manifest/proof.rb'
-    - 'lib/acceptance_kit/manifest/test_runner.rb'
     - 'lib/acceptance_kit/publisher/github.rb'
     - 'lib/acceptance_kit/publisher/red.rb'
     - 'lib/acceptance_kit/runner.rb'
@@ -90,8 +76,6 @@ Metrics/ParameterLists:
 
 Metrics/PerceivedComplexity:
   Exclude:
-    - 'lib/acceptance_kit/evidence/common.rb'
-    - 'lib/acceptance_kit/evidence/red.rb'
     - 'lib/acceptance_kit/runner/evidence_builder.rb'
     - 'lib/acceptance_kit/runner/selection.rb'
 

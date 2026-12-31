@@ -19,22 +19,39 @@ module AcceptanceKit
 
     def self.validate(data)
       data = Validation.object(data, "manifest")
+      validate_fields(data)
+      validate_version(data)
+      validate_repositories(data)
+      validate_components(data)
+      data
+    end
+
+    def self.validate_fields(data)
       unknown = data.keys - KEYS
       raise Error, "unknown manifest fields: #{unknown.join(", ")}" unless
         unknown.empty?
-      raise Error, "unsupported manifest version" unless data["version"] == 1
+    end
 
+    def self.validate_version(data)
+      raise Error, "unsupported manifest version" unless data["version"] == 1
+    end
+
+    def self.validate_repositories(data)
       %w[project suite].each do |key|
         item = Validation.object(data.fetch(key), key)
         Validation.repository(item.fetch("repository"), "#{key} repository")
       end
+    end
+
+    def self.validate_components(data)
       validate_kit(data.fetch("acceptance_kit"))
       validate_selection(data.fetch("selection"))
       TestRunnerManifest.validate(data.fetch("runner"))
       ProofManifest.validate_all(data.fetch("proofs"),
                                  data["selection"].fetch("test_roots"))
-      data
     end
+    private_class_method :validate_fields, :validate_version,
+                         :validate_repositories, :validate_components
 
     def self.validate_kit(value)
       item = Validation.object(value, "acceptance_kit")

@@ -8,35 +8,53 @@ module AcceptanceKit
     module_function
 
     def validate(data)
-      raise Error, "wrong RED evidence schema" unless
-        data["schema"] == "acceptance.red.v1"
-
+      validate_schema(data)
       EvidenceCommon.repository(data, "project")
       suite = EvidenceCommon.pinned(data, "suite")
-      change = EvidenceCommon.change(data)
+      validate_change(EvidenceCommon.change(data), suite)
+      EvidenceCommon.run(data)
+      statuses = validate_proofs(data.fetch("proofs"))
+      validate_status(data, statuses)
+      data
+    end
+
+    def validate_schema(data)
+      valid = data["schema"] == "acceptance.red.v1"
+      raise Error, "wrong RED evidence schema" unless valid
+    end
+
+    def validate_change(change, suite)
       same = change["repository"] == suite["repository"]
       same &&= change["revision"] == suite["revision"]
       raise Error, "RED change must pin the suite revision" unless same
+    end
 
-      EvidenceCommon.run(data)
-      proofs = Validation.array(data.fetch("proofs"), "proofs", minimum: 1)
+    def validate_proofs(value)
+      proofs = Validation.array(value, "proofs", minimum: 1)
       statuses = proofs.map { |proof| validate_proof(proof) }
       ids = proofs.map { |proof| proof.fetch("id") }
       raise Error, "duplicate proof ID" unless ids.uniq == ids
 
-      status = if statuses.all? { |value| value == "verified" }
-                 "verified"
-               else
-                 "failed"
-               end
+      statuses
+    end
+
+    def validate_status(data, statuses)
+      status = statuses.all? { |value| value == "verified" } ?
+        "verified" : "failed"
       raise Error, "RED status does not match results" unless
         data["status"] == status
-
-      data
     end
 
     def validate_proof(proof)
       item = Validation.object(proof, "proof")
+      validate_proof_identity(item)
+      status = item.fetch("status")
+      validate_proof_status(status)
+      status == "verified" ? verify_result(item) : validate_failure(item)
+      status
+    end
+
+    def validate_proof_identity(item)
       Validation.string(item.fetch("id"), "proof ID")
       tests = Validation.array(item.fetch("tests"), "tests", minimum: 1)
       tests.each { |path| Validation.path(path, "test path") }
@@ -45,12 +63,11 @@ module AcceptanceKit
       target = Validation.object(item.fetch("known_bad"), "known_bad")
       Validation.repository(target.fetch("repository"), "target repository")
       Validation.revision(target.fetch("revision"), "target revision")
-      status = item.fetch("status")
-      raise Error, "invalid proof status" unless
-        %w[verified failed].include?(status)
+    end
 
-      status == "verified" ? verify_result(item) : validate_failure(item)
-      status
+    def validate_proof_status(status)
+      valid = %w[verified failed].include?(status)
+      raise Error, "invalid proof status" unless valid
     end
 
     def validate_failure(proof)
