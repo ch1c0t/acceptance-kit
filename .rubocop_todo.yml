@@ -1,0 +1,135 @@
+# Baseline for existing RuboCop offenses after autocorrection.
+# Exclusions are per cop and file; clean files retain the default checks.
+# Remove entries as the listed code is documented or refactored.
+Metrics/AbcSize:
+  Exclude:
+    - 'lib/acceptance_kit/cli/publish_red.rb'
+    - 'lib/acceptance_kit/cli/upgrade.rb'
+    - 'lib/acceptance_kit/cli/upgrade_actions.rb'
+    - 'lib/acceptance_kit/evidence/common.rb'
+    - 'lib/acceptance_kit/evidence/green.rb'
+    - 'lib/acceptance_kit/evidence/red.rb'
+    - 'lib/acceptance_kit/manifest.rb'
+    - 'lib/acceptance_kit/manifest/test_runner.rb'
+    - 'lib/acceptance_kit/runner.rb'
+    - 'lib/acceptance_kit/runner/command_log.rb'
+    - 'lib/acceptance_kit/runner/diagnostics.rb'
+    - 'lib/acceptance_kit/runner/environment_snapshot.rb'
+    - 'lib/acceptance_kit/runner/evidence_builder.rb'
+    - 'lib/acceptance_kit/runner/fixture.rb'
+    - 'lib/acceptance_kit/runner/report.rb'
+    - 'lib/acceptance_kit/runner/reproducer.rb'
+    - 'lib/acceptance_kit/runner/selection.rb'
+    - 'test/gem_package_test.rb'
+    - 'test/publisher_test.rb'
+    - 'test/runner_report_test.rb'
+    - 'test/upgrade_test.rb'
+    - 'test/workflow_test.rb'
+
+Metrics/ClassLength:
+  Exclude:
+    - 'lib/acceptance_kit/cli/upgrade_actions.rb'
+    - 'lib/acceptance_kit/publisher/red.rb'
+    - 'test/publisher_test.rb'
+
+Metrics/CyclomaticComplexity:
+  Exclude:
+    - 'lib/acceptance_kit/cli/upgrade_actions.rb'
+    - 'lib/acceptance_kit/evidence/common.rb'
+    - 'lib/acceptance_kit/evidence/green.rb'
+    - 'lib/acceptance_kit/evidence/red.rb'
+    - 'lib/acceptance_kit/runner/evidence_builder.rb'
+    - 'lib/acceptance_kit/runner/selection.rb'
+
+Metrics/MethodLength:
+  Exclude:
+    - 'lib/acceptance_kit/cli.rb'
+    - 'lib/acceptance_kit/cli/publish_red.rb'
+    - 'lib/acceptance_kit/cli/upgrade.rb'
+    - 'lib/acceptance_kit/cli/upgrade_actions.rb'
+    - 'lib/acceptance_kit/evidence/common.rb'
+    - 'lib/acceptance_kit/evidence/green.rb'
+    - 'lib/acceptance_kit/evidence/red.rb'
+    - 'lib/acceptance_kit/manifest.rb'
+    - 'lib/acceptance_kit/manifest/proof.rb'
+    - 'lib/acceptance_kit/manifest/test_runner.rb'
+    - 'lib/acceptance_kit/publisher/github.rb'
+    - 'lib/acceptance_kit/publisher/red.rb'
+    - 'lib/acceptance_kit/runner.rb'
+    - 'lib/acceptance_kit/runner/command_log.rb'
+    - 'lib/acceptance_kit/runner/diagnostics.rb'
+    - 'lib/acceptance_kit/runner/environment_snapshot.rb'
+    - 'lib/acceptance_kit/runner/evidence_builder.rb'
+    - 'lib/acceptance_kit/runner/fixture.rb'
+    - 'lib/acceptance_kit/runner/options.rb'
+    - 'lib/acceptance_kit/runner/proof.rb'
+    - 'lib/acceptance_kit/runner/report.rb'
+    - 'lib/acceptance_kit/runner/reproducer.rb'
+    - 'lib/acceptance_kit/runner/rspec_report.rb'
+    - 'lib/acceptance_kit/runner/selection.rb'
+    - 'lib/acceptance_kit/runner/test_command.rb'
+    - 'lib/acceptance_kit/runner/verifier.rb'
+    - 'test/gem_package_test.rb'
+    - 'test/publisher_test.rb'
+    - 'test/runner_command_test.rb'
+    - 'test/runner_fixture_test.rb'
+    - 'test/runner_report_test.rb'
+    - 'test/runner_reproducer_test.rb'
+    - 'test/upgrade_modes_test.rb'
+    - 'test/upgrade_test.rb'
+    - 'test/workflow_test.rb'
+
+Metrics/ModuleLength:
+  Exclude:
+    - 'lib/acceptance_kit/runner/report.rb'
+
+Metrics/ParameterLists:
+  Exclude:
+    - 'lib/acceptance_kit/cli/upgrade_actions.rb'
+    - 'lib/acceptance_kit/publisher/red.rb'
+    - 'lib/acceptance_kit/runner/report.rb'
+    - 'lib/acceptance_kit/runner/reproducer.rb'
+    - 'lib/acceptance_kit/runner/test_command.rb'
+
+Metrics/PerceivedComplexity:
+  Exclude:
+    - 'lib/acceptance_kit/cli/upgrade_actions.rb'
+    - 'lib/acceptance_kit/evidence/common.rb'
+    - 'lib/acceptance_kit/evidence/red.rb'
+    - 'lib/acceptance_kit/runner/evidence_builder.rb'
+    - 'lib/acceptance_kit/runner/selection.rb'
+
+Style/Documentation:
+  Exclude:
+    - 'lib/acceptance_kit/cli.rb'
+    - 'lib/acceptance_kit/cli/prove.rb'
+    - 'lib/acceptance_kit/cli/publish_red.rb'
+    - 'lib/acceptance_kit/cli/upgrade.rb'
+    - 'lib/acceptance_kit/cli/upgrade_actions.rb'
+    - 'lib/acceptance_kit/evidence.rb'
+    - 'lib/acceptance_kit/evidence/common.rb'
+    - 'lib/acceptance_kit/evidence/green.rb'
+    - 'lib/acceptance_kit/evidence/red.rb'
+    - 'lib/acceptance_kit/manifest.rb'
+    - 'lib/acceptance_kit/manifest/proof.rb'
+    - 'lib/acceptance_kit/manifest/test_runner.rb'
+    - 'lib/acceptance_kit/publisher/github.rb'
+    - 'lib/acceptance_kit/publisher/red.rb'
+    - 'lib/acceptance_kit/runner.rb'
+    - 'lib/acceptance_kit/runner/changes.rb'
+    - 'lib/acceptance_kit/runner/command.rb'
+    - 'lib/acceptance_kit/runner/command_log.rb'
+    - 'lib/acceptance_kit/runner/diagnostics.rb'
+    - 'lib/acceptance_kit/runner/environment_snapshot.rb'
+    - 'lib/acceptance_kit/runner/evidence_builder.rb'
+    - 'lib/acceptance_kit/runner/fixture.rb'
+    - 'lib/acceptance_kit/runner/options.rb'
+    - 'lib/acceptance_kit/runner/proof.rb'
+    - 'lib/acceptance_kit/runner/report.rb'
+    - 'lib/acceptance_kit/runner/reproducer.rb'
+    - 'lib/acceptance_kit/runner/rspec_report.rb'
+    - 'lib/acceptance_kit/runner/selection.rb'
+    - 'lib/acceptance_kit/runner/test_command.rb'
+    - 'lib/acceptance_kit/runner/verifier.rb'
+    - 'lib/acceptance_kit/validation.rb'
+
