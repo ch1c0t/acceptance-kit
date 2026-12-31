@@ -19,18 +19,22 @@ module AcceptanceKit
     def append(path, label, args, cwd, result)
       FileUtils.mkdir_p(File.dirname(path))
       File.open(path, "a") do |file|
-        file.puts JSON.generate({
-                                  "step" => label, "argv" => args, "cwd" => cwd,
-                                  "exit_code" => Command.exit_code(result.status)
-                                })
-        file.puts "[stdout]"
-        file.write(result.stdout)
-        file.puts unless result.stdout.end_with?("\n")
-        file.puts "[stderr]"
-        file.write(result.stderr)
-        file.puts unless result.stderr.end_with?("\n")
+        file.puts JSON.generate(entry(label, args, cwd, result))
+        output(file, "stdout", result.stdout)
+        output(file, "stderr", result.stderr)
         file.puts
       end
+    end
+
+    def entry(label, args, cwd, result)
+      { "step" => label, "argv" => args, "cwd" => cwd,
+        "exit_code" => Command.exit_code(result.status) }
+    end
+
+    def output(file, stream, value)
+      file.puts "[#{stream}]"
+      file.write(value)
+      file.puts unless value.end_with?("\n")
     end
 
     def failure(args, result)

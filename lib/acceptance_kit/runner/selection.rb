@@ -7,23 +7,35 @@ module AcceptanceKit
 
     def self.call(paths, manifest)
       rules = manifest.fetch("selection")
-      broad = (rules.fetch("shared_paths") +
-        rules.fetch("manifest_paths")).any? do |rule|
+      proofs = manifest.fetch("proofs")
+      broad = broad_change?(paths, rules)
+      tests = test_paths(paths, rules)
+      missing = broad ? [] : missing_tests(tests, proofs)
+      Result.new(selected_proofs(proofs, tests, broad), missing, broad)
+    end
+
+    def self.broad_change?(paths, rules)
+      rules.fetch("shared_paths").concat(rules.fetch("manifest_paths")).any? do |rule|
         paths.any? { |path| matches?(path, rule) }
       end
-      tests = paths.select do |path|
-        rules.fetch("test_roots").any? { |root| path.start_with?(root) }
+    end
+
+    def self.test_paths(paths, rules)
+      roots = rules.fetch("test_roots")
+      paths.select { |path| roots.any? { |root| path.start_with?(root) } }
+    end
+
+    def self.missing_tests(tests, proofs)
+      known = proofs.flat_map { |proof| proof.fetch("tests") }
+      tests - known
+    end
+
+    def self.selected_proofs(proofs, tests, broad)
+      return proofs if broad
+
+      proofs.select do |proof|
+        (proof.fetch("tests") & tests).any?
       end
-      known = manifest.fetch("proofs").flat_map { |p| p.fetch("tests") }
-      missing = broad ? [] : tests - known
-      selected = if broad
-                   manifest.fetch("proofs")
-                 else
-                   manifest.fetch("proofs").select do |proof|
-                     (proof.fetch("tests") & tests).any?
-                   end
-                 end
-      Result.new(selected, missing, broad)
     end
 
     def self.matches?(path, rule)

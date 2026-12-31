@@ -30,22 +30,26 @@ module AcceptanceKit
       manifest = Manifest.load(File.expand_path(@options.manifest, root))
       verify_head(root)
       changes = Changes.call(root, @options.base, @options.head)
-      selected = Selection.call(changes, manifest)
-      return report_only(changes, selected, root, manifest) unless
-        selected.missing.empty?
-      return no_tests(changes, selected, root, manifest) if
-        selected.proofs.empty?
+      selection = Selection.call(changes, manifest)
+      return report_without_proofs(changes, selection, root, manifest, 1) unless
+        selection.missing.empty?
+      return report_without_proofs(changes, selection, root, manifest, 0) if
+        selection.proofs.empty?
 
+      run_proofs(root, manifest, changes, selection)
+    end
+
+    def run_proofs(root, manifest, changes, selection)
       work = File.expand_path(@options.work_dir, root)
       Reproducer.write(root, @options, manifest)
       prepare(root, manifest.fetch("runner").fetch("setup", []), work)
       EnvironmentSnapshot.write(root, work)
-      results = execute(root, work, manifest, selected.proofs)
+      results = execute(root, work, manifest, selection.proofs)
       Diagnostics.write(work, results)
       evidence = EvidenceBuilder.call(manifest, @options, results)
       Evidence.validate(evidence)
       write_evidence(evidence, root)
-      write_report(changes, selected, results, root, manifest)
+      write_report(changes, selection, results, root, manifest)
       evidence["status"] == "verified" ? 0 : 1
     end
 
@@ -87,16 +91,10 @@ module AcceptanceKit
                            selection.missing, results, manifest: manifest, options: @options)
     end
 
-    def report_only(changes, selection, root, manifest)
+    def report_without_proofs(changes, selection, root, manifest, status)
       write_report(changes, selection, [], root, manifest)
       FileUtils.rm_f(File.expand_path(@options.evidence, root))
-      1
-    end
-
-    def no_tests(changes, selection, root, manifest)
-      write_report(changes, selection, [], root, manifest)
-      FileUtils.rm_f(File.expand_path(@options.evidence, root))
-      0
+      status
     end
   end
 end

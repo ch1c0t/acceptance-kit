@@ -8,18 +8,36 @@ module AcceptanceKit
   module TestCommand
     module_function
 
-    def call(root, config, tests, artifact, report, log_path: nil)
+    Request = Struct.new(
+      :root, :config, :tests, :artifact, :report, :log_path,
+      keyword_init: true
+    )
+
+    def call(request)
+      prepare_report(request.report)
+      args = arguments(request)
+      env = environment(request)
+      result = Command.capture(args, cwd: request.root, env: env)
+      CommandLog.append(request.log_path, "test runner", args, request.root,
+                        result) if request.log_path
+      result
+    end
+
+    def prepare_report(report)
       FileUtils.mkdir_p(File.dirname(report))
       FileUtils.rm_f(report)
-      args = config.fetch("command").flat_map do |arg|
-        expand(arg, tests, artifact, report)
+    end
+
+    def arguments(request)
+      request.config.fetch("command").flat_map do |arg|
+        expand(arg, request.tests, request.artifact, request.report)
       end
-      env = config.fetch("environment", {}).transform_values do |value|
-        value.gsub("{artifact}", artifact).gsub("{report}", report)
+    end
+
+    def environment(request)
+      request.config.fetch("environment", {}).transform_values do |value|
+        value.gsub("{artifact}", request.artifact).gsub("{report}", request.report)
       end
-      result = Command.capture(args, cwd: root, env: env)
-      CommandLog.append(log_path, "test runner", args, root, result) if log_path
-      result
     end
 
     def expand(arg, tests, artifact, report)

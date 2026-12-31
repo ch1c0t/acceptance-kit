@@ -18,20 +18,30 @@ module AcceptanceKit
       target = proof.fetch("known_bad")
       name = slug(proof.fetch("id"))
       log = File.join(@logs, "#{name}.fixture.log")
-      key = Digest::SHA256.hexdigest(JSON.generate(target))
-      if @cache.key?(key)
-        File.open(log, "a") do |file|
-          file.puts "Fixture reused: #{@cache.fetch(key)}"
-        end
-        return @cache.fetch(key)
-      end
+      key = cache_key(target)
+      return reuse(key, log) if @cache.key?(key)
+
+      @cache[key] = create(target, key, log)
+    end
+
+    def cache_key(target)
+      Digest::SHA256.hexdigest(JSON.generate(target))
+    end
+
+    def reuse(key, log)
+      path = @cache.fetch(key)
+      File.open(log, "a") { |file| file.puts "Fixture reused: #{path}" }
+      path
+    end
+
+    def create(target, key, log)
       path = File.join(@work, key)
       FileUtils.rm_rf(path)
       FileUtils.mkdir_p(@work)
       clone(target, path, log)
       checkout(target, path, log)
       build_commands(target, path, log)
-      @cache[key] = artifact(target, path)
+      artifact(target, path)
     end
 
     def clone(target, path, log)
