@@ -144,3 +144,4 @@ Style/Documentation:
     - 'test/upgrade_modes_test.rb'
     - 'test/upgrade_test.rb'
     - 'test/workflow_test.rb'
+
