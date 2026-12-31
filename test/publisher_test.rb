@@ -5,8 +5,8 @@ require_relative "support/publisher_fake_api"
 require "fileutils"
 require "tmpdir"
 
-# Tests publication and reconciliation of RED proof comments.
-class PublisherTest < Minitest::Test
+# Shared setup and assertions for RED publisher tests.
+module PublisherTestSupport
   def setup
     @dir = Dir.mktmpdir
     @evidence = File.join(@dir, "evidence.json")
@@ -16,14 +16,23 @@ class PublisherTest < Minitest::Test
   end
 
   def prepare_evidence
-    @data = JSON.parse(File.read(File.join(ROOT, "examples/red-evidence.json")))
+    @data = load_evidence
     @repository = "ch1c0t/example-service.acceptance"
     @head = @data.fetch("suite").fetch("revision")
+    pin_evidence
+    File.write(@evidence, JSON.pretty_generate(@data))
+  end
+
+  def load_evidence
+    path = File.join(ROOT, "examples/red-evidence.json")
+    JSON.parse(File.read(path))
+  end
+
+  def pin_evidence
     @data["suite"]["repository"] = @repository
     @data["change"]["repository"] = @repository
     @data["run"]["id"] = "123"
     @data["run"]["kit_revision"] = "b" * 40
-    File.write(@evidence, JSON.pretty_generate(@data))
   end
 
   def teardown
@@ -36,12 +45,6 @@ class PublisherTest < Minitest::Test
       run_id: "123", evidence: @evidence, report: @report
     )
     AcceptanceKit::RedPublisher.new(request)
-  end
-
-  def test_publishes_and_updates_one_bot_comment
-    api = PublisherFakeAPI.new(@head)
-    assert_first_publication(api)
-    assert_second_publication(api)
   end
 
   def assert_first_publication(api)
@@ -60,6 +63,36 @@ class PublisherTest < Minitest::Test
     assert_equal 1, api.updated
   end
 
+  def add_duplicate_comments(api)
+    api.items.concat([legacy_comment(4), legacy_comment(5)])
+    api.items << {
+      "id" => 6, "body" => "Other bot message",
+      "user" => { "login" => "github-actions[bot]" }
+    }
+  end
+
+  def legacy_comment(id)
+    body = [
+      "The CI run did not publish a proof report.",
+      "## Interpretation", "## Phase status",
+      "- RED proof: NOT REQUIRED.", "- Tested commit: abc1234",
+      "## Evidence links"
+    ].join("\n")
+    { "id" => id, "body" => body,
+      "user" => { "login" => "github-actions[bot]" } }
+  end
+end
+
+# Tests publication and reconciliation of RED proof comments.
+class PublisherTest < Minitest::Test
+  include PublisherTestSupport
+
+  def test_publishes_and_updates_one_bot_comment
+    api = PublisherFakeAPI.new(@head)
+    assert_first_publication(api)
+    assert_second_publication(api)
+  end
+
   def test_adopts_a_legacy_unmarked_red_proof_comment
     api = PublisherFakeAPI.new(@head)
     api.items << legacy_comment(4)
@@ -75,21 +108,15 @@ class PublisherTest < Minitest::Test
     add_duplicate_comments(api)
     assert_equal "PUBLISHED", publisher(api).call
     assert_equal [5], api.deleted
-    assert_equal [4, 6], api.items.map { |item| item["id"] }
+    assert_equal [4, 6], (api.items.map { |item| item["id"] })
     assert_equal 1, api.updated
-  end
-
-  def add_duplicate_comments(api)
-    api.items.concat([legacy_comment(4), legacy_comment(5)])
-    api.items << {
-      "id" => 6, "body" => "Other bot message",
-      "user" => { "login" => "github-actions[bot]" }
-    }
   end
 
   def test_does_not_adopt_an_unrelated_bot_comment
     api = PublisherFakeAPI.new(@head)
-    api.items << legacy_comment(5).merge("body" => "## Interpretation\n## Phase status")
+    api.items << legacy_comment(5).merge(
+      "body" => "## Interpretation\n## Phase status"
+    )
     assert_equal "PUBLISHED", publisher(api).call
     assert_equal 1, api.created
     assert_equal 0, api.updated
@@ -116,25 +143,14 @@ class PublisherTest < Minitest::Test
   def test_rejects_evidence_for_another_run
     @data["run"]["id"] = "other"
     File.write(@evidence, JSON.pretty_generate(@data))
-    assert_raises(AcceptanceKit::Error) { publisher(PublisherFakeAPI.new(@head)).call }
+    assert_raises(AcceptanceKit::Error) do
+      publisher(PublisherFakeAPI.new(@head)).call
+    end
   end
 
   def test_skips_when_evidence_is_missing
     File.delete(@evidence)
     assert_equal "SKIPPED: evidence missing",
                  publisher(PublisherFakeAPI.new(@head)).call
-  end
-
-  private
-
-  def legacy_comment(id)
-    body = [
-      "The CI run did not publish a proof report.",
-      "## Interpretation", "## Phase status",
-      "- RED proof: NOT REQUIRED.", "- Tested commit: abc1234",
-      "## Evidence links"
-    ].join("\n")
-    { "id" => id, "body" => body,
-      "user" => { "login" => "github-actions[bot]" } }
   end
 end

@@ -10,20 +10,21 @@ module AcceptanceKit
     Request = Struct.new(:manifest, :options, :proofs, keyword_init: true)
 
     def call(request)
-      options = request.options
-      manifest = request.manifest
-      suite = manifest.fetch("suite").fetch("repository")
+      assemble(request)
+    rescue ArgumentError
+      raise Error, "run attempt must be an integer"
+    end
+
+    def assemble(request)
       {
         "schema" => "acceptance.red.v1",
         "status" => status(request.proofs),
-        "project" => manifest.fetch("project"),
-        "suite" => suite_evidence(suite, options),
-        "change" => change_evidence(suite, options),
-        "run" => run_evidence(options),
+        "project" => request.manifest.fetch("project"),
+        "suite" => suite_evidence(request),
+        "change" => change_evidence(request),
+        "run" => run_evidence(request.options),
         "proofs" => request.proofs
       }
-    rescue ArgumentError
-      raise Error, "run attempt must be an integer"
     end
 
     def status(proofs)
@@ -34,12 +35,15 @@ module AcceptanceKit
       end
     end
 
-    def suite_evidence(suite, options)
-      { "repository" => suite, "revision" => options.head,
-        "base_revision" => options.base }
+    def suite_evidence(request)
+      suite = request.manifest.fetch("suite").fetch("repository")
+      { "repository" => suite, "revision" => request.options.head,
+        "base_revision" => request.options.base }
     end
 
-    def change_evidence(suite, options)
+    def change_evidence(request)
+      suite = request.manifest.fetch("suite").fetch("repository")
+      options = request.options
       change = { "repository" => suite, "revision" => options.head }
       change["id"] = options.change_id if options.change_id
       change["url"] = options.change_url if options.change_url
