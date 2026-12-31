@@ -1,6 +1,5 @@
 require "open3"
 require "optparse"
-require "pathname"
 require "tmpdir"
 require "yaml"
 require_relative "upgrade_actions"

@@ -17,7 +17,7 @@ module AcceptanceKit
     end
 
     def self.exit_code(status)
-      status.exitstatus || 128 + (status.termsig || 0)
+      status.exitstatus || (128 + (status.termsig || 0))
     end
   end
 end
