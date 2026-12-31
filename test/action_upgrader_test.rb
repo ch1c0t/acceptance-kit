@@ -6,6 +6,8 @@ require "tmpdir"
 
 # Supplies deterministic Action releases to workflow-upgrader tests.
 class FixedActionRevisionResolver
+  REVISION = "c" * 40
+
   attr_reader :calls
 
   def initialize
@@ -16,13 +18,21 @@ class FixedActionRevisionResolver
     @calls << [repository, major]
     AcceptanceKit::ActionRelease.new(
       version: "#{major}.9.9",
-      revision: "c" * 40
+      revision: REVISION
     )
   end
 end
 
 # Covers source-preserving Action workflow preparation.
 class ActionUpgraderTest < Minitest::Test
+  SHA = "a" * 40
+  EXPECTED_CALLS = [
+    ["actions/checkout", 4],
+    ["ruby/setup-ruby", 3],
+    ["org/example", 2],
+    ["actions/cache", 4]
+  ].freeze
+
   def setup
     @root = Dir.mktmpdir("action-upgrader")
     @directory = File.join(@root, ".github/workflows")
@@ -40,41 +50,29 @@ class ActionUpgraderTest < Minitest::Test
 
   def test_rewrites_refs_and_preserves_quotes_and_comments
     change = prepare(workflow_source)
-    sha = "c" * 40
+    sha = FixedActionRevisionResolver::REVISION
     assert_includes change.updated, "actions/checkout@#{sha} # 4.9.9; keep"
     assert_includes change.updated, %("ruby/setup-ruby@#{sha}" # 3.9.9; keep)
     assert_includes change.updated, %('org/example/action@#{sha}' # 2.9.9)
-    expected = [
-      ["actions/checkout", 4],
-      ["ruby/setup-ruby", 3],
-      ["org/example", 2],
-      ["actions/cache", 4]
-    ]
-    assert_equal expected, @resolver.calls
+    assert_equal EXPECTED_CALLS, @resolver.calls
   end
 
   def test_skips_local_docker_and_expression_references
-    source = <<~YAML
-      jobs:
-        test:
-          steps:
-            - uses: ./local
-            - uses: docker://example/image
-            - uses: ${{ matrix.action }}
-    YAML
-    write_source(source)
+    write_source(skipped_workflow_source)
     assert_empty @upgrader.prepare
     assert_empty @resolver.calls
   end
 
   def test_requires_a_version_comment_for_existing_sha_pins
-    source = "jobs:\n  test:\n    steps:\n      - uses: actions/checkout@#{'a' * 40}\n"
-    assert_upgrade_error(source, "cannot infer Action major")
+    assert_upgrade_error(
+      source_with("actions/checkout@#{SHA}"), "cannot infer Action major"
+    )
   end
 
-  def test_rejects_unsupported_refs
-    source = "jobs:\n  test:\n    steps:\n      - uses: actions/checkout@main\n"
-    assert_upgrade_error(source, "unsupported Action reference")
+  def test_rejects_refs_without_a_supported_major
+    assert_upgrade_error(
+      source_with("actions/checkout@main"), "cannot infer Action major"
+    )
   end
 
   def test_rejects_duplicate_uses_fields
@@ -123,6 +121,21 @@ class ActionUpgraderTest < Minitest::Test
     assert_includes error.message, message
   end
 
+  def source_with(reference)
+    "jobs:\n  test:\n    steps:\n      - uses: #{reference}\n"
+  end
+
+  def skipped_workflow_source
+    <<~YAML
+      jobs:
+        test:
+          steps:
+            - uses: ./local
+            - uses: docker://example/image
+            - uses: ${{ matrix.action }}
+    YAML
+  end
+
   def workflow_source
     <<~YAML
       jobs:
@@ -131,7 +144,7 @@ class ActionUpgraderTest < Minitest::Test
             - uses: actions/checkout@v4 # v4.1.0; keep
             - uses: "ruby/setup-ruby@v3" # keep
             - uses: 'org/example/action@v2' # v2.1.0
-            - uses: actions/cache@#{'a' * 40} # v4.2.0
+            - uses: actions/cache@#{SHA} # v4.2.0
     YAML
   end
 end

@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-require "pathname"
 require "yaml"
 
 module AcceptanceKit
@@ -61,8 +60,8 @@ module AcceptanceKit
       updated = apply_edits(source.lines, edits)
       Psych.parse(updated)
       file_change(source, updated, edits)
-    rescue Psych::Exception => error
-      raise Error, "invalid workflow YAML #{@path}: #{error.message}"
+    rescue Psych::Exception => e
+      raise Error, "invalid workflow YAML #{@path}: #{e.message}"
     end
 
     private
@@ -103,19 +102,23 @@ module AcceptanceKit
     end
 
     def file_change(source, updated, edits)
-      summary = edits.map do |_number, _line, reference, release|
-        "#{reference.path}@#{reference.ref} -> #{release.version} (#{release.revision})"
-      end.join("\n")
-      relative = Pathname.new(@path).relative_path_from(
-        Pathname.new(@root)
-      ).to_s
       UpgradeFileChange.new(
-        relative_path: relative,
+        relative_path: relative_path,
         path: @path,
         original: source,
         updated: updated,
-        summary: summary
+        summary: change_summary(edits)
       )
+    end
+
+    def relative_path
+      Pathname.new(@path).relative_path_from(Pathname.new(@root)).to_s
+    end
+
+    def change_summary(edits)
+      edits.map do |_number, _line, reference, release|
+        "#{reference.path}@#{reference.ref} -> #{release.version} (#{release.revision})"
+      end.join("\n")
     end
   end
 end

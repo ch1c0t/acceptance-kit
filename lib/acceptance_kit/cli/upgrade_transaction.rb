@@ -29,9 +29,18 @@ module AcceptanceKit
     end
 
     def verify(change)
-      raise Error, "refusing symlink: #{change.relative_path}" if
-        File.symlink?(change.path)
+      verify_not_symlink(change)
+      verify_git_clean(change)
+      verify_original(change)
+    end
 
+    def verify_not_symlink(change)
+      return unless File.symlink?(change.path)
+
+      raise Error, "refusing symlink: #{change.relative_path}"
+    end
+
+    def verify_git_clean(change)
       output, error, status = Open3.capture3(
         "git", "-C", @root, "status", "--porcelain",
         "--untracked-files=all", "--", change.relative_path
@@ -40,8 +49,12 @@ module AcceptanceKit
         status.success?
       raise Error, "local changes in #{change.relative_path}" unless
         output.empty?
-      raise Error, "#{change.relative_path} changed during upgrade" unless
-        File.binread(change.path) == change.original
+    end
+
+    def verify_original(change)
+      return if File.binread(change.path) == change.original
+
+      raise Error, "#{change.relative_path} changed during upgrade"
     end
 
     def preview(changes)
@@ -68,9 +81,9 @@ module AcceptanceKit
         File.rename(temporary.path, change.path)
         applied << change
       end
-    rescue StandardError => error
+    rescue StandardError => e
       rollback(applied)
-      raise Error, "upgrade failed: #{error.message}"
+      raise Error, "upgrade failed: #{e.message}"
     end
 
     def close_staged(staged)
@@ -78,21 +91,25 @@ module AcceptanceKit
     end
 
     def stage(change)
-      mode = File.stat(change.path).mode & 0o777
       temporary = Tempfile.new(
         [".acceptance-kit-upgrade-", ".tmp"],
         File.dirname(change.path)
       )
+      write_temporary(temporary, change)
+      [temporary, change]
+    rescue StandardError
+      temporary&.close!
+      raise
+    end
+
+    def write_temporary(temporary, change)
+      mode = File.stat(change.path).mode & 0o777
       temporary.binmode
       temporary.write(change.updated)
       temporary.flush
       temporary.fsync
       File.chmod(mode, temporary.path)
       temporary.close
-      [temporary, change]
-    rescue StandardError
-      temporary&.close!
-      raise
     end
 
     def rollback(changes)

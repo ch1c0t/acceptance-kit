@@ -10,18 +10,10 @@ module AcceptanceKit
     def self.parse(value, line, end_column)
       return if ignored?(value)
 
-      match = REFERENCE.match(value)
-      raise Error, "unsupported Action reference: #{value}" unless match
-
-      path = match[:path]
-      segments = path.split("/")
-      repository = Validation.repository(
-        segments.take(2).join("/"), "GitHub Action repository"
-      )
-      ref = match[:ref]
+      path, ref = reference_parts(value)
+      repository = repository_for(path)
       comment = line.byteslice(end_column..-1).to_s
-      major = major_for(ref, comment, value)
-      new(path, repository, ref, major)
+      new(path, repository, ref, major_for(ref, comment, value))
     end
 
     def initialize(path, repository, ref, major)
@@ -46,7 +38,20 @@ module AcceptanceKit
     def self.ignored?(value)
       value.start_with?("./", "docker://", "${{")
     end
-    private_class_method :ignored?
+
+    def self.reference_parts(value)
+      match = REFERENCE.match(value)
+      raise Error, "unsupported Action reference: #{value}" unless match
+
+      [match[:path], match[:ref]]
+    end
+
+    def self.repository_for(path)
+      segments = path.split("/")
+      Validation.repository(
+        segments.take(2).join("/"), "GitHub Action repository"
+      )
+    end
 
     def self.major_for(ref, comment, value)
       match = if ref.match?(Validation::SHA)
@@ -59,7 +64,9 @@ module AcceptanceKit
 
       match[1].to_i
     end
-    private_class_method :major_for
+
+    private_class_method :ignored?, :reference_parts, :repository_for,
+                         :major_for
 
     def quoted_scalar(raw, value)
       return %("#{value}") if raw.start_with?('"')

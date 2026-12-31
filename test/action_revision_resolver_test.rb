@@ -66,7 +66,8 @@ class ActionRevisionResolverTest < Minitest::Test
 
   def add_tag(name, annotated: false)
     arguments = annotated ? ["tag", "-a", name, "-m", name] : ["tag", name]
-    command("git", "-C", @work, *arguments)
+    command("git", "-C", @work, "-c", "user.name=Test",
+            "-c", "user.email=test@example.com", *arguments)
     command("git", "-C", @work, "push", "--quiet", "origin", name)
   end
 
