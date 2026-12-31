@@ -14,6 +14,7 @@ class GemPackageTest < Minitest::Test
       install_package(paths)
       verify_installed_files(paths)
       verify_installed_command(paths)
+      verify_installed_version(paths)
     end
   end
 
@@ -60,6 +61,15 @@ class GemPackageTest < Minitest::Test
       "validate-manifest", ".acceptance-kit.yml", chdir: paths[:suite]
     )
     assert_includes output, "VALID: .acceptance-kit.yml"
+  end
+
+  def verify_installed_version(paths)
+    executable = File.join(paths[:gem_home], "bin/acceptance-kit")
+    %w[-v --version].each do |flag|
+      output = run_command(gem_environment(paths), executable, flag,
+                           chdir: paths[:suite])
+      assert_equal "acceptance-kit #{AcceptanceKit::VERSION}\n", output
+    end
   end
 
   def installed_path(paths)
