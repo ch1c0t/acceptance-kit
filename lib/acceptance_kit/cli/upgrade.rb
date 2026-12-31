@@ -90,7 +90,7 @@ module AcceptanceKit
       validate_source(updated)
       ensure_clean!
       raise Error, "manifest changed during upgrade" unless
-        File.binread(path) == original
+        File.binread(path).force_encoding(Encoding::UTF_8) == original
       write_atomically(path, updated)
       puts "Updated #{@manifest}: #{current} -> #{revision}"
       0
