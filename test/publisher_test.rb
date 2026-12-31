@@ -47,8 +47,7 @@ class PublisherTest < Minitest::Test
     @dir = Dir.mktmpdir
     @evidence = File.join(@dir, "evidence.json")
     @report = File.join(@dir, "report.md")
-    @data = JSON.parse(File.read(File.join(ROOT,
-                                           "examples/red-evidence.json")))
+    @data = evidence_data
     @repository = "ch1c0t/example-service.acceptance"
     @head = @data.fetch("suite").fetch("revision")
     @data["suite"]["repository"] = @repository
@@ -59,14 +58,20 @@ class PublisherTest < Minitest::Test
     File.write(@report, "<script>alert('x')</script>")
   end
 
+  def evidence_data
+    JSON.parse(File.read(File.join(ROOT, "examples/red-evidence.json")))
+  end
+
   def teardown
     FileUtils.remove_entry(@dir)
   end
 
   def publisher(api)
-    AcceptanceKit::RedPublisher.new(api: api,
-                                    repository: @repository, pull_request: 12, head: @head,
-                                    run_id: "123", evidence: @evidence, report: @report)
+    request = AcceptanceKit::RedPublisher::Request.new(
+      api: api, repository: @repository, pull_request: 12, head: @head,
+      run_id: "123", evidence: @evidence, report: @report
+    )
+    AcceptanceKit::RedPublisher.new(request)
   end
 
   def test_publishes_and_updates_one_bot_comment
@@ -135,9 +140,7 @@ class PublisherTest < Minitest::Test
   def test_rejects_evidence_for_another_run
     @data["run"]["id"] = "other"
     File.write(@evidence, JSON.pretty_generate(@data))
-    assert_raises(AcceptanceKit::Error) do
-      publisher(FakeAPI.new(@head)).call
-    end
+    assert_raises(AcceptanceKit::Error) { publisher(FakeAPI.new(@head)).call }
   end
 
   def test_skips_when_evidence_is_missing
@@ -151,10 +154,8 @@ class PublisherTest < Minitest::Test
   def legacy_comment(id)
     body = [
       "The CI run did not publish a proof report.",
-      "## Interpretation",
-      "## Phase status",
-      "- RED proof: NOT REQUIRED.",
-      "- Tested commit: abc1234",
+      "## Interpretation", "## Phase status",
+      "- RED proof: NOT REQUIRED.", "- Tested commit: abc1234",
       "## Evidence links"
     ].join("\n")
     { "id" => id, "body" => body,

@@ -20,8 +20,7 @@ end
 class FixedActionResolver
   def resolve(_repository, major)
     AcceptanceKit::ActionRelease.new(
-      version: "#{major}.9.9",
-      revision: "c" * 40
+      version: "#{major}.9.9", revision: "c" * 40
     )
   end
 end
@@ -33,6 +32,13 @@ class UpgradeModesTest < Minitest::Test
     @manifest = File.join(@root, ".acceptance-kit.yml")
     source = File.read(File.join(ROOT, "examples/proof-manifest.yml"))
     File.write(@manifest, source)
+    setup_workflow
+    initialize_repository
+    @current = AcceptanceKit::Manifest.load(@manifest)
+                                      .dig("acceptance_kit", "revision")
+  end
+
+  def setup_workflow
     workflow_dir = File.join(@root, ".github/workflows")
     FileUtils.mkdir_p(workflow_dir)
     @workflow = File.join(workflow_dir, "ci.yml")
@@ -43,12 +49,13 @@ class UpgradeModesTest < Minitest::Test
             - uses: actions/checkout@v4
             - uses: ruby/setup-ruby@v1
     YAML
+  end
+
+  def initialize_repository
     command("git", "init", "--quiet", @root)
     command("git", "-C", @root, "add", ".")
     command("git", "-C", @root, "-c", "user.name=Test",
             "-c", "user.email=test@example.com", "commit", "-m", "fixture")
-    @current = AcceptanceKit::Manifest.load(@manifest)
-                                      .dig("acceptance_kit", "revision")
   end
 
   def teardown
@@ -79,7 +86,8 @@ class UpgradeModesTest < Minitest::Test
   def test_rejects_both_only_flags
     _output, error = capture_io do
       assert_equal 1, AcceptanceKit::CLI.call([
-                                                "upgrade", "--to", "main", "--only-kit", "--only-actions"
+                                                "upgrade", "--to", "main",
+                                                "--only-kit", "--only-actions"
                                               ])
     end
     assert_includes error, "mutually exclusive"
@@ -88,13 +96,12 @@ class UpgradeModesTest < Minitest::Test
   private
 
   def coordinator(mode: :both)
-    AcceptanceKit::UpgradeCoordinator.new(
-      target: "main",
-      root: @root,
-      mode: mode,
+    options = AcceptanceKit::UpgradeCoordinator::Options.new(
+      target: "main", root: @root, mode: mode,
       kit_resolver: FixedKitResolver.new("b" * 64),
       action_resolver: FixedActionResolver.new
     )
+    AcceptanceKit::UpgradeCoordinator.new(options)
   end
 
   def command(*args)
