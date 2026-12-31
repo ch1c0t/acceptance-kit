@@ -2,45 +2,70 @@
 
 require "fileutils"
 require "shellwords"
+require_relative "report/formatting"
 
 module AcceptanceKit
   # Writes a standalone script that reproduces a proof with pinned inputs.
   module Reproducer
     module_function
 
+    Inputs = Struct.new(
+      :suite, :number, :base, :head, :kit, :manifest, :format,
+      keyword_init: true
+    )
+
     def write(root, options, manifest)
-      number = MarkdownReport.pull_request_number(options.change_url)
+      input = inputs(root, options, manifest)
+      return unless input
+
+      path = File.expand_path("build/acceptance.red-reproduce.sh", root)
+      write_script(path, render(input))
+      path
+    end
+
+    def inputs(root, options, manifest)
+      number = ReportFormatting.pull_request_number(options.change_url)
       return unless number && options.kit_revision
 
       kit = Validation.revision(options.kit_revision, "Acceptance Kit revision")
-      suite = manifest.fetch("suite").fetch("repository")
       format = EnvironmentSnapshot.git_format(root)
       raise Error, "unsupported suite Git object format" unless
         %w[sha1 sha256].include?(format)
 
-      source = render(suite, number, options.base, options.head,
-                      kit, options.manifest, format)
-      path = File.expand_path("build/acceptance.red-reproduce.sh", root)
+      Inputs.new(
+        suite: manifest.fetch("suite").fetch("repository"), number: number,
+        base: options.base, head: options.head, kit: kit,
+        manifest: options.manifest, format: format
+      )
+    end
+
+    def write_script(path, source)
       FileUtils.mkdir_p(File.dirname(path))
       File.write(path, source)
       FileUtils.chmod(0o755, path)
-      path
     end
 
-    def render(suite, number, base, head, kit, manifest, format)
-      kit_format = kit.length == 64 ? "sha256" : "sha1"
+    def render(input)
+      assignments = assignments(input)
+      script(assignments)
+    end
+
+    def assignments(input)
+      kit_format = input.kit.length == 64 ? "sha256" : "sha1"
       values = {
-        "SUITE_URL" => "https://github.com/#{suite}.git",
-        "PULL_REQUEST_NUMBER" => number,
-        "BASE_SHA" => base, "HEAD_SHA" => head,
-        "KIT_SHA" => kit, "KIT_GIT_OBJECT_FORMAT" => kit_format,
-        "MANIFEST_PATH" => manifest,
-        "GIT_OBJECT_FORMAT" => format,
+        "SUITE_URL" => "https://github.com/#{input.suite}.git",
+        "PULL_REQUEST_NUMBER" => input.number,
+        "BASE_SHA" => input.base, "HEAD_SHA" => input.head,
+        "KIT_SHA" => input.kit, "KIT_GIT_OBJECT_FORMAT" => kit_format,
+        "MANIFEST_PATH" => input.manifest,
+        "GIT_OBJECT_FORMAT" => input.format,
         "EXPECTED_RUBY" => RUBY_VERSION
       }
-      assignments = values.map do |key, value|
-        "#{key}=#{Shellwords.escape(value.to_s)}"
-      end.join("\n")
+      values.map { |key, value| "#{key}=#{Shellwords.escape(value.to_s)}" }
+            .join("\n")
+    end
+
+    def script(assignments)
       <<~SH
         #!/usr/bin/env bash
         set -Eeuo pipefail

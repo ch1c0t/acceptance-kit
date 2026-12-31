@@ -1,0 +1,109 @@
+# frozen_string_literal: true
+
+require "shellwords"
+require_relative "commands"
+require_relative "formatting"
+
+module AcceptanceKit
+  # Renders local and CI-artifact instructions for reproducing a proof run.
+  module ReportReproduction
+    module_function
+
+    def lines(context)
+      return [] if context.results.empty?
+
+      runner_setup(context) + diagnostics + reproduction(context)
+    end
+
+    def runner_setup(context)
+      runner = context.manifest.fetch("runner")
+      ReportCommands.lines("Runner setup", runner.fetch("setup", []))
+    end
+
+    def diagnostics
+      [
+        "", "Environment: #{ReportFormatting.inline("build/acceptance-proof-work/environment.txt")}",
+        "Diagnostic index: #{ReportFormatting.inline("build/acceptance-proof-work/diagnostics.json")}",
+        "Diagnostic paths below are relative to that directory.",
+        "Reproduction script: #{ReportFormatting.inline("build/acceptance.red-reproduce.sh")}"
+      ]
+    end
+
+    def reproduction(context)
+      options = context.options
+      kit = options.kit_revision
+      number = ReportFormatting.pull_request_number(options.change_url)
+      return [] unless kit && number
+
+      Validation.revision(kit, "Acceptance Kit revision")
+      artifact?(options) ? artifact_instructions(context) :
+        local_instructions(context, kit, number)
+    end
+
+    def artifact?(options)
+      options.respond_to?(:run_id) && options.run_id
+    end
+
+    def artifact_instructions(context)
+      options = context.options
+      suite = context.manifest.fetch("suite").fetch("repository")
+      artifact = if options.respond_to?(:artifact_name)
+                   options.artifact_name
+                 else
+                   "acceptance-kit-red-proof"
+                 end
+      [
+        "", "## Reproduce from the CI artifact", "",
+        "Download the workflow artifact, then run its bundled script:",
+        "", "~~~sh",
+        "gh run download #{options.run_id} --repo #{Shellwords.escape(suite)} --name #{Shellwords.escape(artifact)} --dir red-proof",
+        "(cd red-proof && bash ./acceptance.red-reproduce.sh)",
+        "~~~", ""
+      ]
+    end
+
+    def local_instructions(context, kit, number)
+      [
+        "", "## Reproduce locally", "",
+        "Requires Git and Ruby #{RUBY_VERSION}. The proof command runs",
+        "the fixture prepare/build and runner setup commands above.",
+        "The generated script pins Acceptance Kit to #{ReportFormatting.inline(kit)}.",
+        "", "~~~sh",
+        *kit_commands(kit),
+        *suite_commands(context, number),
+        "cd acceptance-suite",
+        reproduce_command(context, kit),
+        "~~~", ""
+      ]
+    end
+
+    def kit_commands(kit)
+      format = kit.length == 64 ? "sha256" : "sha1"
+      [
+        "git -c init.defaultObjectFormat=#{format} clone https://github.com/ch1c0t/acceptance-kit.git acceptance-kit",
+        "git -C acceptance-kit fetch origin #{kit}",
+        "git -C acceptance-kit checkout --detach #{kit}"
+      ]
+    end
+
+    def suite_commands(context, number)
+      suite = context.manifest.fetch("suite").fetch("repository")
+      [
+        "git clone https://github.com/#{suite}.git acceptance-suite",
+        "git -C acceptance-suite fetch origin refs/pull/#{number}/head",
+        "git -C acceptance-suite fetch origin #{context.base}",
+        "git -C acceptance-suite checkout --detach #{context.head}"
+      ]
+    end
+
+    def reproduce_command(context, kit)
+      manifest = Shellwords.escape(context.options.manifest)
+      [
+        "ACCEPTANCE_KIT_REVISION=#{kit}",
+        "ruby ../acceptance-kit/bin/acceptance-kit prove",
+        "--root \"$PWD\" --manifest #{manifest}",
+        "--base #{context.base} --head #{context.head}"
+      ].join(" ")
+    end
+  end
+end
