@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "yaml"
+require_relative "kit_workflow_edits"
 
 module AcceptanceKit
   # Finds workflow references while preserving YAML source locations.
@@ -66,19 +67,11 @@ module AcceptanceKit
 
     def prepare(resolver, kit_repository:, kit_revision:)
       source = read_source
-      parser = ActionWorkflowParser.new(source)
       lines = source.lines
-      edits = prepare_action_edits(parser.action_nodes, lines, resolver)
-      edits.concat(
-        prepare_kit_edits(
-          parser.kit_workflow_jobs, lines, kit_repository, kit_revision
-        )
-      )
-      return if edits.empty?
-
-      updated = apply_edits(lines, edits)
-      Psych.parse(updated)
-      file_change(source, updated, edits)
+      parser = ActionWorkflowParser.new(source)
+      edits = action_edits(parser, lines, resolver)
+      edits.concat(kit_edits(parser, lines, kit_repository, kit_revision))
+      build_change(source, lines, edits)
     rescue Psych::Exception => e
       raise Error, "invalid workflow YAML #{@path}: #{e.message}"
     end
@@ -96,78 +89,38 @@ module AcceptanceKit
       source
     end
 
-    def prepare_action_edits(nodes, lines, resolver)
-      nodes.filter_map do |node|
-        line = lines.fetch(node.start_line)
-        reference = ActionReference.parse(node.value, line, node.end_column)
-        next unless reference
-
-        release = resolver.resolve(reference.repository, reference.major)
-        updated = reference.rewrite_line(line, node, release)
-        next if updated == line
-
-        summary = "#{reference.path}@#{reference.ref} -> " \
-                  "#{release.version} (#{release.revision})"
-        [node.start_line, updated, summary]
+    def action_edits(parser, lines, resolver)
+      parser.action_nodes.filter_map do |node|
+        action_edit(node, lines, resolver)
       end
     end
 
-    def prepare_kit_edits(jobs, lines, repository, revision)
-      jobs.flat_map do |uses, fallback|
-        next [] unless kit_workflow_reference?(uses.value, repository)
+    def action_edit(node, lines, resolver)
+      line = lines.fetch(node.start_line)
+      reference = ActionReference.parse(node.value, line, node.end_column)
+      return unless reference
 
-        edits = [reference_edit(uses, lines, revision)]
-        edits << fallback_edit(fallback, lines, revision) if fallback
-        edits.compact
-      end
+      release = resolver.resolve(reference.repository, reference.major)
+      updated = reference.rewrite_line(line, node, release)
+      return if updated == line
+
+      summary = "#{reference.path}@#{reference.ref} -> " \
+                "#{release.version} (#{release.revision})"
+      [node.start_line, updated, summary]
     end
 
-    def kit_workflow_reference?(value, repository)
-      prefix = "#{repository}/.github/workflows/"
-      return false unless value.start_with?(prefix)
-
-      _path, separator, ref = value.rpartition("@")
-      raise Error, "invalid Kit reusable workflow reference: #{value}" if
-        separator.empty? || ref.empty?
-
-      true
+    def kit_edits(parser, lines, repository, revision)
+      KitWorkflowEdits.new(
+        parser.kit_workflow_jobs, lines, repository, revision
+      ).call
     end
 
-    def reference_edit(node, lines, revision)
-      current = node.value
-      path, = current.rpartition("@")
-      updated = "#{path}@#{revision}"
-      return if current == updated
+    def build_change(source, lines, edits)
+      return if edits.empty?
 
-      line = replace_scalar_line(lines.fetch(node.start_line), node, updated)
-      [node.start_line, line, "#{current} -> #{updated}"]
-    end
-
-    def fallback_edit(node, lines, revision)
-      current = node.value
-      Validation.revision(current, "fallback-kit-ref")
-      return if current == revision
-
-      line = replace_scalar_line(lines.fetch(node.start_line), node, revision)
-      [node.start_line, line, "fallback-kit-ref: #{current} -> #{revision}"]
-    end
-
-    def replace_scalar_line(line, node, value)
-      raise Error, "workflow reference must be on one line" unless
-        node.start_line == node.end_line
-
-      raw = line.byteslice(
-        node.start_column, node.end_column - node.start_column
-      )
-      scalar = if raw.start_with?('"')
-                 %("#{value}")
-               elsif raw.start_with?("'")
-                 "'#{value}'"
-               else
-                 value
-               end
-      line.byteslice(0, node.start_column) + scalar +
-        line.byteslice(node.end_column..-1).to_s
+      updated = apply_edits(lines, edits)
+      Psych.parse(updated)
+      file_change(source, updated, edits)
     end
 
     def apply_edits(lines, edits)

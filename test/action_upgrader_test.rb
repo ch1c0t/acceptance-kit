@@ -107,9 +107,15 @@ class ActionUpgraderTest < Minitest::Test
   end
 
   def test_rewrites_kit_workflows_and_publisher_fallback
+    change = prepare(kit_workflow_source)
+    assert_kit_workflow_pins(change.updated)
+    assert_preserved_workflow_references(change.updated)
+    assert_empty @resolver.calls
+  end
+
+  def kit_workflow_source
     repository = "ch1c0t/acceptance-kit"
-    revision = "d" * 40
-    source = <<~YAML
+    <<~YAML
       jobs:
         red:
           uses: #{repository}/.github/workflows/red-proof.yml@#{SHA}
@@ -122,15 +128,18 @@ class ActionUpgraderTest < Minitest::Test
         other:
           uses: example/other/.github/workflows/ci.yml@v1
     YAML
-    change = prepare(source)
+  end
 
-    assert_includes change.updated, "red-proof.yml@#{revision}"
-    assert_includes change.updated, "publish-red-proof.yml@#{revision}"
-    assert_includes change.updated, "fallback-kit-ref: #{revision}"
-    assert_includes change.updated, "uses: ./.github/workflows/local.yml"
-    assert_includes change.updated,
-                    "uses: example/other/.github/workflows/ci.yml@v1"
-    assert_empty @resolver.calls
+  def assert_kit_workflow_pins(updated)
+    revision = "d" * 40
+    assert_includes updated, "red-proof.yml@#{revision}"
+    assert_includes updated, "publish-red-proof.yml@#{revision}"
+    assert_includes updated, "fallback-kit-ref: #{revision}"
+  end
+
+  def assert_preserved_workflow_references(updated)
+    assert_includes updated, "uses: ./.github/workflows/local.yml"
+    assert_includes updated, "uses: example/other/.github/workflows/ci.yml@v1"
   end
 
   def test_rejects_invalid_publisher_fallback

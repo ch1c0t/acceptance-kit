@@ -85,6 +85,13 @@ module AcceptanceKit
                          :resolve_fetched_commit
   end
 
+  # Computes source offsets for YAML nodes in the original UTF-8 document.
+  module YamlSourceOffset
+    def self.byte_offset(source, line, column)
+      source.lines.take(line).sum(&:bytesize) + column
+    end
+  end
+
   # Prepares and transactionally applies a revision update to a kit manifest.
   class KitUpgrader
     attr_reader :revision
@@ -191,8 +198,12 @@ module AcceptanceKit
 
     def revision_offsets(source, node)
       [
-        byte_offset(source, node.start_line, node.start_column),
-        byte_offset(source, node.end_line, node.end_column)
+        YamlSourceOffset.byte_offset(
+          source, node.start_line, node.start_column
+        ),
+        YamlSourceOffset.byte_offset(
+          source, node.end_line, node.end_column
+        )
       ]
     end
 
@@ -207,13 +218,9 @@ module AcceptanceKit
 
       pairs.first.last
     end
-
-    def byte_offset(source, line, column)
-      source.lines.take(line).sum(&:bytesize) + column
-    end
   end
 
-  # Option parsing and invocation for kit and workflow upgrades.
+  # Option parsing and invocation for complete Kit upgrades.
   module CLI
     def self.upgrade(args)
       values = upgrade_values(args)

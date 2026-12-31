@@ -5,8 +5,8 @@ module AcceptanceKit
   class ActionUpgrader
     WORKFLOW_GLOB = ".github/workflows/**/*.{yml,yaml}"
 
-    def initialize(root: Dir.pwd, resolver: ActionRevisionResolver.new,
-                   kit_repository:, kit_revision:)
+    def initialize(kit_repository:, kit_revision:, root: Dir.pwd,
+                   resolver: ActionRevisionResolver.new)
       @root = File.expand_path(root)
       @resolver = resolver
       @kit_repository = Validation.repository(
@@ -20,7 +20,8 @@ module AcceptanceKit
     def prepare
       workflow_paths.filter_map do |path|
         ActionWorkflow.new(path, @root).prepare(
-          @resolver, kit_repository: @kit_repository,
+          @resolver,
+          kit_repository: @kit_repository,
           kit_revision: @kit_revision
         )
       end
