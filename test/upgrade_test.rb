@@ -27,7 +27,8 @@ class KitRevisionResolverTest < Minitest::Test
     command("git", "-C", @work, "remote", "add", "origin", @remote)
     command("git", "-C", @work, "push", "--quiet", "origin", "main")
     @revision = command("git", "-C", @work, "rev-parse", "HEAD")
-    command("git", "-C", @work, "tag", "-a", "v1.0", "-m", "v1.0")
+    command("git", "-C", @work, "-c", "user.name=Test",
+      "-c", "user.email=test@example.com", "tag", "-a", "v1.0", "-m", "v1.0")
     command("git", "-C", @work, "push", "--quiet", "origin", "v1.0")
   end
 
@@ -119,6 +120,14 @@ class KitUpgraderTest < Minitest::Test
     assert_equal original, File.read(@path)
   end
 
+
+  def test_refuses_to_overwrite_a_staged_manifest
+    File.write(@path, "#{@source}# staged change\\n")
+    command("git", "-C", @root, "add", ".acceptance-kit.yml")
+    error = assert_raises(AcceptanceKit::Error) { upgrader.call }
+    assert_includes error.message, "local changes"
+  end
+
   def test_does_not_rewrite_an_already_selected_revision
     command = AcceptanceKit::KitUpgrader.new(
       target: "main", manifest: ".acceptance-kit.yml", root: @root,
@@ -147,5 +156,21 @@ class KitUpgraderTest < Minitest::Test
     output, error, status = Open3.capture3(*args)
     raise error unless status.success?
     output.strip
+  end
+end
+
+class UpgradeCommandTest < Minitest::Test
+  def test_requires_an_explicit_target
+    _output, error = capture_io do
+      assert_equal 1, AcceptanceKit::CLI.call(["upgrade"])
+    end
+    assert_includes error, "missing --to REF"
+  end
+
+  def test_rejects_unexpected_arguments
+    _output, error = capture_io do
+      assert_equal 1, AcceptanceKit::CLI.call(["upgrade", "--to", "main", "extra"])
+    end
+    assert_includes error, "unexpected arguments"
   end
 end
