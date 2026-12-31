@@ -3,16 +3,17 @@ require "open3"
 
 class RunnerReproducerTest < Minitest::Test
   def test_pins_reproduction_inputs_and_rejects_head_drift
-    kit = "a" * 40
-    base = "b" * 40
-    head = "c" * 40
+    kit = "a" * 64
+    base = "b" * 64
+    head = "c" * 64
     script = AcceptanceKit::Reproducer.render(
       "ch1c0t/example.acceptance", 24, base, head, kit,
       ".acceptance-kit.yml", "sha256"
     )
     assert_includes script, "refs/pull/$PULL_REQUEST_NUMBER/head"
     assert_includes script, "EXPECTED_RUBY=#{RUBY_VERSION}"
-    assert_includes script, "KIT_SHA=a" + ("a" * 39)
+    assert_includes script, "KIT_SHA=" + kit
+    assert_includes script, "KIT_GIT_OBJECT_FORMAT=sha256"
     assert_includes script, "GIT_OBJECT_FORMAT=sha256"
     assert_includes script, "PR head changed"
     assert_includes script, 'checkout --detach "$HEAD_SHA"'

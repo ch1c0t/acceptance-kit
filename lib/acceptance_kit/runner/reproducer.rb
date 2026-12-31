@@ -23,11 +23,13 @@ module AcceptanceKit
     end
 
     def render(suite, number, base, head, kit, manifest, format)
+      kit_format = kit.length == 64 ? "sha256" : "sha1"
       values = {
         "SUITE_URL" => "https://github.com/#{suite}.git",
         "PULL_REQUEST_NUMBER" => number,
         "BASE_SHA" => base, "HEAD_SHA" => head,
-        "KIT_SHA" => kit, "MANIFEST_PATH" => manifest,
+        "KIT_SHA" => kit, "KIT_GIT_OBJECT_FORMAT" => kit_format,
+        "MANIFEST_PATH" => manifest,
         "GIT_OBJECT_FORMAT" => format,
         "EXPECTED_RUBY" => RUBY_VERSION
       }
@@ -55,7 +57,9 @@ module AcceptanceKit
         echo "Pinned Acceptance Kit: $KIT_SHA"
         echo "Pinned suite head: $HEAD_SHA"
 
-        git clone --no-checkout https://github.com/ch1c0t/acceptance-kit.git "$KIT_DIR"
+        git -c init.defaultObjectFormat="$KIT_GIT_OBJECT_FORMAT" \
+          clone --no-checkout https://github.com/ch1c0t/acceptance-kit.git \
+          "$KIT_DIR"
         git -C "$KIT_DIR" fetch origin "$KIT_SHA"
         git -C "$KIT_DIR" checkout --detach "$KIT_SHA"
 

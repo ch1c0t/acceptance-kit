@@ -20,7 +20,7 @@ class RunnerReportTest < Minitest::Test
     manifest = report_manifest
     proof = report_proof
     options = Struct.new(:kit_revision, :change_url, :manifest).new(
-      "b" * 40, "https://github.com/ch1c0t/example.acceptance/pull/24",
+      "b" * 64, "https://github.com/ch1c0t/example.acceptance/pull/24",
       ".acceptance-kit.yml")
     report = AcceptanceKit::MarkdownReport.render(
       "c" * 40, "d" * 40, ["spec/acceptance/signals_spec.rb"],
@@ -31,7 +31,8 @@ class RunnerReportTest < Minitest::Test
     assert_includes report, "Observed: exit"
     assert_includes report, "expected failure"
     assert_includes report, "refs/pull/24/head"
-    assert_includes report, "checkout --detach " + ("b" * 40)
+    assert_includes report, "init.defaultObjectFormat=sha256"
+    assert_includes report, "checkout --detach " + ("b" * 64)
     assert_includes report, "bundle install"
     assert_includes report, "make all"
     assert_includes report, "logs/signals.default-disposition.test.log"
@@ -41,7 +42,7 @@ class RunnerReportTest < Minitest::Test
     manifest = report_manifest
     options = Struct.new(:kit_revision, :change_url, :manifest,
       :run_id, :artifact_name).new(
-        "b" * 40, "https://github.com/ch1c0t/example.acceptance/pull/24",
+        "b" * 64, "https://github.com/ch1c0t/example.acceptance/pull/24",
         ".acceptance-kit.yml", "52883051561", "red-proof-bundle")
     report = AcceptanceKit::MarkdownReport.render(
       "c" * 40, "d" * 40, ["spec/acceptance/signals_spec.rb"],

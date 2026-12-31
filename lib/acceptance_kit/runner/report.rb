@@ -136,13 +136,14 @@ module AcceptanceKit
     def local_reproduction(base, head, manifest, options, kit, number)
       suite = manifest.fetch("suite").fetch("repository")
       manifest_path = Shellwords.escape(options.manifest)
+      kit_format = kit.length == 64 ? "sha256" : "sha1"
       [
         "", "## Reproduce locally", "",
         "Requires Git and Ruby #{RUBY_VERSION}. The proof command runs",
         "the fixture prepare/build and runner setup commands above.",
         "The generated script pins Acceptance Kit to #{inline(kit)}.",
         "", "~~~sh",
-        "git clone https://github.com/ch1c0t/acceptance-kit.git acceptance-kit",
+        "git -c init.defaultObjectFormat=#{kit_format} clone https://github.com/ch1c0t/acceptance-kit.git acceptance-kit",
         "git -C acceptance-kit fetch origin #{kit}",
         "git -C acceptance-kit checkout --detach #{kit}",
         "git clone https://github.com/#{suite}.git acceptance-suite",
