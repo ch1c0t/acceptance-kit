@@ -3,6 +3,7 @@
 module AcceptanceKit
   class Error < StandardError; end
 
+  # Provides shared type, shape, and value checks for external data.
   module Validation
     REPOSITORY = %r{\A[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\z}
     SHA = /\A(?:[a-f0-9]{40}|[a-f0-9]{64})\z/

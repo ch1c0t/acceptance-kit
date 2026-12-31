@@ -4,6 +4,7 @@ require "fileutils"
 require "json"
 
 module AcceptanceKit
+  # Builds an index of the logs and reports produced by proof execution.
   module Diagnostics
     module_function
 

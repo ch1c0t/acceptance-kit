@@ -5,6 +5,7 @@ require "open3"
 require "fileutils"
 require "tmpdir"
 
+# A test resolver that returns a predetermined Acceptance Kit revision.
 class FixedKitResolver
   def initialize(revision)
     @revision = revision
@@ -15,6 +16,7 @@ class FixedKitResolver
   end
 end
 
+# Tests resolution of branches, tags, and immutable Git revisions.
 class KitRevisionResolverTest < Minitest::Test
   def setup
     @root = Dir.mktmpdir("kit-revision-resolver")
@@ -93,6 +95,7 @@ class KitRevisionResolverTest < Minitest::Test
   end
 end
 
+# Tests safe and minimal updates to the Acceptance Kit manifest revision.
 class KitUpgraderTest < Minitest::Test
   def setup
     @root = Dir.mktmpdir("kit-upgrader")
@@ -194,6 +197,7 @@ class KitUpgraderTest < Minitest::Test
   end
 end
 
+# Tests command-line validation for Acceptance Kit upgrades.
 class UpgradeCommandTest < Minitest::Test
   def test_requires_an_explicit_target
     _output, error = capture_io do

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 module AcceptanceKit
+  # Selects registered proofs based on the paths changed in a revision range.
   module Selection
     Result = Struct.new(:proofs, :missing, :broad)
 

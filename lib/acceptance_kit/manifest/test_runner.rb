@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 module AcceptanceKit
+  # Validates runner commands, environment settings, and setup steps from a manifest.
   module TestRunnerManifest
     module_function
 
@@ -8,20 +9,30 @@ module AcceptanceKit
 
     def validate(value)
       item = Validation.object(value, "runner")
-      keys = %w[adapter command environment setup]
-      raise Error, "unknown runner option" unless (item.keys - keys).empty?
-      raise Error, "unsupported report adapter" unless
-        item.fetch("adapter") == "rspec-json-v1"
-
+      validate_keys(item)
+      validate_adapter(item)
       args = item.fetch("command")
       command(args)
       env = environment(item.fetch("environment", {}))
       setup(item.fetch("setup", []))
-      used = args.any? { |arg| arg.include?("{artifact}") }
-      used ||= env.values.any? { |val| val.include?("{artifact}") }
-      raise Error, "runner must receive {artifact}" unless used
-
+      validate_artifact_binding(args, env)
       item
+    end
+
+    def validate_keys(item)
+      keys = %w[adapter command environment setup]
+      raise Error, "unknown runner option" unless (item.keys - keys).empty?
+    end
+
+    def validate_adapter(item)
+      valid = item.fetch("adapter") == "rspec-json-v1"
+      raise Error, "unsupported report adapter" unless valid
+    end
+
+    def validate_artifact_binding(args, env)
+      used = args.any? { |arg| arg.include?("{artifact}") }
+      used ||= env.values.any? { |value| value.include?("{artifact}") }
+      raise Error, "runner must receive {artifact}" unless used
     end
 
     def setup(value)

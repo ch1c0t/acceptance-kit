@@ -19,6 +19,7 @@ require_relative "runner/evidence_builder"
 require_relative "runner/report"
 
 module AcceptanceKit
+  # Coordinates selection, execution, evidence creation, and reporting for acceptance proofs.
   class Runner
     def initialize(options)
       @options = options

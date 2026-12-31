@@ -4,6 +4,7 @@ require "cgi"
 require_relative "../evidence"
 
 module AcceptanceKit
+  # Publishes validated RED proof evidence as a managed pull request comment.
   class RedPublisher
     MARKER = "<!-- acceptance-kit-red-proof -->"
     BOT_LOGIN = "github-actions[bot]"

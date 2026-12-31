@@ -3,6 +3,7 @@
 require "optparse"
 
 module AcceptanceKit
+  # Parses and stores command-line and environment options for proof execution.
   class RunnerOptions
     attr_reader :root, :manifest, :base, :head, :work_dir, :evidence, :report, :change_id, :change_url, :run_id, :run_url, :attempt,
                 :kit_revision, :artifact_name

@@ -7,6 +7,7 @@ require "yaml"
 require_relative "upgrade_actions"
 
 module AcceptanceKit
+  # Resolves an Acceptance Kit update target to an immutable Git commit.
   class KitRevisionResolver
     def self.resolve(url, target)
       return fetch_commit(url, target) if target.match?(Validation::SHA)
@@ -74,6 +75,7 @@ module AcceptanceKit
     private_class_method :remote_refs, :fetch_commit
   end
 
+  # Prepares and transactionally applies a revision update to a kit manifest.
   class KitUpgrader
     def initialize(target:, manifest: ".acceptance-kit.yml",
                    repository: "ch1c0t/acceptance-kit", root: Dir.pwd,
@@ -160,6 +162,7 @@ module AcceptanceKit
     end
   end
 
+  # Option parsing and invocation for kit and workflow upgrades.
   module CLI
     def self.upgrade(args)
       values = {

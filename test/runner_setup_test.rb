@@ -3,6 +3,7 @@
 require_relative "test_helper"
 require "tmpdir"
 
+# Tests execution and failure reporting for configured setup commands.
 class RunnerSetupTest < Minitest::Test
   def test_runs_setup_commands_in_suite_root
     Dir.mktmpdir do |root|

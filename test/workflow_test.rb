@@ -2,6 +2,7 @@
 
 require_relative "test_helper"
 
+# Tests the reusable proof and publication GitHub Actions workflows.
 class WorkflowTest < Minitest::Test
   def setup
     @paths = %w[red-proof.yml publish-red-proof.yml]

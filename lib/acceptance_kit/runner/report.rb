@@ -6,6 +6,7 @@ require "shellwords"
 require "uri"
 
 module AcceptanceKit
+  # Renders human-readable proof results and instructions for reproducing them.
   module MarkdownReport
     module_function
 

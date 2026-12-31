@@ -2,6 +2,7 @@
 
 require "tmpdir"
 
+# Tests RSpec report parsing and Markdown proof reports.
 class RunnerReportTest < Minitest::Test
   def test_parses_rspec_json_failure_messages
     Dir.mktmpdir do |dir|

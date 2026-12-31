@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 module AcceptanceKit
+  # Executes one proof against its pinned fixture and verifies the observed result.
   class ProofRun
     def initialize(root, work, runner, fixtures)
       @root = root

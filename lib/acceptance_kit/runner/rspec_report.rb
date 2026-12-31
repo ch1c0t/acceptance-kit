@@ -3,6 +3,7 @@
 require "json"
 
 module AcceptanceKit
+  # Extracts example counts and failure messages from RSpec JSON output.
   module RSpecReport
     module_function
 

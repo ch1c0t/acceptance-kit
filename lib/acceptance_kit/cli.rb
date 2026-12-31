@@ -5,6 +5,7 @@ require_relative "cli/publish_red"
 require_relative "cli/upgrade"
 
 module AcceptanceKit
+  # Command-line dispatch and shared validation for Acceptance Kit commands.
   module CLI
     module_function
 

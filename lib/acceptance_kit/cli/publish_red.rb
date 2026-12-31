@@ -3,6 +3,7 @@
 require "optparse"
 
 module AcceptanceKit
+  # Option parsing and invocation for RED proof publication.
   module CLI
     def self.publish_red(args)
       values = { marker: RedPublisher::MARKER }

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 module AcceptanceKit
+  # Entry point for the acceptance proof runner command.
   module CLI
     def self.prove(args)
       options = RunnerOptions.parse(args)

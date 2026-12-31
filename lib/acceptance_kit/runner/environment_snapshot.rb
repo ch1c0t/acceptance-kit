@@ -5,6 +5,7 @@ require "open3"
 require "rbconfig"
 
 module AcceptanceKit
+  # Records host, toolchain, and Git environment details for reproducibility.
   module EnvironmentSnapshot
     module_function
 

@@ -3,6 +3,7 @@
 require "open3"
 
 module AcceptanceKit
+  # Runs external commands and captures their output and exit status.
   module Command
     Result = Struct.new(:stdout, :stderr, :status)
 
