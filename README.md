@@ -90,6 +90,7 @@ reusable workflow references are upgraded along with the manifest.
 
 The `--to REF` option accepts a branch, tag, or full commit SHA in the selected
 Kit repository. It is required for every upgrade.
+The former `--only-kit` and `--only-actions` flags are not supported; use the complete upgrade to keep all pinned references consistent.
 
 ## Validate contracts
 
