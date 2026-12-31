@@ -8,9 +8,12 @@ class RunnerFixtureTest < Minitest::Test
       source = source_repo(dir)
       target = target(source, commit(source))
       fixture = AcceptanceKit::Fixture.new(File.join(dir, "work"))
-      binary = fixture.build("known_bad" => target)
+      proof = {"id" => "fixture.one", "known_bad" => target}
+      binary = fixture.build(proof)
       assert File.executable?(binary)
-      assert_equal binary, fixture.build("known_bad" => target)
+      assert_equal binary, fixture.build(proof)
+      log = File.join(dir, "work", "logs", "fixture.one.fixture.log")
+      assert_includes File.read(log), "build 1"
     end
   end
 
@@ -18,9 +21,10 @@ class RunnerFixtureTest < Minitest::Test
     Dir.mktmpdir do |dir|
       source = source_repo(dir, format: "sha256")
       target = target(source, commit(source))
+      proof = {"id" => "fixture.sha256", "known_bad" => target}
       binary = AcceptanceKit::Fixture.new(
         File.join(dir, "work")
-      ).build("known_bad" => target)
+      ).build(proof)
       assert File.executable?(binary)
     end
   end

@@ -1,32 +1,42 @@
 require "digest"
 require "fileutils"
 require "json"
+require_relative "command_log"
 
 module AcceptanceKit
   class Fixture
     def initialize(work)
       @work = File.join(work, "fixtures")
+      @logs = File.join(File.dirname(@work), "logs")
       @cache = {}
     end
 
     def build(proof)
       target = proof.fetch("known_bad")
+      name = slug(proof.fetch("id"))
+      log = File.join(@logs, "#{name}.fixture.log")
       key = Digest::SHA256.hexdigest(JSON.generate(target))
-      return @cache.fetch(key) if @cache.key?(key)
+      if @cache.key?(key)
+        File.open(log, "a") do |file|
+          file.puts "Fixture reused: #{@cache.fetch(key)}"
+        end
+        return @cache.fetch(key)
+      end
       path = File.join(@work, key)
       FileUtils.rm_rf(path)
       FileUtils.mkdir_p(@work)
-      clone(target, path)
-      checkout(target, path)
-      build_commands(target, path)
+      clone(target, path, log)
+      checkout(target, path, log)
+      build_commands(target, path, log)
       @cache[key] = artifact(target, path)
     end
 
-    def clone(target, path)
+    def clone(target, path, log)
       url = target.fetch("clone_url",
         "https://github.com/#{target.fetch("repository")}.git")
       env = git_environment(target.fetch("revision"))
-      Command.run(["git", "clone", "--no-checkout", url, path],
+      CommandLog.run(log, "clone",
+        ["git", "clone", "--no-checkout", url, path],
         cwd: @work, env: env)
     end
 
@@ -38,17 +48,18 @@ module AcceptanceKit
         "GIT_CONFIG_VALUE_0" => "sha256"}
     end
 
-    def checkout(target, path)
-      Command.run(["git", "checkout", "--detach",
-        target.fetch("revision")], cwd: path)
+    def checkout(target, path, log)
+      CommandLog.run(log, "checkout",
+        ["git", "checkout", "--detach", target.fetch("revision")],
+        cwd: path)
     end
 
-    def build_commands(target, path)
-      target.fetch("prepare", []).each do |args|
-        Command.run(args, cwd: path)
+    def build_commands(target, path, log)
+      target.fetch("prepare", []).each_with_index do |args, index|
+        CommandLog.run(log, "prepare #{index + 1}", args, cwd: path)
       end
-      target.fetch("build").each do |args|
-        Command.run(args, cwd: path)
+      target.fetch("build").each_with_index do |args, index|
+        CommandLog.run(log, "build #{index + 1}", args, cwd: path)
       end
     end
 
@@ -58,6 +69,10 @@ module AcceptanceKit
       valid &&= File.file?(file) && File.executable?(file)
       raise Error, "fixture artifact is not executable" unless valid
       file
+    end
+
+    def slug(value)
+      value.gsub(/[^a-z0-9._-]/i, "-")
     end
   end
 end

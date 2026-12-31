@@ -33,15 +33,15 @@ on:
         type: string
         default: .acceptance-kit.yml
       artifact-name:
-        description: Name used for RED evidence and report artifacts.
+        description: Name used for RED proof diagnostics and artifacts.
         required: false
         type: string
         default: acceptance-kit-red-proof
       ruby-version:
-        description: Ruby version used for setup and proof commands.
+        description: Exact Ruby version used for setup and proof commands.
         required: false
         type: string
-        default: "4.1"
+        default: "4.1.0"
 
 permissions:
   contents: read
@@ -49,7 +49,7 @@ permissions:
 jobs:
   prove:
     name: Acceptance RED
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 30
     steps:
       - name: Validate Git object format input
@@ -125,6 +125,7 @@ jobs:
           ACCEPTANCE_CHANGE_ID: PR-${{ inputs.pull-request-number }}
           ACCEPTANCE_CHANGE_URL: ${{ github.server_url }}/${{ inputs.suite-repository }}/pull/${{ inputs.pull-request-number }}
           ACCEPTANCE_KIT_REVISION: ${{ inputs.kit-ref }}
+          ACCEPTANCE_ARTIFACT_NAME: ${{ inputs.artifact-name }}
           GITHUB_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           ruby acceptance-kit/bin/acceptance-kit prove \
@@ -133,7 +134,7 @@ jobs:
             --base "$BASE_SHA" \
             --head "$HEAD_SHA"
 
-      - name: Upload RED evidence and report
+      - name: Upload RED evidence, report, and diagnostics
         if: always()
         uses: actions/upload-artifact@v7
         with:
@@ -141,8 +142,13 @@ jobs:
           path: |
             build/acceptance.red-evidence.json
             build/acceptance.red-report.md
+            build/acceptance.red-reproduce.sh
+            build/acceptance-proof-work/environment.txt
+            build/acceptance-proof-work/diagnostics.json
+            build/acceptance-proof-work/logs/
+            build/acceptance-proof-work/reports/
           if-no-files-found: warn
-          retention-days: 14
+          retention-days: 30
 
       - name: Fail when RED verification failed
         if: steps.proof.outcome == 'failure'

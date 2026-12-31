@@ -17,8 +17,53 @@ class RunnerReportTest < Minitest::Test
   end
 
   def test_renders_pinned_fixture_results_and_reproduction
-    manifest = {
-      "suite" => {"repository" => "ch1c0t/example.acceptance"},
+    manifest = report_manifest
+    proof = report_proof
+    options = Struct.new(:kit_revision, :change_url, :manifest).new(
+      "b" * 64, "https://github.com/ch1c0t/example.acceptance/pull/24",
+      ".acceptance-kit.yml")
+    report = AcceptanceKit::MarkdownReport.render(
+      "c" * 40, "d" * 40, ["spec/acceptance/signals_spec.rb"],
+      manifest.fetch("proofs"), [], [proof],
+      manifest: manifest, options: options)
+    url = "https://github.com/ch1c0t/example/commit/" + ("a" * 40)
+    assert_includes report, url
+    assert_includes report, "Observed: exit"
+    assert_includes report, "expected failure"
+    assert_includes report, "refs/pull/24/head"
+    assert_includes report, "init.defaultObjectFormat=sha256"
+    assert_includes report, "checkout --detach " + ("b" * 64)
+    assert_includes report, "bundle install"
+    assert_includes report, "make all"
+    assert_includes report, "logs/signals.default-disposition.test.log"
+  end
+
+  def test_renders_download_instructions_for_ci_artifact
+    manifest = report_manifest
+    options = Struct.new(:kit_revision, :change_url, :manifest,
+      :run_id, :artifact_name).new(
+        "b" * 64, "https://github.com/ch1c0t/example.acceptance/pull/24",
+        ".acceptance-kit.yml", "52883051561", "red-proof-bundle")
+    report = AcceptanceKit::MarkdownReport.render(
+      "c" * 40, "d" * 40, ["spec/acceptance/signals_spec.rb"],
+      manifest.fetch("proofs"), [], [report_proof],
+      manifest: manifest, options: options)
+    assert_includes report, "gh run download 52883051561"
+    assert_includes report, "--repo ch1c0t/example.acceptance"
+    assert_includes report, "--name red-proof-bundle"
+    assert_includes report, "bash ./acceptance.red-reproduce.sh"
+  end
+
+  def test_rejects_missing_report
+    assert_raises(AcceptanceKit::Error) do
+      AcceptanceKit::RSpecReport.call("/no/report.json", nil)
+    end
+  end
+
+  private
+
+  def report_manifest
+    {"suite" => {"repository" => "ch1c0t/example.acceptance"},
       "proofs" => [{
         "id" => "signals.default-disposition",
         "tests" => ["spec/acceptance/signals_spec.rb"],
@@ -29,32 +74,14 @@ class RunnerReportTest < Minitest::Test
           "tests_failed" => 1, "failure_contains" => ["expected failure"]}
       }],
       "runner" => {"setup" => [["bundle", "install"]],
-        "command" => ["bundle", "exec", "rspec", "{tests}"],
+        "command" => ["bundle", "exec", "rspec", "{tests}", "{report}"],
         "environment" => {"SUBJECT" => "{artifact}"}}
     }
-    proof = {"id" => "signals.default-disposition", "status" => "verified",
-      "observed" => {"process_exit_code" => 1, "tests_total" => 1,
-        "tests_failed" => 1, "failure_messages" => ["expected failure"]}}
-    options = Struct.new(:kit_revision, :change_url, :manifest).new(
-      "b" * 40, "https://github.com/ch1c0t/example.acceptance/pull/24",
-      ".acceptance-kit.yml")
-    report = AcceptanceKit::MarkdownReport.render(
-      "c" * 40, "d" * 40, ["spec/acceptance/signals_spec.rb"],
-      manifest.fetch("proofs"), [], [proof],
-      manifest: manifest, options: options)
-    assert_includes report,
-      "https://github.com/ch1c0t/example/commit/#{"a" * 40}"
-    assert_includes report, "Observed: exit"
-    assert_includes report, "expected failure"
-    assert_includes report, "refs/pull/24/head"
-    assert_includes report, "checkout --detach #{"b" * 40}"
-    assert_includes report, "bundle install"
-    assert_includes report, "make all"
   end
 
-  def test_rejects_missing_report
-    assert_raises(AcceptanceKit::Error) do
-      AcceptanceKit::RSpecReport.call("/no/report.json", nil)
-    end
+  def report_proof
+    {"id" => "signals.default-disposition", "status" => "verified",
+      "observed" => {"process_exit_code" => 1, "tests_total" => 1,
+        "tests_failed" => 1, "failure_messages" => ["expected failure"]}}
   end
 end
