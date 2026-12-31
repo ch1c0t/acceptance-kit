@@ -17,7 +17,7 @@ module AcceptanceKit
     end
 
     def version_request?(args)
-      args == ["-v"] || args == ["--version"]
+      args.one? && %w[-v --version].include?(args.first)
     end
 
     def print_version
