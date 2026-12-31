@@ -54,10 +54,10 @@ bundle install
 bundle exec rubocop
 ```
 
-RuboCop is a development-only dependency and is not included in the gem's
-runtime dependencies. The initial policy checks lint and security issues and
-preserves the repository's double-quote convention without applying a
-repository-wide formatting rewrite.
+RuboCop and RuboCop Minitest are development-only dependencies and are not
+included in the gem's runtime dependencies. The Minitest extension checks
+test-specific assertion practices. New cops remain disabled until explicitly
+enabled, avoiding automatic policy expansion on dependency updates.
 
 ## Upgrade the Kit and GitHub Actions
 
