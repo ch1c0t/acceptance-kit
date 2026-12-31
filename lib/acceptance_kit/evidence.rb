@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require "json"
 require_relative "evidence/common"
 require_relative "evidence/red"

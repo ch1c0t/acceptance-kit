@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require "open3"
 require "tempfile"
 require "yaml"
@@ -69,7 +71,7 @@ module AcceptanceKit
         rollback(applied)
         raise Error, "upgrade failed: #{e.message}"
       ensure
-        staged.each { |temporary, _| temporary.close! }
+        staged.each_key(&:close!)
       end
     end
 

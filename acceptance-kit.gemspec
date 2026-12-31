@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require_relative "lib/acceptance_kit/version"
 
 Gem::Specification.new do |spec|

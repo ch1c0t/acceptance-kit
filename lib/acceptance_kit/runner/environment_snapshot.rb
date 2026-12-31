@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require "fileutils"
 require "open3"
 require "rbconfig"
@@ -30,7 +32,7 @@ module AcceptanceKit
       ]
       COMMANDS.each { |args| lines.concat(command(args, root)) }
       path = File.join(work, "environment.txt")
-      File.write(path, lines.join("\n") + "\n")
+      File.write(path, "#{lines.join("\n")}\n")
       path
     end
 

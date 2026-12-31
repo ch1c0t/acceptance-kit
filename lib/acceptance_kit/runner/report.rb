@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require "fileutils"
 require "json"
 require "shellwords"
@@ -37,7 +39,7 @@ module AcceptanceKit
                      ])
         lines.concat(reproduction(base, head, manifest, options))
       end
-      lines.join("\n") + "\n"
+      "#{lines.join("\n")}\n"
     end
 
     def selection(selected, missing)

@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 module AcceptanceKit
   module Selection
     Result = Struct.new(:proofs, :missing, :broad)

@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require_relative "acceptance_kit/version"
 require_relative "acceptance_kit/validation"
 require_relative "acceptance_kit/manifest"

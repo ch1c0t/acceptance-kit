@@ -1,10 +1,12 @@
+# frozen_string_literal: true
+
 require "yaml"
 require_relative "manifest/proof"
 require_relative "manifest/test_runner"
 
 module AcceptanceKit
   class Manifest
-    KEYS = %w[version project suite acceptance_kit selection runner proofs]
+    KEYS = %w[version project suite acceptance_kit selection runner proofs].freeze
 
     def self.load(path)
       validate(YAML.safe_load_file(path, aliases: false))

@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require_relative "cli/prove"
 require_relative "cli/publish_red"
 require_relative "cli/upgrade"

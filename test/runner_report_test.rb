@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require "tmpdir"
 
 class RunnerReportTest < Minitest::Test
@@ -28,13 +30,13 @@ class RunnerReportTest < Minitest::Test
       manifest.fetch("proofs"), [], [proof],
       manifest: manifest, options: options
     )
-    url = "https://github.com/ch1c0t/example/commit/" + ("a" * 40)
+    url = "https://github.com/ch1c0t/example/commit/#{"a" * 40}"
     assert_includes report, url
     assert_includes report, "Observed: exit"
     assert_includes report, "expected failure"
     assert_includes report, "refs/pull/24/head"
     assert_includes report, "init.defaultObjectFormat=sha256"
-    assert_includes report, "checkout --detach " + ("b" * 64)
+    assert_includes report, "checkout --detach #{"b" * 64}"
     assert_includes report, "bundle install"
     assert_includes report, "make all"
     assert_includes report, "logs/signals.default-disposition.test.log"

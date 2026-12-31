@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require "fileutils"
 require "json"
 require_relative "runner/options"
@@ -75,7 +77,7 @@ module AcceptanceKit
     def write_evidence(data, root)
       path = File.expand_path(@options.evidence, root)
       FileUtils.mkdir_p(File.dirname(path))
-      File.write(path, JSON.pretty_generate(data) + "\n")
+      File.write(path, "#{JSON.pretty_generate(data)}\n")
     end
 
     def write_report(changes, selection, results, root, manifest)

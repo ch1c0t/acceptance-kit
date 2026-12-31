@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require_relative "test_helper"
 require "open3"
 
@@ -12,7 +14,7 @@ class RunnerReproducerTest < Minitest::Test
     )
     assert_includes script, "refs/pull/$PULL_REQUEST_NUMBER/head"
     assert_includes script, "EXPECTED_RUBY=#{RUBY_VERSION}"
-    assert_includes script, "KIT_SHA=" + kit
+    assert_includes script, "KIT_SHA=#{kit}"
     assert_includes script, "KIT_GIT_OBJECT_FORMAT=sha256"
     assert_includes script, "GIT_OBJECT_FORMAT=sha256"
     assert_includes script, "PR head changed"

@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require "fileutils"
 require "json"
 
@@ -22,7 +24,7 @@ module AcceptanceKit
       }.reject { |_, value| value.nil? }
       FileUtils.mkdir_p(work)
       path = File.join(work, "diagnostics.json")
-      File.write(path, JSON.pretty_generate(data) + "\n")
+      File.write(path, "#{JSON.pretty_generate(data)}\n")
       path
     end
 

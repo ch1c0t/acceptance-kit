@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 module AcceptanceKit
   class ProofRun
     def initialize(root, work, runner, fixtures)
