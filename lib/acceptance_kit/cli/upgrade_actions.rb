@@ -71,7 +71,7 @@ module AcceptanceKit
         rollback(applied)
         raise Error, "upgrade failed: #{e.message}"
       ensure
-        staged.each_key(&:close!)
+        staged.each { |temporary, _| temporary.close! }
       end
     end
 
