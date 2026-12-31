@@ -27,9 +27,7 @@ class RunnerReportTest < Minitest::Test
       ".acceptance-kit.yml"
     )
     report = AcceptanceKit::MarkdownReport.render(
-      "c" * 40, "d" * 40, ["spec/acceptance/signals_spec.rb"],
-      manifest.fetch("proofs"), [], [proof],
-      manifest: manifest, options: options
+      report_context(manifest, options, proof)
     )
     url = "https://github.com/ch1c0t/example/commit/#{"a" * 40}"
     assert_includes report, url
@@ -51,9 +49,7 @@ class RunnerReportTest < Minitest::Test
                            ".acceptance-kit.yml", "52883051561", "red-proof-bundle"
                          )
     report = AcceptanceKit::MarkdownReport.render(
-      "c" * 40, "d" * 40, ["spec/acceptance/signals_spec.rb"],
-      manifest.fetch("proofs"), [], [report_proof],
-      manifest: manifest, options: options
+      report_context(manifest, options, report_proof)
     )
     assert_includes report, "gh run download 52883051561"
     assert_includes report, "--repo ch1c0t/example.acceptance"
@@ -68,6 +64,15 @@ class RunnerReportTest < Minitest::Test
   end
 
   private
+
+  def report_context(manifest, options, proof)
+    AcceptanceKit::MarkdownReport::Context.new(
+      base: "c" * 40, head: "d" * 40,
+      changes: ["spec/acceptance/signals_spec.rb"],
+      selected: manifest.fetch("proofs"), missing: [], results: [proof],
+      manifest: manifest, options: options
+    )
+  end
 
   def report_manifest
     { "suite" => { "repository" => "ch1c0t/example.acceptance" },

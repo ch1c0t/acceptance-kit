@@ -96,9 +96,12 @@ module AcceptanceKit
     end
 
     def write_report(changes, selection, results, root, manifest)
-      MarkdownReport.write(File.expand_path(@options.report, root),
-                           @options.base, @options.head, changes, selection.proofs,
-                           selection.missing, results, manifest: manifest, options: @options)
+      context = MarkdownReport::Context.new(
+        base: @options.base, head: @options.head, changes: changes,
+        selected: selection.proofs, missing: selection.missing,
+        results: results, manifest: manifest, options: @options
+      )
+      MarkdownReport.write(File.expand_path(@options.report, root), context)
     end
 
     def report_without_proofs(changes, selection, root, manifest, status)
