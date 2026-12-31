@@ -19,16 +19,10 @@ Metrics/AbcSize:
     - 'lib/acceptance_kit/runner/report.rb'
     - 'lib/acceptance_kit/runner/reproducer.rb'
     - 'lib/acceptance_kit/runner/selection.rb'
-    - 'test/gem_package_test.rb'
-    - 'test/publisher_test.rb'
-    - 'test/runner_report_test.rb'
-    - 'test/upgrade_test.rb'
-    - 'test/workflow_test.rb'
 
 Metrics/ClassLength:
   Exclude:
     - 'lib/acceptance_kit/publisher/red.rb'
-    - 'test/publisher_test.rb'
 
 Metrics/CyclomaticComplexity:
   Exclude:
@@ -66,15 +60,6 @@ Metrics/MethodLength:
     - 'lib/acceptance_kit/runner/selection.rb'
     - 'lib/acceptance_kit/runner/test_command.rb'
     - 'lib/acceptance_kit/runner/verifier.rb'
-    - 'test/gem_package_test.rb'
-    - 'test/publisher_test.rb'
-    - 'test/runner_command_test.rb'
-    - 'test/runner_fixture_test.rb'
-    - 'test/runner_report_test.rb'
-    - 'test/runner_reproducer_test.rb'
-    - 'test/upgrade_modes_test.rb'
-    - 'test/upgrade_test.rb'
-    - 'test/workflow_test.rb'
 
 Metrics/ModuleLength:
   Exclude:
@@ -127,21 +112,4 @@ Style/Documentation:
     - 'lib/acceptance_kit/runner/test_command.rb'
     - 'lib/acceptance_kit/runner/verifier.rb'
     - 'lib/acceptance_kit/validation.rb'
-    - 'test/evidence_test.rb'
-    - 'test/gem_package_test.rb'
-    - 'test/manifest_runner_test.rb'
-    - 'test/manifest_test.rb'
-    - 'test/publisher_test.rb'
-    - 'test/runner_command_test.rb'
-    - 'test/runner_fixture_test.rb'
-    - 'test/runner_proof_test.rb'
-    - 'test/runner_report_test.rb'
-    - 'test/runner_reproducer_test.rb'
-    - 'test/runner_selection_test.rb'
-    - 'test/runner_setup_test.rb'
-    - 'test/runner_verifier_test.rb'
-    - 'test/schema_test.rb'
-    - 'test/upgrade_modes_test.rb'
-    - 'test/upgrade_test.rb'
-    - 'test/workflow_test.rb'
 
