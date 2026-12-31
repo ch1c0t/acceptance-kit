@@ -14,12 +14,12 @@ module AcceptanceKit
       known = manifest.fetch("proofs").flat_map { |p| p.fetch("tests") }
       missing = broad ? [] : tests - known
       selected = if broad
-        manifest.fetch("proofs")
-      else
-        manifest.fetch("proofs").select do |proof|
-          (proof.fetch("tests") & tests).any?
-        end
-      end
+                   manifest.fetch("proofs")
+                 else
+                   manifest.fetch("proofs").select do |proof|
+                     (proof.fetch("tests") & tests).any?
+                   end
+                 end
       Result.new(selected, missing, broad)
     end
 

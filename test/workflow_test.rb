@@ -30,7 +30,7 @@ class WorkflowTest < Minitest::Test
       step["name"] == "Check out selected Acceptance Kit (SHA-256)"
     end
     assert_equal "${{ steps.kit.outputs.revision }}",
-      checkout.dig("with", "ref")
+                 checkout.dig("with", "ref")
     trigger = @workflows[0]["on"] || @workflows[0][true]
     refute trigger.fetch("workflow_call").fetch("inputs").key?("kit-ref")
   end
@@ -41,14 +41,14 @@ class WorkflowTest < Minitest::Test
       step["name"] == "Check out trusted suite configuration (SHA-256)"
     end
     assert_equal "${{ inputs.suite-default-branch }}",
-      config.dig("with", "ref")
+                 config.dig("with", "ref")
     resolve = steps.find { |step| step["id"] == "kit" }
     assert_includes resolve.fetch("name"), "trusted configuration"
     checkout = steps.find do |step|
       step["name"] == "Check out selected Acceptance Kit (SHA-256)"
     end
     assert_equal "${{ steps.kit.outputs.revision }}",
-      checkout.dig("with", "ref")
+                 checkout.dig("with", "ref")
     trigger = @workflows[1]["on"] || @workflows[1][true]
     refute trigger.fetch("workflow_call").fetch("inputs").key?("kit-ref")
   end
@@ -58,7 +58,7 @@ class WorkflowTest < Minitest::Test
     inputs = trigger.fetch("workflow_call").fetch("inputs")
     assert_equal "4.1.0", inputs.fetch("ruby-version").fetch("default")
     assert_equal "ubuntu-26.04",
-      @workflows[0].fetch("jobs").fetch("prove").fetch("runs-on")
+                 @workflows[0].fetch("jobs").fetch("prove").fetch("runs-on")
   end
 
   def test_red_workflow_uploads_diagnostics
@@ -72,10 +72,10 @@ class WorkflowTest < Minitest::Test
   end
 
   def test_red_workflow_has_read_only_permissions
-    assert_equal({"contents" => "read"},
-      @workflows[0].fetch("permissions"))
+    assert_equal({ "contents" => "read" },
+                 @workflows[0].fetch("permissions"))
     assert_equal "write",
-      @workflows[1].dig("jobs", "publish", "permissions", "issues")
+                 @workflows[1].dig("jobs", "publish", "permissions", "issues")
   end
 
   private

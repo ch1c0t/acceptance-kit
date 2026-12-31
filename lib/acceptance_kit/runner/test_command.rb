@@ -21,6 +21,7 @@ module AcceptanceKit
 
     def expand(arg, tests, artifact, report)
       return tests if arg == "{tests}"
+
       [arg.gsub("{artifact}", artifact).gsub("{report}", report)]
     end
   end

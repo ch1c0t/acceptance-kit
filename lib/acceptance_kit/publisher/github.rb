@@ -5,6 +5,7 @@ module AcceptanceKit
   class GitHubAPI
     def initialize(token:)
       raise Error, "GH_TOKEN is required" if token.to_s.empty?
+
       @token = token
     end
 
@@ -19,18 +20,18 @@ module AcceptanceKit
 
     def create_comment(repository, number, body)
       request("repos/#{repository}/issues/#{number}/comments",
-        method: "POST", body: body)
+              method: "POST", body: body)
     end
 
     def update_comment(repository, comment_id, body)
       request("repos/#{repository}/issues/comments/#{comment_id}",
-        method: "PATCH", body: body)
+              method: "PATCH", body: body)
     end
 
     def delete_comment(repository, comment_id)
       path = "repos/#{repository}/issues/comments/#{comment_id}"
       _, err, status = Open3.capture3(
-        {"GH_TOKEN" => @token}, "gh", "api", path,
+        { "GH_TOKEN" => @token }, "gh", "api", path,
         "--method", "DELETE"
       )
       raise Error, "GitHub API failed: #{err.lines.last(8).join}" unless
@@ -44,13 +45,14 @@ module AcceptanceKit
       args.concat(["--method", method]) if method
       args.concat(["--field", "body=#{body}"]) if body
       out, err, status = Open3.capture3(
-        {"GH_TOKEN" => @token}, "gh", *args
+        { "GH_TOKEN" => @token }, "gh", *args
       )
       raise Error, "GitHub API failed: #{err.lines.last(8).join}" unless
         status.success?
+
       JSON.parse(out)
-    rescue JSON::ParserError => error
-      raise Error, "GitHub API returned invalid JSON: #{error.message}"
+    rescue JSON::ParserError => e
+      raise Error, "GitHub API returned invalid JSON: #{e.message}"
     end
   end
 end

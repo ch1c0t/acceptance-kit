@@ -10,6 +10,7 @@ module AcceptanceKit
       raise Error, "unknown runner option" unless (item.keys - keys).empty?
       raise Error, "unsupported report adapter" unless
         item.fetch("adapter") == "rspec-json-v1"
+
       args = item.fetch("command")
       command(args)
       env = environment(item.fetch("environment", {}))
@@ -17,6 +18,7 @@ module AcceptanceKit
       used = args.any? { |arg| arg.include?("{artifact}") }
       used ||= env.values.any? { |val| val.include?("{artifact}") }
       raise Error, "runner must receive {artifact}" unless used
+
       item
     end
 
@@ -41,6 +43,7 @@ module AcceptanceKit
       vars.each do |key, val|
         valid = key.match?(/\A[A-Z_][A-Z0-9_]*\z/)
         raise Error, "invalid environment key" unless valid
+
         token_string(val, %w[artifact report], "environment value")
       end
     end
@@ -50,6 +53,7 @@ module AcceptanceKit
       tokens = value.scan(/\{([^}]+)\}/).flatten
       raise Error, "unsupported placeholder in #{name}" unless
         (tokens - allowed).empty?
+
       value
     end
   end

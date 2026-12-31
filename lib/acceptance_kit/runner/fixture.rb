@@ -33,25 +33,26 @@ module AcceptanceKit
 
     def clone(target, path, log)
       url = target.fetch("clone_url",
-        "https://github.com/#{target.fetch("repository")}.git")
+                         "https://github.com/#{target.fetch("repository")}.git")
       env = git_environment(target.fetch("revision"))
       CommandLog.run(log, "clone",
-        ["git", "clone", "--no-checkout", url, path],
-        cwd: @work, env: env)
+                     ["git", "clone", "--no-checkout", url, path],
+                     cwd: @work, env: env)
     end
 
     def git_environment(revision)
       keys = %w[GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0]
       return keys.to_h { |key| [key, nil] } if revision.length == 40
-      {"GIT_CONFIG_COUNT" => "1",
+
+      { "GIT_CONFIG_COUNT" => "1",
         "GIT_CONFIG_KEY_0" => "init.defaultObjectFormat",
-        "GIT_CONFIG_VALUE_0" => "sha256"}
+        "GIT_CONFIG_VALUE_0" => "sha256" }
     end
 
     def checkout(target, path, log)
       CommandLog.run(log, "checkout",
-        ["git", "checkout", "--detach", target.fetch("revision")],
-        cwd: path)
+                     ["git", "checkout", "--detach", target.fetch("revision")],
+                     cwd: path)
     end
 
     def build_commands(target, path, log)
@@ -68,6 +69,7 @@ module AcceptanceKit
       valid = file.start_with?(path + File::SEPARATOR)
       valid &&= File.file?(file) && File.executable?(file)
       raise Error, "fixture artifact is not executable" unless valid
+
       file
     end
 

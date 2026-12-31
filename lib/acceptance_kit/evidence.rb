@@ -8,10 +8,10 @@ module AcceptanceKit
     def self.load(path)
       data = Validation.object(JSON.parse(File.read(path)), "evidence")
       validate(data)
-    rescue JSON::ParserError => error
-      raise Error, "invalid JSON: #{error.message}"
-    rescue KeyError => error
-      raise Error, "missing evidence field: #{error.key}"
+    rescue JSON::ParserError => e
+      raise Error, "invalid JSON: #{e.message}"
+    rescue KeyError => e
+      raise Error, "missing evidence field: #{e.key}"
     end
 
     def self.validate(data)

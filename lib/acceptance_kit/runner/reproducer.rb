@@ -8,13 +8,15 @@ module AcceptanceKit
     def write(root, options, manifest)
       number = MarkdownReport.pull_request_number(options.change_url)
       return unless number && options.kit_revision
+
       kit = Validation.revision(options.kit_revision, "Acceptance Kit revision")
       suite = manifest.fetch("suite").fetch("repository")
       format = EnvironmentSnapshot.git_format(root)
       raise Error, "unsupported suite Git object format" unless
         %w[sha1 sha256].include?(format)
+
       source = render(suite, number, options.base, options.head,
-        kit, options.manifest, format)
+                      kit, options.manifest, format)
       path = File.expand_path("build/acceptance.red-reproduce.sh", root)
       FileUtils.mkdir_p(File.dirname(path))
       File.write(path, source)

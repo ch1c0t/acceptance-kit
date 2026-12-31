@@ -9,6 +9,7 @@ module AcceptanceKit
       result = Command.capture(args, cwd: cwd, env: env)
       append(path, label, args, cwd, result)
       raise failure(args, result) unless result.status.success?
+
       result
     end
 
@@ -16,9 +17,9 @@ module AcceptanceKit
       FileUtils.mkdir_p(File.dirname(path))
       File.open(path, "a") do |file|
         file.puts JSON.generate({
-          "step" => label, "argv" => args, "cwd" => cwd,
-          "exit_code" => Command.exit_code(result.status)
-        })
+                                  "step" => label, "argv" => args, "cwd" => cwd,
+                                  "exit_code" => Command.exit_code(result.status)
+                                })
         file.puts "[stdout]"
         file.write(result.stdout)
         file.puts unless result.stdout.end_with?("\n")
