@@ -1,31 +1,30 @@
 # frozen_string_literal: true
 
-require "cgi"
 require_relative "../evidence"
+require_relative "red_comment_renderer"
+require_relative "red_comment_matcher"
 
 module AcceptanceKit
   # Publishes validated RED proof evidence as a managed pull request comment.
   class RedPublisher
     MARKER = "<!-- acceptance-kit-red-proof -->"
-    BOT_LOGIN = "github-actions[bot]"
-    REPORT_LIMIT = 40_000
+    Request = Struct.new(
+      :api, :repository, :pull_request, :head, :run_id, :evidence, :report,
+      :marker, keyword_init: true
+    )
 
-    def initialize(api:, repository:, pull_request:, head:, run_id:,
-                   evidence:, report:, marker: MARKER)
-      @api = api
-      @repository = repository
-      @pull_request = Integer(pull_request)
-      @head = head
-      @run_id = run_id.to_s
-      @evidence = evidence
-      @report = report
-      @marker = marker
-      valid = @pull_request.positive? && !@run_id.empty? &&
-              !@marker.empty?
-      raise Error, "invalid RED publication identity" unless valid
-
-      Validation.repository(@repository, "publication repository")
-      Validation.revision(@head, "publication head")
+    def initialize(request)
+      @request = request
+      @api = request.api
+      @repository = request.repository
+      @pull_request = Integer(request.pull_request)
+      @head = request.head
+      @run_id = request.run_id.to_s
+      @evidence = request.evidence
+      @marker = request.marker || MARKER
+      validate_request
+      @renderer = RedCommentRenderer.new(marker: @marker, report: request.report)
+      @matcher = RedCommentMatcher.new(marker: @marker)
     rescue ArgumentError
       raise Error, "pull request number must be positive"
     end
@@ -35,100 +34,68 @@ module AcceptanceKit
 
       data = Evidence.load(@evidence)
       validate_identity(data)
-      current = @api.pull_request_head(@repository, @pull_request)
-      return "SKIPPED: stale PR head" unless current == @head
+      return "SKIPPED: stale PR head" unless current_head == @head
 
       publish(data)
       "PUBLISHED"
     end
 
+    def validate_request
+      valid = @pull_request.positive? && !@run_id.empty? && !@marker.empty?
+      raise Error, "invalid RED publication identity" unless valid
+
+      Validation.repository(@repository, "publication repository")
+      Validation.revision(@head, "publication head")
+    end
+
     def validate_identity(data)
-      suite = data.fetch("suite")
-      change = data.fetch("change")
-      run = data.fetch("run")
-      valid = [suite, change].all? do |item|
-        item.fetch("repository") == @repository &&
-          item.fetch("revision") == @head
+      validate_revisions(data)
+      validate_run(data.fetch("run"))
+    end
+
+    def validate_revisions(data)
+      [data.fetch("suite"), data.fetch("change")].each do |item|
+        valid = item.fetch("repository") == @repository &&
+                item.fetch("revision") == @head
+        raise Error, "evidence does not match the requested PR head" unless valid
       end
-      raise Error, "evidence does not match the requested PR head" unless
-        valid
+    end
+
+    def validate_run(run)
       raise Error, "evidence run ID does not match" unless
         run.fetch("id").to_s == @run_id
     end
 
+    def current_head
+      @api.pull_request_head(@repository, @pull_request)
+    end
+
     def publish(data)
-      body = render(data)
+      body = @renderer.render(data, head: @head)
       matches = @api.comments(@repository, @pull_request).select do |item|
-        red_comment?(item)
+        @matcher.call(item)
       end
-      if matches.empty?
-        @api.create_comment(@repository, @pull_request, body)
-        return
-      end
+      reconcile(matches, body)
+    end
+
+    def reconcile(matches, body)
+      return create_comment(body) if matches.empty?
+
       existing, *duplicates = matches
-      @api.update_comment(@repository, existing.fetch("id"), body)
-      duplicates.each do |item|
-        @api.delete_comment(@repository, item.fetch("id"))
-      end
+      update_comment(existing, body)
+      duplicates.each { |item| delete_comment(item) }
     end
 
-    def render(data)
-      run = data.fetch("run")
-      status = data.fetch("status").upcase
-      lines = [@marker, "## Acceptance test RED proof", "",
-               "**Result:** #{status}", "", "**Suite revision:** #{@head}"]
-      lines << "**Run:** [#{run.fetch("id")}](#{run["url"]})" if run["url"]
-      if run["kit_revision"]
-        revision = run.fetch("kit_revision")
-        url = "https://github.com/ch1c0t/acceptance-kit/commit/#{revision}"
-        lines << "**Acceptance Kit:** [#{revision}](#{url})"
-      end
-      lines.concat(known_bad_links(data.fetch("proofs")))
-      lines.concat(["", "<details>", "<summary>Proof report</summary>",
-                    "", "<pre>#{safe_report}</pre>", "", "</details>", ""])
-      lines.join("\n")
+    def create_comment(body)
+      @api.create_comment(@repository, @pull_request, body)
     end
 
-    def known_bad_links(proofs)
-      return [] if proofs.empty?
-
-      lines = ["", "### Known-bad implementation revisions"]
-      proofs.each do |proof|
-        target = proof.fetch("known_bad")
-        repository = target.fetch("repository")
-        revision = target.fetch("revision")
-        url = "https://github.com/#{repository}/commit/#{revision}"
-        link = "[#{repository}@#{revision}](#{url})"
-        lines << "- #{proof.fetch("id")}: #{link}"
-      end
-      lines
+    def update_comment(item, body)
+      @api.update_comment(@repository, item.fetch("id"), body)
     end
 
-    private
-
-    def red_comment?(item)
-      author = item.fetch("user", {}).fetch("login", "")
-      body = item.fetch("body", "")
-      author == BOT_LOGIN &&
-        (body.include?(@marker) || legacy_red_comment?(body))
-    end
-
-    def legacy_red_comment?(body)
-      [
-        "## Interpretation",
-        "## Phase status",
-        "## Evidence links",
-        "- RED proof:",
-        "- Tested commit:"
-      ].all? { |fragment| body.include?(fragment) }
-    end
-
-    def safe_report
-      report = File.file?(@report) ? File.read(@report) : ""
-      truncated = report.length > REPORT_LIMIT
-      report = report[0, REPORT_LIMIT]
-      report += "\n[report truncated]" if truncated
-      CGI.escapeHTML(report)
+    def delete_comment(item)
+      @api.delete_comment(@repository, item.fetch("id"))
     end
   end
 end

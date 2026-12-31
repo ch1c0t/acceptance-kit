@@ -33,12 +33,7 @@ module AcceptanceKit
 
     def delete_comment(repository, comment_id)
       path = "repos/#{repository}/issues/comments/#{comment_id}"
-      _, err, status = Open3.capture3(
-        { "GH_TOKEN" => @token }, "gh", "api", path,
-        "--method", "DELETE"
-      )
-      raise Error, "GitHub API failed: #{err.lines.last(8).join}" unless
-        status.success?
+      execute(["api", path, "--method", "DELETE"])
     end
 
     private
@@ -47,13 +42,21 @@ module AcceptanceKit
       args = ["api", path]
       args.concat(["--method", method]) if method
       args.concat(["--field", "body=#{body}"]) if body
+      parse_response(execute(args))
+    end
+
+    def execute(args)
       out, err, status = Open3.capture3(
         { "GH_TOKEN" => @token }, "gh", *args
       )
       raise Error, "GitHub API failed: #{err.lines.last(8).join}" unless
         status.success?
 
-      JSON.parse(out)
+      out
+    end
+
+    def parse_response(output)
+      JSON.parse(output)
     rescue JSON::ParserError => e
       raise Error, "GitHub API returned invalid JSON: #{e.message}"
     end

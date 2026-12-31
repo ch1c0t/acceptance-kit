@@ -15,34 +15,40 @@ module AcceptanceKit
 
   # Coordinates Kit and Action revisions before one transactional apply.
   class UpgradeCoordinator
-    def initialize(target:, manifest: ".acceptance-kit.yml",
-                   repository: "ch1c0t/acceptance-kit", root: Dir.pwd,
-                   mode: :both, kit_resolver: KitRevisionResolver,
-                   action_resolver: ActionRevisionResolver.new)
-      @target = target
-      @manifest = manifest
-      @repository = repository
-      @root = root
-      @mode = mode
-      @kit_resolver = kit_resolver
-      @action_resolver = action_resolver
+    Options = Struct.new(
+      :target, :manifest, :repository, :root, :mode,
+      :kit_resolver, :action_resolver, keyword_init: true
+    )
+
+    def initialize(options)
+      @target = options.target
+      @manifest = options.manifest || ".acceptance-kit.yml"
+      @repository = options.repository || "ch1c0t/acceptance-kit"
+      @root = options.root || Dir.pwd
+      @mode = options.mode || :both
+      @kit_resolver = options.kit_resolver || KitRevisionResolver
+      @action_resolver = options.action_resolver || ActionRevisionResolver.new
     end
 
     def call
-      changes = []
-      if @mode != :actions
-        change = KitUpgrader.new(
-          target: @target, manifest: @manifest, repository: @repository,
-          root: @root, resolver: @kit_resolver
-        ).prepare
-        changes << change if change
-      end
-      if @mode != :kit
-        changes.concat ActionUpgrader.new(
-          root: @root, resolver: @action_resolver
-        ).prepare
-      end
+      changes = kit_changes + action_changes
       UpgradeTransaction.new(@root).apply(changes)
+    end
+
+    def kit_changes
+      return [] if @mode == :actions
+
+      change = KitUpgrader.new(
+        target: @target, manifest: @manifest, repository: @repository,
+        root: @root, resolver: @kit_resolver
+      ).prepare
+      change ? [change] : []
+    end
+
+    def action_changes
+      return [] if @mode == :kit
+
+      ActionUpgrader.new(root: @root, resolver: @action_resolver).prepare
     end
   end
 end

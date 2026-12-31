@@ -11,16 +11,24 @@ module AcceptanceKit
 
     def call(args)
       command, *rest = args
+      dispatch(command, rest)
+    end
+
+    def dispatch(command, args)
       case command
-      when "validate-manifest" then validate(Manifest, rest)
-      when "validate-evidence" then validate(Evidence, rest)
-      when "prove" then prove(rest)
-      when "publish-red" then publish_red(rest)
-      when "upgrade" then upgrade(rest)
+      when "validate-manifest" then validate(Manifest, args)
+      when "validate-evidence" then validate(Evidence, args)
+      when "prove" then prove(args)
+      when "publish-red" then publish_red(args)
+      when "upgrade" then upgrade(args)
       else
-        warn "usage: acceptance-kit validate-manifest|validate-evidence|prove|publish-red|upgrade"
-        2
+        usage
       end
+    end
+
+    def usage
+      warn "usage: acceptance-kit validate-manifest|validate-evidence|prove|publish-red|upgrade"
+      2
     end
 
     def validate(validator, args)
