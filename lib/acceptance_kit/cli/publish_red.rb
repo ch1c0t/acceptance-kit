@@ -34,9 +34,17 @@ module AcceptanceKit
     end
 
     def self.publication_options(opts, values)
+      publication_file_options(opts, values)
+      publication_identity_options(opts, values)
+    end
+
+    def self.publication_file_options(opts, values)
       opts.on("--evidence PATH") { |v| values[:evidence] = v }
       opts.on("--report PATH") { |v| values[:report] = v }
       opts.on("--repository NAME") { |v| values[:repository] = v }
+    end
+
+    def self.publication_identity_options(opts, values)
       opts.on("--pull-request NUMBER") do |v|
         values[:pull_request] = Integer(v)
       end

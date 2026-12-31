@@ -14,7 +14,14 @@ module AcceptanceKit
     )
 
     def initialize(request)
-      @request = request
+      assign_request(request)
+      validate_request
+      initialize_helpers(request)
+    rescue ArgumentError
+      raise Error, "pull request number must be positive"
+    end
+
+    def assign_request(request)
       @api = request.api
       @repository = request.repository
       @pull_request = Integer(request.pull_request)
@@ -22,11 +29,11 @@ module AcceptanceKit
       @run_id = request.run_id.to_s
       @evidence = request.evidence
       @marker = request.marker || MARKER
-      validate_request
+    end
+
+    def initialize_helpers(request)
       @renderer = RedCommentRenderer.new(marker: @marker, report: request.report)
       @matcher = RedCommentMatcher.new(marker: @marker)
-    rescue ArgumentError
-      raise Error, "pull request number must be positive"
     end
 
     def call
