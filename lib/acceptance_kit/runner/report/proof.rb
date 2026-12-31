@@ -27,7 +27,7 @@ module AcceptanceKit
     end
 
     def proof_details(proof, spec, runner, target, name)
-      lines = test_details(proof, spec, runner)
+      lines = test_details(proof, spec)
       lines.concat(fixture(target, name))
       lines.concat(runner_details(runner, name))
       lines << "Error: #{proof["error"]}" if proof["error"]
@@ -35,7 +35,7 @@ module AcceptanceKit
       lines
     end
 
-    def test_details(proof, spec, runner)
+    def test_details(proof, spec)
       test_paths(spec) + expected(spec.fetch("expected")) +
         observed(proof["observed"])
     end

@@ -48,18 +48,28 @@ module AcceptanceKit
     end
 
     def artifact_instructions(context)
-      options = context.options
-      suite = context.manifest.fetch("suite").fetch("repository")
-      artifact = options.respond_to?(:artifact_name) ?
-        options.artifact_name : "acceptance-kit-red-proof"
       [
         "", "## Reproduce from the CI artifact", "",
         "Download the workflow artifact, then run its bundled script:",
-        "", "~~~sh",
-        "gh run download #{options.run_id} --repo #{Shellwords.escape(suite)} --name #{Shellwords.escape(artifact)} --dir red-proof",
+        "", "~~~sh", artifact_download(context),
         "(cd red-proof && bash ./acceptance.red-reproduce.sh)",
         "~~~", ""
       ]
+    end
+
+    def artifact_download(context)
+      options = context.options
+      suite = context.manifest.fetch("suite").fetch("repository")
+      artifact = artifact_name(options)
+      "gh run download #{options.run_id} --repo #{Shellwords.escape(suite)} --name #{Shellwords.escape(artifact)} --dir red-proof"
+    end
+
+    def artifact_name(options)
+      if options.respond_to?(:artifact_name)
+        options.artifact_name
+      else
+        "acceptance-kit-red-proof"
+      end
     end
 
     def local_instructions(context, kit, number)
