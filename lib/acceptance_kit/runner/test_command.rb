@@ -18,8 +18,10 @@ module AcceptanceKit
       args = arguments(request)
       env = environment(request)
       result = Command.capture(args, cwd: request.root, env: env)
-      CommandLog.append(request.log_path, "test runner", args, request.root,
-                        result) if request.log_path
+      if request.log_path
+        CommandLog.append(request.log_path, "test runner", args, request.root,
+                          result)
+      end
       result
     end
 

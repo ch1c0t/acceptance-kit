@@ -29,6 +29,10 @@ module AcceptanceKit
       root = File.expand_path(@options.root)
       manifest = Manifest.load(File.expand_path(@options.manifest, root))
       verify_head(root)
+      run_selection(root, manifest)
+    end
+
+    def run_selection(root, manifest)
       changes = Changes.call(root, @options.base, @options.head)
       selection = Selection.call(changes, manifest)
       return report_without_proofs(changes, selection, root, manifest, 1) unless
@@ -45,12 +49,17 @@ module AcceptanceKit
       prepare(root, manifest.fetch("runner").fetch("setup", []), work)
       EnvironmentSnapshot.write(root, work)
       results = execute(root, work, manifest, selection.proofs)
+      evidence = save_results(root, work, changes, selection, manifest, results)
+      evidence["status"] == "verified" ? 0 : 1
+    end
+
+    def save_results(root, work, changes, selection, manifest, results)
       Diagnostics.write(work, results)
       evidence = EvidenceBuilder.call(manifest, @options, results)
       Evidence.validate(evidence)
       write_evidence(evidence, root)
       write_report(changes, selection, results, root, manifest)
-      evidence["status"] == "verified" ? 0 : 1
+      evidence
     end
 
     def prepare(root, commands, work = File.join(root,

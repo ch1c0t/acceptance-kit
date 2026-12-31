@@ -14,30 +14,34 @@ class RunnerCommandTest < Minitest::Test
 
   def test_runs_configured_argv_and_environment
     Dir.mktmpdir do |dir|
-      result, report, log = run_test_command(dir)
+      request = test_request(dir)
+      result = AcceptanceKit::TestCommand.call(request)
       assert result.status.success?
-      assert File.file?(report)
-      assert_includes File.read(log), "test runner"
+      assert File.file?(request.report)
+      assert_includes File.read(request.log_path), "test runner"
     end
   end
 
   private
 
-  def run_test_command(dir)
-    artifact = File.join(dir, "program")
-    report = File.join(dir, "report.json")
-    log = File.join(dir, "test.log")
+  def test_request(dir)
+    artifact, report, log = command_paths(dir)
     File.write(artifact, "fixture")
+    AcceptanceKit::TestCommand::Request.new(
+      root: dir, config: command_config(artifact),
+      tests: ["one test.rb", "two.rb"], artifact: artifact,
+      report: report, log_path: log
+    )
+  end
+
+  def command_paths(dir)
+    %w[program report.json test.log].map { |name| File.join(dir, name) }
+  end
+
+  def command_config(artifact)
     script = "raise unless File.file?(ENV.fetch('SUBJECT')); " \
       "File.write(ARGV.shift, '{}')"
-    config = {
-      "command" => [RbConfig.ruby, "-e", script, "{report}", "{tests}"],
-      "environment" => { "SUBJECT" => "{artifact}" }
-    }
-    request = AcceptanceKit::TestCommand::Request.new(
-      root: dir, config: config, tests: ["one test.rb", "two.rb"],
-      artifact: artifact, report: report, log_path: log
-    )
-    [AcceptanceKit::TestCommand.call(request), report, log]
+    { "command" => [RbConfig.ruby, "-e", script, "{report}", "{tests}"],
+      "environment" => { "SUBJECT" => "{artifact}" } }
   end
 end
