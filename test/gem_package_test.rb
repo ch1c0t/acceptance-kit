@@ -11,12 +11,12 @@ class GemPackageTest < Minitest::Test
       package = File.join(directory, "acceptance-kit.gem")
       FileUtils.mkdir_p(suite)
 
-      run("gem", "build", "acceptance-kit.gemspec",
+      run_command("gem", "build", "acceptance-kit.gemspec",
         "--output", package, chdir: ROOT)
       assert File.file?(package)
 
       env = {"GEM_HOME" => gem_home, "GEM_PATH" => gem_home}
-      run(env, "gem", "install", "--local",
+      run_command(env, "gem", "install", "--local",
         "--install-dir", gem_home, "--no-document", package)
       installed = File.join(
         gem_home, "gems", "acceptance-kit-#{AcceptanceKit::VERSION}"
@@ -28,7 +28,7 @@ class GemPackageTest < Minitest::Test
         File.join(ROOT, "examples/proof-manifest.yml"),
         File.join(suite, ".acceptance-kit.yml")
       )
-      output = run(env, File.join(gem_home, "bin", "acceptance-kit"),
+      output = run_command(env, File.join(gem_home, "bin", "acceptance-kit"),
         "validate-manifest", ".acceptance-kit.yml", chdir: suite)
       assert_includes output, "VALID: .acceptance-kit.yml"
     end
@@ -36,7 +36,7 @@ class GemPackageTest < Minitest::Test
 
   private
 
-  def run(*args, chdir:)
+  def run_command(*args, chdir:)
     environment = args.first.is_a?(Hash) ? args.shift : {}
     output, error, status = Open3.capture3(
       environment, *args, chdir: chdir
