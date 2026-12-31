@@ -17,12 +17,27 @@ module AcceptanceKit
 
     def write(root, work)
       FileUtils.mkdir_p(work)
-      lines = [
+      path = File.join(work, "environment.txt")
+      File.write(path, "#{details(root).join("\n")}\n")
+      path
+    end
+
+    def details(root)
+      runner_details + runtime_details(root) + command_details(root)
+    end
+
+    def runner_details
+      [
         "Runner OS: #{ENV.fetch("RUNNER_OS", "local")}",
         "Runner architecture: #{ENV.fetch("RUNNER_ARCH", RbConfig::CONFIG["arch"])}",
         "Runner image OS: #{ENV.fetch("ImageOS", "unknown")}",
         "Runner image version: #{ENV.fetch("ImageVersion", "unknown")}",
-        "OS release: #{os_release}",
+        "OS release: #{os_release}"
+      ]
+    end
+
+    def runtime_details(root)
+      [
         "Ruby: #{RUBY_DESCRIPTION}",
         "Ruby executable: #{RbConfig.ruby}",
         "Ruby platform: #{RUBY_PLATFORM}",
@@ -31,10 +46,10 @@ module AcceptanceKit
         "Git object format: #{git_format(root)}",
         ""
       ]
-      COMMANDS.each { |args| lines.concat(command(args, root)) }
-      path = File.join(work, "environment.txt")
-      File.write(path, "#{lines.join("\n")}\n")
-      path
+    end
+
+    def command_details(root)
+      COMMANDS.flat_map { |args| command(args, root) }
     end
 
     def os_release

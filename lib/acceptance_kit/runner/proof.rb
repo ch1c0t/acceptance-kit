@@ -11,17 +11,23 @@ module AcceptanceKit
     end
 
     def call(proof)
-      observed = nil
-      artifact = @fixtures.build(proof)
-      report = report_path(proof)
-      command = TestCommand.call(@root, @runner,
-                                 proof.fetch("tests"), artifact, report,
-                                 log_path: test_log_path(proof))
-      observed = RSpecReport.call(report, command)
-      ProofVerifier.call(observed, proof.fetch("expected"))
+      observed = execute(proof)
       result(proof, "verified", observed, nil)
     rescue StandardError => e
       result(proof, "failed", observed, e.message)
+    end
+
+    def execute(proof)
+      artifact = @fixtures.build(proof)
+      report = report_path(proof)
+      request = TestCommand::Request.new(
+        root: @root, config: @runner, tests: proof.fetch("tests"),
+        artifact: artifact, report: report, log_path: test_log_path(proof)
+      )
+      command = TestCommand.call(request)
+      observed = RSpecReport.call(report, command)
+      ProofVerifier.call(observed, proof.fetch("expected"))
+      observed
     end
 
     def report_path(proof)

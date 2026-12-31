@@ -25,16 +25,22 @@ module AcceptanceKit
     end
 
     def self.defaults(env)
+      default_paths.merge(run_options(env))
+    end
+
+    def self.default_paths
       { root: Dir.pwd, manifest: ".acceptance-kit.yml",
-        base: env["BASE_SHA"], head: env["HEAD_SHA"],
         work_dir: "build/acceptance-proof-work",
         evidence: "build/acceptance.red-evidence.json",
-        report: "build/acceptance.red-report.md",
+        report: "build/acceptance.red-report.md" }
+    end
+
+    def self.run_options(env)
+      { base: env["BASE_SHA"], head: env["HEAD_SHA"],
         change_id: env["ACCEPTANCE_CHANGE_ID"],
         change_url: env["ACCEPTANCE_CHANGE_URL"],
         kit_revision: env["ACCEPTANCE_KIT_REVISION"],
-        run_id: env["GITHUB_RUN_ID"],
-        run_url: env["GITHUB_RUN_URL"],
+        run_id: env["GITHUB_RUN_ID"], run_url: env["GITHUB_RUN_URL"],
         artifact_name: env.fetch("ACCEPTANCE_ARTIFACT_NAME",
                                  "acceptance-kit-red-proof"),
         attempt: env.fetch("GITHUB_RUN_ATTEMPT", "1") }

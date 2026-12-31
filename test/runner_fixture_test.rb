@@ -7,17 +7,7 @@ require "tmpdir"
 # Tests creation and caching of pinned known-bad fixtures.
 class RunnerFixtureTest < Minitest::Test
   def test_builds_and_caches_pinned_fixture
-    Dir.mktmpdir do |dir|
-      source = source_repo(dir)
-      target = target(source, commit(source))
-      fixture = AcceptanceKit::Fixture.new(File.join(dir, "work"))
-      proof = { "id" => "fixture.one", "known_bad" => target }
-      binary = fixture.build(proof)
-      assert File.executable?(binary)
-      assert_equal binary, fixture.build(proof)
-      log = File.join(dir, "work", "logs", "fixture.one.fixture.log")
-      assert_includes File.read(log), "build 1"
-    end
+    Dir.mktmpdir { |dir| assert_cached_fixture(dir) }
   end
 
   def test_clones_sha256_known_bad_repositories
@@ -30,6 +20,18 @@ class RunnerFixtureTest < Minitest::Test
       ).build(proof)
       assert File.executable?(binary)
     end
+  end
+
+  def assert_cached_fixture(dir)
+    source = source_repo(dir)
+    proof = { "id" => "fixture.one",
+              "known_bad" => target(source, commit(source)) }
+    fixture = AcceptanceKit::Fixture.new(File.join(dir, "work"))
+    binary = fixture.build(proof)
+    assert File.executable?(binary)
+    assert_equal binary, fixture.build(proof)
+    log = File.join(dir, "work", "logs", "fixture.one.fixture.log")
+    assert_includes File.read(log), "build 1"
   end
 
   def source_repo(dir, format: "sha1")

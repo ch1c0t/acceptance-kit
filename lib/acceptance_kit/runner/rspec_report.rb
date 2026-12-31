@@ -10,16 +10,18 @@ module AcceptanceKit
     def call(path, command)
       raise Error, "RSpec JSON report is missing" unless File.file?(path)
 
-      data = JSON.parse(File.read(path))
-      summary = data.fetch("summary")
-      total = count(summary, "example_count")
-      failed = count(summary, "failure_count")
-      messages = failures(data.fetch("examples"))
-      { "process_exit_code" => Command.exit_code(command.status),
-        "tests_total" => total, "tests_failed" => failed,
-        "failure_messages" => messages }
+      report = JSON.parse(File.read(path))
+      result(report, command)
     rescue JSON::ParserError, KeyError => e
       raise Error, "invalid RSpec JSON report: #{e.message}"
+    end
+
+    def result(report, command)
+      summary = report.fetch("summary")
+      { "process_exit_code" => Command.exit_code(command.status),
+        "tests_total" => count(summary, "example_count"),
+        "tests_failed" => count(summary, "failure_count"),
+        "failure_messages" => failures(report.fetch("examples")) }
     end
 
     def count(summary, key)
