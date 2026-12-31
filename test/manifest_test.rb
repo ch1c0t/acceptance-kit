@@ -17,6 +17,20 @@ class ManifestTest < Minitest::Test
     end
   end
 
+  def test_rejects_movable_kit_ref
+    @data["acceptance_kit"]["revision"] = "main"
+    assert_raises(AcceptanceKit::Error) do
+      AcceptanceKit::Manifest.validate(@data)
+    end
+  end
+
+  def test_rejects_unknown_top_level_fields
+    @data["kit_ref"] = "a" * 64
+    assert_raises(AcceptanceKit::Error) do
+      AcceptanceKit::Manifest.validate(@data)
+    end
+  end
+
   def test_rejects_duplicate_proof_ids
     @data["proofs"] << @data["proofs"][0].dup
     assert_raises(AcceptanceKit::Error) do

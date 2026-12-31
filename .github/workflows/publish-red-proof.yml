@@ -3,12 +3,20 @@ name: Publish Acceptance Kit RED Proof
 on:
   workflow_call:
     inputs:
-      kit-ref:
-        description: Trusted immutable acceptance-kit commit.
-        required: true
-        type: string
       suite-repository:
         description: Repository containing the acceptance suite and PR.
+        required: true
+        type: string
+      suite-default-branch:
+        description: Trusted default branch containing the manifest.
+        required: true
+        type: string
+      git-object-format:
+        description: Git object format used by the suite repository.
+        required: true
+        type: string
+      fallback-kit-ref:
+        description: Bootstrap revision used before the manifest has a Kit pin.
         required: true
         type: string
       pull-request-number:
@@ -40,7 +48,7 @@ permissions:
 jobs:
   publish:
     name: Publish verified RED evidence
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     permissions:
       actions: read
       contents: read
@@ -57,15 +65,74 @@ jobs:
           INPUT_HEAD_SHA: ${{ inputs.head-sha }}
           EVENT_PR_NUMBER: ${{ github.event.workflow_run.pull_requests[0].number || 0 }}
           INPUT_PR_NUMBER: ${{ inputs.pull-request-number }}
+          OBJECT_FORMAT: ${{ inputs.git-object-format }}
         run: |
           test "$EVENT_NAME" = "workflow_run"
           test "$RUN_EVENT" = "pull_request"
           test "$EVENT_RUN_ID" = "$INPUT_RUN_ID"
           test "$EVENT_HEAD_SHA" = "$INPUT_HEAD_SHA"
           test "$EVENT_PR_NUMBER" = "$INPUT_PR_NUMBER"
+          [[ "$OBJECT_FORMAT" == "sha1" || "$OBJECT_FORMAT" == "sha256" ]]
           [[ "$INPUT_HEAD_SHA" =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ ]]
 
-      - name: Check out trusted Acceptance Kit
+      - name: Check out trusted suite configuration (SHA-1)
+        if: inputs.git-object-format == 'sha1'
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ inputs.suite-repository }}
+          ref: ${{ inputs.suite-default-branch }}
+          path: suite-config
+          persist-credentials: false
+
+      - name: Check out trusted suite configuration (SHA-256)
+        if: inputs.git-object-format == 'sha256'
+        uses: actions/checkout@v7
+        env:
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: init.defaultObjectFormat
+          GIT_CONFIG_VALUE_0: sha256
+        with:
+          repository: ${{ inputs.suite-repository }}
+          ref: ${{ inputs.suite-default-branch }}
+          path: suite-config
+          persist-credentials: false
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "4.1.0"
+
+      - name: Resolve Kit revision from trusted configuration
+        id: kit
+        env:
+          FALLBACK_KIT_REF: ${{ inputs.fallback-kit-ref }}
+        run: |
+          ruby -ryaml -e '
+            manifest = YAML.safe_load_file(
+              "suite-config/.acceptance-kit.yml", aliases: false
+            )
+            revision = manifest.fetch("acceptance_kit", {})
+              .fetch("revision", ENV.fetch("FALLBACK_KIT_REF"))
+            valid = revision.match?(/\A(?:[0-9a-f]{40}|[0-9a-f]{64})\z/)
+            abort "invalid trusted Acceptance Kit revision" unless valid
+            format = revision.length == 64 ? "sha256" : "sha1"
+            File.open(ENV.fetch("GITHUB_OUTPUT"), "a") do |file|
+              file.puts "revision=#{revision}"
+              file.puts "object-format=#{format}"
+            end
+          '
+
+      - name: Check out selected Acceptance Kit (SHA-1)
+        if: steps.kit.outputs.object-format == 'sha1'
+        uses: actions/checkout@v7
+        with:
+          repository: ch1c0t/acceptance-kit
+          ref: ${{ steps.kit.outputs.revision }}
+          path: acceptance-kit
+          persist-credentials: false
+
+      - name: Check out selected Acceptance Kit (SHA-256)
+        if: steps.kit.outputs.object-format == 'sha256'
         uses: actions/checkout@v7
         env:
           GIT_CONFIG_COUNT: "1"
@@ -73,14 +140,9 @@ jobs:
           GIT_CONFIG_VALUE_0: sha256
         with:
           repository: ch1c0t/acceptance-kit
-          ref: ${{ inputs.kit-ref }}
+          ref: ${{ steps.kit.outputs.revision }}
           path: acceptance-kit
           persist-credentials: false
-
-      - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: "4.1"
 
       - name: Download evidence from originating run
         continue-on-error: true

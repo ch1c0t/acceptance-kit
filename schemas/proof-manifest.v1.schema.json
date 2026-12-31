@@ -4,11 +4,15 @@
   "title": "Acceptance Kit proof manifest v1",
   "type": "object",
   "additionalProperties": false,
-  "required": ["version", "project", "suite", "selection", "runner", "proofs"],
+  "required": [
+    "version", "project", "suite", "acceptance_kit",
+    "selection", "runner", "proofs"
+  ],
   "properties": {
     "version": {"const": 1},
     "project": {"$ref": "#/$defs/repository"},
     "suite": {"$ref": "#/$defs/repository"},
+    "acceptance_kit": {"$ref": "#/$defs/acceptance_kit"},
     "selection": {
       "type": "object",
       "additionalProperties": false,
@@ -37,10 +41,16 @@
       "required": ["repository"],
       "properties": {"repository": {"$ref": "#/$defs/repo_name"}}
     },
+    "acceptance_kit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["revision"],
+      "properties": {"revision": {"$ref": "#/$defs/sha"}}
+    },
     "path": {
       "type": "string",
       "minLength": 1,
-      "pattern": "^(?!/)(?!.*(?:^|/)\\\\.\\\\.?(/|$)).+$"
+      "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.?(/|$)).+$"
     },
     "paths": {"type": "array", "items": {"$ref": "#/$defs/path"}},
     "test_roots": {
@@ -48,7 +58,7 @@
       "minItems": 1,
       "items": {
         "type": "string",
-        "pattern": "^(?!/)(?!.*(?:^|/)\\\\.\\\\.?(/|$)).+/$"
+        "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.?(/|$)).+/$"
       }
     },
     "commands": {

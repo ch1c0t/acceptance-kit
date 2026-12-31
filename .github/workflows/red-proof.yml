@@ -3,10 +3,6 @@ name: Acceptance Kit RED Proof
 on:
   workflow_call:
     inputs:
-      kit-ref:
-        description: Immutable acceptance-kit commit containing the runner.
-        required: true
-        type: string
       suite-repository:
         description: Base repository containing the acceptance suite.
         required: true
@@ -98,7 +94,41 @@ jobs:
           actual="$(git rev-parse HEAD)"
           test "$actual" = "$EXPECTED_HEAD"
 
-      - name: Check out pinned Acceptance Kit
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ inputs.ruby-version }}
+
+      - name: Resolve Kit revision from proposed manifest
+        id: kit
+        env:
+          MANIFEST_PATH: ${{ inputs.manifest-path }}
+        run: |
+          ruby -ryaml -e '
+            manifest = YAML.safe_load_file(
+              ENV.fetch("MANIFEST_PATH"), aliases: false
+            )
+            revision = manifest.fetch("acceptance_kit").fetch("revision")
+            valid = revision.match?(/\A(?:[0-9a-f]{40}|[0-9a-f]{64})\z/)
+            abort "invalid Acceptance Kit revision" unless valid
+            format = revision.length == 64 ? "sha256" : "sha1"
+            File.open(ENV.fetch("GITHUB_OUTPUT"), "a") do |file|
+              file.puts "revision=#{revision}"
+              file.puts "object-format=#{format}"
+            end
+          '
+
+      - name: Check out selected Acceptance Kit (SHA-1)
+        if: steps.kit.outputs.object-format == 'sha1'
+        uses: actions/checkout@v7
+        with:
+          repository: ch1c0t/acceptance-kit
+          ref: ${{ steps.kit.outputs.revision }}
+          path: acceptance-kit
+          persist-credentials: false
+
+      - name: Check out selected Acceptance Kit (SHA-256)
+        if: steps.kit.outputs.object-format == 'sha256'
         uses: actions/checkout@v7
         env:
           GIT_CONFIG_COUNT: "1"
@@ -106,14 +136,9 @@ jobs:
           GIT_CONFIG_VALUE_0: sha256
         with:
           repository: ch1c0t/acceptance-kit
-          ref: ${{ inputs.kit-ref }}
+          ref: ${{ steps.kit.outputs.revision }}
           path: acceptance-kit
           persist-credentials: false
-
-      - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: ${{ inputs.ruby-version }}
 
       - name: Run registered RED proofs
         id: proof
@@ -124,7 +149,7 @@ jobs:
           MANIFEST_PATH: ${{ inputs.manifest-path }}
           ACCEPTANCE_CHANGE_ID: PR-${{ inputs.pull-request-number }}
           ACCEPTANCE_CHANGE_URL: ${{ github.server_url }}/${{ inputs.suite-repository }}/pull/${{ inputs.pull-request-number }}
-          ACCEPTANCE_KIT_REVISION: ${{ inputs.kit-ref }}
+          ACCEPTANCE_KIT_REVISION: ${{ steps.kit.outputs.revision }}
           ACCEPTANCE_ARTIFACT_NAME: ${{ inputs.artifact-name }}
           GITHUB_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |

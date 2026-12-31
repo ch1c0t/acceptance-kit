@@ -4,6 +4,8 @@ require_relative "manifest/test_runner"
 
 module AcceptanceKit
   class Manifest
+    KEYS = %w[version project suite acceptance_kit selection runner proofs]
+
     def self.load(path)
       validate(YAML.safe_load_file(path, aliases: false))
     rescue Psych::Exception => error
@@ -14,16 +16,27 @@ module AcceptanceKit
 
     def self.validate(data)
       data = Validation.object(data, "manifest")
+      unknown = data.keys - KEYS
+      raise Error, "unknown manifest fields: #{unknown.join(", ")}" unless
+        unknown.empty?
       raise Error, "unsupported manifest version" unless data["version"] == 1
       %w[project suite].each do |key|
         item = Validation.object(data.fetch(key), key)
         Validation.repository(item.fetch("repository"), "#{key} repository")
       end
+      validate_kit(data.fetch("acceptance_kit"))
       validate_selection(data.fetch("selection"))
       TestRunnerManifest.validate(data.fetch("runner"))
       ProofManifest.validate_all(data.fetch("proofs"),
         data["selection"].fetch("test_roots"))
       data
+    end
+
+    def self.validate_kit(value)
+      item = Validation.object(value, "acceptance_kit")
+      unknown = item.keys - ["revision"]
+      raise Error, "unknown acceptance_kit fields" unless unknown.empty?
+      Validation.revision(item.fetch("revision"), "Acceptance Kit revision")
     end
 
     def self.validate_selection(value)

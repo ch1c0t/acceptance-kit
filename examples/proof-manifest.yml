@@ -3,6 +3,8 @@ project:
   repository: ch1c0t/example-service
 suite:
   repository: ch1c0t/example-service.acceptance
+acceptance_kit:
+  revision: 1c17d0bae551f7c3666d7aa1e03e8d8287fba24cf57ea477f43979b0356987d8
 selection:
   test_roots:
     - spec/acceptance/
