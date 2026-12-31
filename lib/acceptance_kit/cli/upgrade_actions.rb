@@ -71,7 +71,7 @@ module AcceptanceKit
         rollback(applied)
         raise Error, "upgrade failed: #{e.message}"
       ensure
-        staged.each { |temporary, _| temporary.close! }
+        staged.each { |temporary, _| temporary.close! } # rubocop:disable Style/HashEachMethods -- staged is an Array of pairs
       end
     end
 
