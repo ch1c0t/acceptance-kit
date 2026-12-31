@@ -56,6 +56,7 @@ class EvidenceTest < Minitest::Test
       AcceptanceKit::GreenEvidence.validate(data)
     end
   end
+
   def test_rejects_invalid_run_id
     path = File.join(ROOT, "examples/red-evidence.json")
     data = JSON.parse(File.read(path))
@@ -75,5 +76,4 @@ class EvidenceTest < Minitest::Test
     end
     assert_equal "started_at must be an ISO 8601 timestamp", error.message
   end
-
 end

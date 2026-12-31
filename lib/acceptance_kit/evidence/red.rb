@@ -39,8 +39,11 @@ module AcceptanceKit
     end
 
     def validate_status(data, statuses)
-      status = statuses.all? { |value| value == "verified" } ?
-        "verified" : "failed"
+      status = if statuses.all? { |value| value == "verified" }
+                 "verified"
+               else
+                 "failed"
+               end
       raise Error, "RED status does not match results" unless
         data["status"] == status
     end
