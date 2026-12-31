@@ -91,8 +91,8 @@ module AcceptanceKit
         repository = target.fetch("repository")
         revision = target.fetch("revision")
         url = "https://github.com/#{repository}/commit/#{revision}"
-        lines << "- #{proof.fetch("id")}: " \\
-          "[#{repository}@#{revision}](#{url})"
+        link = "[#{repository}@#{revision}](#{url})"
+        lines << "- #{proof.fetch("id")}: #{link}"
       end
       lines
     end
