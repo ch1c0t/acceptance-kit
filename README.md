@@ -29,6 +29,20 @@ requires changing only `acceptance_kit.revision` in `.acceptance-kit.yml`.
 The workflow references remain pinned to their stable bootstrap commit; they
 are not the version of the Kit implementation being run.
 
+## Install the gem
+
+Build and install the packaged CLI:
+
+```sh
+gem build acceptance-kit.gemspec
+gem install ./acceptance-kit-0.1.0.gem
+acceptance-kit validate-manifest .acceptance-kit.yml
+```
+
+The gem has no runtime gem dependencies. Its executable is installed as
+`acceptance-kit`; the checkout's `bin/acceptance-kit` remains available
+for development.
+
 ## Upgrade the Kit and GitHub Actions
 
 Run the Kit CLI from the acceptance-suite root. The executable can be in a

@@ -1,3 +1,4 @@
+require_relative "acceptance_kit/version"
 require_relative "acceptance_kit/validation"
 require_relative "acceptance_kit/manifest"
 require_relative "acceptance_kit/evidence"

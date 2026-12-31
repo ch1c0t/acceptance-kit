@@ -28,6 +28,8 @@ jobs:
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: "4.1.0"
+      - name: Build Ruby gem
+        run: gem build acceptance-kit.gemspec --output "$RUNNER_TEMP/acceptance-kit.gem"
       - name: Run tests
         run: |
           ruby -Itest -e '
@@ -37,7 +39,9 @@ jobs:
           '
       - name: Check Ruby syntax
         run: |
+          ruby -c acceptance-kit.gemspec
           ruby -c bin/acceptance-kit
+          ruby -c exe/acceptance-kit
           find lib test -name '*.rb' -print0 | xargs -0 -n1 ruby -c
       - name: Validate examples
         run: |

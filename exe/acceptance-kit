@@ -1,0 +1,4 @@
+#!/usr/bin/env ruby
+require "acceptance_kit"
+
+exit AcceptanceKit::CLI.call(ARGV)
