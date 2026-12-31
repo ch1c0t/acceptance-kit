@@ -24,7 +24,7 @@ module AcceptanceKit
 
     def self.remote_refs(url)
       output, error, status = Open3.capture3(
-        "git", "ls-remote", "--heads", "--tags", url
+        "git", "ls-remote", url
       )
       raise Error, "git ls-remote failed: #{error.strip}" unless status.success?
       output.each_line.to_h do |line|
