@@ -51,6 +51,28 @@ class KitRevisionResolverTest < Minitest::Test
       AcceptanceKit::KitRevisionResolver.resolve(@remote, @revision)
   end
 
+  def test_resolves_sha256_commit
+    root = Dir.mktmpdir("kit-sha256")
+    remote = File.join(root, "kit.git")
+    work = File.join(root, "work")
+    command("git", "init", "--bare", "--quiet",
+      "--object-format=sha256", remote)
+    command("git", "init", "--quiet", "--object-format=sha256",
+      "--initial-branch=main", work)
+    File.write(File.join(work, "README.md"), "kit\\n")
+    command("git", "-C", work, "add", "README.md")
+    command("git", "-C", work, "-c", "user.name=Test",
+      "-c", "user.email=test@example.com", "commit", "-m", "fixture")
+    command("git", "-C", work, "remote", "add", "origin", remote)
+    command("git", "-C", work, "push", "--quiet", "origin", "main")
+    revision = command("git", "-C", work, "rev-parse", "HEAD")
+    assert_equal 64, revision.size
+    assert_equal revision,
+      AcceptanceKit::KitRevisionResolver.resolve(remote, revision)
+  ensure
+    FileUtils.remove_entry(root) if root
+  end
+
   def test_rejects_ambiguous_short_ref
     command("git", "-C", @work, "tag", "main")
     command("git", "-C", @work, "push", "--quiet", "origin", "refs/tags/main")
@@ -126,6 +148,16 @@ class KitUpgraderTest < Minitest::Test
     command("git", "-C", @root, "add", ".acceptance-kit.yml")
     error = assert_raises(AcceptanceKit::Error) { upgrader.call }
     assert_includes error.message, "local changes"
+  end
+
+  def test_refuses_an_untracked_manifest
+    command("git", "-C", @root, "rm", "--cached", "--quiet",
+      ".acceptance-kit.yml")
+    command("git", "-C", @root, "-c", "user.name=Test",
+      "-c", "user.email=test@example.com", "commit", "-m", "remove manifest")
+    error = assert_raises(AcceptanceKit::Error) { upgrader.call }
+    assert_includes error.message, "local changes"
+    assert File.file?(@path)
   end
 
   def test_does_not_rewrite_an_already_selected_revision
