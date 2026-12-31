@@ -1,7 +1,10 @@
+plugins:
+  - rubocop-minitest
+
 AllCops:
   TargetRubyVersion: 4.0
   DisabledByDefault: true
-  NewCops: enable
+  NewCops: disable
   SuggestExtensions: false
 
 Layout/LineLength:
@@ -21,3 +24,6 @@ Style/StringLiterals:
 Style/StringLiteralsInInterpolation:
   Enabled: true
   EnforcedStyle: double_quotes
+
+Minitest:
+  Enabled: true
