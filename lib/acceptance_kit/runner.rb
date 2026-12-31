@@ -49,11 +49,12 @@ module AcceptanceKit
       prepare(root, manifest.fetch("runner").fetch("setup", []), work)
       EnvironmentSnapshot.write(root, work)
       results = execute(root, work, manifest, selection.proofs)
-      evidence = save_results(root, work, changes, selection, manifest, results)
+      evidence = save_results(root, changes, selection, manifest, results)
       evidence["status"] == "verified" ? 0 : 1
     end
 
-    def save_results(root, work, changes, selection, manifest, results)
+    def save_results(root, changes, selection, manifest, results)
+      work = File.expand_path(@options.work_dir, root)
       Diagnostics.write(work, results)
       evidence = EvidenceBuilder.call(manifest, @options, results)
       Evidence.validate(evidence)
