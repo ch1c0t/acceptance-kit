@@ -1,9 +1,10 @@
 # frozen_string_literal: true
 
 require "yaml"
+require_relative "kit_workflow_edits"
 
 module AcceptanceKit
-  # Finds workflow step references while preserving YAML source locations.
+  # Finds workflow references while preserving YAML source locations.
   class ActionWorkflowParser
     def initialize(source)
       @root = Psych.parse(source)&.root
@@ -15,6 +16,21 @@ module AcceptanceKit
 
       jobs.children.each_slice(2).flat_map do |_name, job|
         step_nodes(job)
+      end
+    end
+
+    def kit_workflow_jobs
+      jobs = mapping_value(@root, "jobs")
+      return [] unless jobs.is_a?(Psych::Nodes::Mapping)
+
+      jobs.children.each_slice(2).filter_map do |_name, job|
+        uses = mapping_value(job, "uses")
+        next unless uses.is_a?(Psych::Nodes::Scalar)
+
+        fallback = mapping_value(
+          mapping_value(job, "with"), "fallback-kit-ref"
+        )
+        [uses, fallback]
       end
     end
 
@@ -42,24 +58,20 @@ module AcceptanceKit
     end
   end
 
-  # Prepares the source-preserving edits for one workflow file.
+  # Prepares source-preserving edits for one workflow file.
   class ActionWorkflow
     def initialize(path, root)
       @path = path
       @root = File.expand_path(root)
     end
 
-    def prepare(resolver)
+    def prepare(resolver, kit_repository:, kit_revision:)
       source = read_source
-      nodes = ActionWorkflowParser.new(source).action_nodes
-      return if nodes.empty?
-
-      edits = prepare_edits(nodes, source.lines, resolver)
-      return if edits.empty?
-
-      updated = apply_edits(source.lines, edits)
-      Psych.parse(updated)
-      file_change(source, updated, edits)
+      lines = source.lines
+      parser = ActionWorkflowParser.new(source)
+      edits = action_edits(parser, lines, resolver)
+      edits.concat(kit_edits(parser, lines, kit_repository, kit_revision))
+      build_change(source, lines, edits)
     rescue Psych::Exception => e
       raise Error, "invalid workflow YAML #{@path}: #{e.message}"
     end
@@ -77,25 +89,48 @@ module AcceptanceKit
       source
     end
 
-    def prepare_edits(nodes, lines, resolver)
-      nodes.filter_map do |node|
-        line = lines.fetch(node.start_line)
-        reference = ActionReference.parse(node.value, line, node.end_column)
-        next unless reference
-
-        release = resolver.resolve(reference.repository, reference.major)
-        updated = reference.rewrite_line(line, node, release)
-        [node.start_line, updated, reference, release]
+    def action_edits(parser, lines, resolver)
+      parser.action_nodes.filter_map do |node|
+        action_edit(node, lines, resolver)
       end
     end
 
+    def action_edit(node, lines, resolver)
+      line = lines.fetch(node.start_line)
+      reference = ActionReference.parse(node.value, line, node.end_column)
+      return unless reference
+
+      release = resolver.resolve(reference.repository, reference.major)
+      updated = reference.rewrite_line(line, node, release)
+      return if updated == line
+
+      summary = "#{reference.path}@#{reference.ref} -> " \
+                "#{release.version} (#{release.revision})"
+      [node.start_line, updated, summary]
+    end
+
+    def kit_edits(parser, lines, repository, revision)
+      KitWorkflowEdits.new(
+        parser.kit_workflow_jobs, lines, repository, revision
+      ).call
+    end
+
+    def build_change(source, lines, edits)
+      return if edits.empty?
+
+      updated = apply_edits(lines, edits)
+      Psych.parse(updated)
+      file_change(source, updated, edits)
+    end
+
     def apply_edits(lines, edits)
+      edits.sort_by!(&:first)
       line_numbers = edits.map(&:first)
       raise Error, "multiple action references on one YAML line" unless
         line_numbers.uniq.size == line_numbers.size
 
       updated = lines.dup
-      edits.each do |number, line, _reference, _release|
+      edits.each do |number, line, _summary|
         updated[number] = line
       end
       updated.join
@@ -107,18 +142,12 @@ module AcceptanceKit
         path: @path,
         original: source,
         updated: updated,
-        summary: change_summary(edits)
+        summary: edits.map(&:last).join("\n")
       )
     end
 
     def relative_path
       Pathname.new(@path).relative_path_from(Pathname.new(@root)).to_s
-    end
-
-    def change_summary(edits)
-      edits.map do |_number, _line, reference, release|
-        "#{reference.path}@#{reference.ref} -> #{release.version} (#{release.revision})"
-      end.join("\n")
     end
   end
 end

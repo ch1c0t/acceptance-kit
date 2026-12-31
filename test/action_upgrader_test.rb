@@ -7,6 +7,20 @@ require "tmpdir"
 # Shared temporary repository and workflow fixtures for Action upgrader tests.
 module ActionUpgraderTestSupport
   SHA = "a" * 40
+  KIT_WORKFLOW_SOURCE = <<~'YAML'
+    jobs:
+      red:
+        uses: __REPOSITORY__/.github/workflows/red-proof.yml@__SHA__
+      publisher:
+        uses: __REPOSITORY__/.github/workflows/publish-red-proof.yml@__SHA__
+        with:
+          fallback-kit-ref: __SHA__
+      local:
+        uses: ./.github/workflows/local.yml
+      other:
+        uses: example/other/.github/workflows/ci.yml@v1
+  YAML
+
   EXPECTED_CALLS = [
     ["actions/checkout", 4],
     ["ruby/setup-ruby", 3],
@@ -21,7 +35,8 @@ module ActionUpgraderTestSupport
     @path = File.join(@directory, "ci.yml")
     @resolver = FixedActionRevisionResolver.new
     @upgrader = AcceptanceKit::ActionUpgrader.new(
-      root: @root, resolver: @resolver
+      root: @root, resolver: @resolver,
+      kit_repository: "ch1c0t/acceptance-kit", kit_revision: "d" * 40
     )
   end
 
@@ -103,6 +118,41 @@ class ActionUpgraderTest < Minitest::Test
     assert_includes change.updated, %("ruby/setup-ruby@#{sha}" # 3.9.9; keep)
     assert_includes change.updated, %('org/example/action@#{sha}' # 2.9.9)
     assert_equal EXPECTED_CALLS, @resolver.calls
+  end
+
+  def test_rewrites_kit_workflows_and_publisher_fallback
+    change = prepare(kit_workflow_source)
+    assert_kit_workflow_pins(change.updated)
+    assert_preserved_workflow_references(change.updated)
+    assert_empty @resolver.calls
+  end
+
+  def kit_workflow_source
+    KIT_WORKFLOW_SOURCE.gsub("__REPOSITORY__", "ch1c0t/acceptance-kit")
+                       .gsub("__SHA__", SHA)
+  end
+
+  def assert_kit_workflow_pins(updated)
+    revision = "d" * 40
+    assert_includes updated, "red-proof.yml@#{revision}"
+    assert_includes updated, "publish-red-proof.yml@#{revision}"
+    assert_includes updated, "fallback-kit-ref: #{revision}"
+  end
+
+  def assert_preserved_workflow_references(updated)
+    assert_includes updated, "uses: ./.github/workflows/local.yml"
+    assert_includes updated, "uses: example/other/.github/workflows/ci.yml@v1"
+  end
+
+  def test_rejects_invalid_publisher_fallback
+    source = <<~YAML
+      jobs:
+        publisher:
+          uses: ch1c0t/acceptance-kit/.github/workflows/publish-red-proof.yml@main
+          with:
+            fallback-kit-ref: main
+    YAML
+    assert_upgrade_error(source, "fallback-kit-ref")
   end
 
   def test_skips_local_docker_and_expression_references

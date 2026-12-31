@@ -85,8 +85,32 @@ module AcceptanceKit
                          :resolve_fetched_commit
   end
 
+  # Computes source offsets for YAML nodes in the original UTF-8 document.
+  module YamlSourceOffset
+    def self.byte_offset(source, line, column)
+      source.lines.take(line).sum(&:bytesize) + column
+    end
+  end
+
+  # Locates a unique field in a Psych YAML mapping.
+  module YamlMappingValue
+    def self.fetch(mapping, name)
+      valid = mapping.is_a?(Psych::Nodes::Mapping)
+      raise Error, "manifest #{name} must be a mapping" unless valid
+
+      pairs = mapping.children.each_slice(2).select do |key, _value|
+        key.is_a?(Psych::Nodes::Scalar) && key.value == name
+      end
+      raise Error, "expected one #{name} field" unless pairs.size == 1
+
+      pairs.first.last
+    end
+  end
+
   # Prepares and transactionally applies a revision update to a kit manifest.
   class KitUpgrader
+    attr_reader :revision
+
     def initialize(target:, manifest: ".acceptance-kit.yml",
                    repository: "ch1c0t/acceptance-kit", root: Dir.pwd,
                    resolver: KitRevisionResolver)
@@ -101,8 +125,8 @@ module AcceptanceKit
       path = manifest_path
       original = read_source(path)
       current = current_revision(original)
-      revision = resolve_revision
-      change_for(path, original, current, revision)
+      @revision = resolve_revision
+      change_for(path, original, current, @revision)
     end
 
     def manifest_path
@@ -175,9 +199,9 @@ module AcceptanceKit
     end
 
     def revision_node(source)
-      document = Psych.parse(source)
-      kit = mapping_value(document&.root, "acceptance_kit")
-      mapping_value(kit, "revision")
+      root = Psych.parse(source)&.root
+      kit = YamlMappingValue.fetch(root, "acceptance_kit")
+      YamlMappingValue.fetch(kit, "revision")
     end
 
     def validate_revision_node(node, current)
@@ -189,29 +213,17 @@ module AcceptanceKit
 
     def revision_offsets(source, node)
       [
-        byte_offset(source, node.start_line, node.start_column),
-        byte_offset(source, node.end_line, node.end_column)
+        YamlSourceOffset.byte_offset(
+          source, node.start_line, node.start_column
+        ),
+        YamlSourceOffset.byte_offset(
+          source, node.end_line, node.end_column
+        )
       ]
-    end
-
-    def mapping_value(mapping, name)
-      raise Error, "manifest #{name} must be a mapping" unless
-        mapping.is_a?(Psych::Nodes::Mapping)
-
-      pairs = mapping.children.each_slice(2).select do |key, _value|
-        key.is_a?(Psych::Nodes::Scalar) && key.value == name
-      end
-      raise Error, "expected one #{name} field" unless pairs.size == 1
-
-      pairs.first.last
-    end
-
-    def byte_offset(source, line, column)
-      source.lines.take(line).sum(&:bytesize) + column
     end
   end
 
-  # Option parsing and invocation for kit and workflow upgrades.
+  # Option parsing and invocation for complete Kit upgrades.
   module CLI
     def self.upgrade(args)
       values = upgrade_values(args)
@@ -223,45 +235,36 @@ module AcceptanceKit
 
     def self.upgrade_values(args)
       values = upgrade_defaults
-      selected = []
-      upgrade_parser(values, selected).parse!(args)
-      validate_upgrade_arguments(args, selected, values)
+      upgrade_parser(values).parse!(args)
+      validate_upgrade_arguments(args, values)
     end
 
     def self.upgrade_defaults
       { manifest: ".acceptance-kit.yml",
-        repository: "ch1c0t/acceptance-kit", mode: :both }
+        repository: "ch1c0t/acceptance-kit" }
     end
 
-    def self.upgrade_parser(values, selected)
+    def self.upgrade_parser(values)
       OptionParser.new do |opts|
-        upgrade_options(opts, values, selected)
+        upgrade_options(opts, values)
       end
     end
 
-    def self.upgrade_options(opts, values, selected)
-      opts.banner = "usage: acceptance-kit upgrade [--to REF] [--only-kit|--only-actions]"
+    def self.upgrade_options(opts, values)
+      opts.banner = "usage: acceptance-kit upgrade --to REF " \
+                    "[--manifest PATH] [--repository OWNER/REPO]"
       opts.on("--to REF") { |value| values[:target] = value }
       opts.on("--manifest PATH") { |value| values[:manifest] = value }
       opts.on("--repository OWNER/REPO") do |value|
         values[:repository] = value
       end
-      opts.on("--only-kit") { selected << :kit }
-      opts.on("--only-actions") { selected << :actions }
     end
 
-    def self.validate_upgrade_arguments(args, selected, values)
+    def self.validate_upgrade_arguments(args, values)
       raise Error, "unexpected arguments: #{args.join(" ")}" unless args.empty?
-      raise Error, "upgrade modes are mutually exclusive" if selected.size > 1
+      raise Error, "missing --to REF" unless values[:target]
 
-      values[:mode] = selected.first || :both
-      missing_target(values)
       values
-    end
-
-    def self.missing_target(values)
-      required = values[:mode] != :actions && !values[:target]
-      raise Error, "missing --to REF" if required
     end
   end
 end
