@@ -221,7 +221,6 @@ module AcceptanceKit
         )
       ]
     end
-
   end
 
   # Option parsing and invocation for complete Kit upgrades.

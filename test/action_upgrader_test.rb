@@ -7,7 +7,7 @@ require "tmpdir"
 # Shared temporary repository and workflow fixtures for Action upgrader tests.
 module ActionUpgraderTestSupport
   SHA = "a" * 40
-  KIT_WORKFLOW_SOURCE = <<~'YAML'.freeze
+  KIT_WORKFLOW_SOURCE = <<~'YAML'
     jobs:
       red:
         uses: __REPOSITORY__/.github/workflows/red-proof.yml@__SHA__
