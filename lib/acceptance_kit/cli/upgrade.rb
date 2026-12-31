@@ -182,7 +182,7 @@ module AcceptanceKit
       raise Error, "unexpected arguments: #{args.join(" ")}" unless args.empty?
       raise Error, "missing --to REF" unless values[:target]
       KitUpgrader.new(**values).call
-    rescue Error, OptionParser::ParseError, Errno::ENOENT => error
+    rescue Error, OptionParser::ParseError, SystemCallError => error
       warn "Acceptance Kit upgrade failed: #{error.message}"
       1
     end
