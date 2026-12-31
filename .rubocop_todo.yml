@@ -6,8 +6,6 @@ Metrics/AbcSize:
     - 'lib/acceptance_kit/cli/publish_red.rb'
     - 'lib/acceptance_kit/cli/upgrade.rb'
     - 'lib/acceptance_kit/runner/evidence_builder.rb'
-    - 'lib/acceptance_kit/runner/report.rb'
-    - 'lib/acceptance_kit/runner/reproducer.rb'
     - 'test/gem_package_test.rb'
     - 'test/publisher_test.rb'
     - 'test/runner_report_test.rb'
@@ -32,8 +30,6 @@ Metrics/MethodLength:
     - 'lib/acceptance_kit/publisher/github.rb'
     - 'lib/acceptance_kit/publisher/red.rb'
     - 'lib/acceptance_kit/runner/evidence_builder.rb'
-    - 'lib/acceptance_kit/runner/report.rb'
-    - 'lib/acceptance_kit/runner/reproducer.rb'
     - 'lib/acceptance_kit/runner/verifier.rb'
     - 'test/gem_package_test.rb'
     - 'test/publisher_test.rb'
@@ -45,14 +41,11 @@ Metrics/MethodLength:
 
 Metrics/ModuleLength:
   Exclude:
-    - 'lib/acceptance_kit/runner/report.rb'
 
 Metrics/ParameterLists:
   Exclude:
     - 'lib/acceptance_kit/cli/upgrade_actions.rb'
     - 'lib/acceptance_kit/publisher/red.rb'
-    - 'lib/acceptance_kit/runner/report.rb'
-    - 'lib/acceptance_kit/runner/reproducer.rb'
 
 Metrics/PerceivedComplexity:
   Exclude:
