@@ -4,6 +4,7 @@ require_relative "test_helper"
 require "fileutils"
 require "tmpdir"
 
+# Supplies deterministic Action releases to workflow-upgrader tests.
 class FixedActionRevisionResolver
   attr_reader :calls
 
@@ -43,9 +44,13 @@ class ActionUpgraderTest < Minitest::Test
     assert_includes change.updated, "actions/checkout@#{sha} # 4.9.9; keep"
     assert_includes change.updated, %("ruby/setup-ruby@#{sha}" # 3.9.9; keep)
     assert_includes change.updated, %('org/example/action@#{sha}' # 2.9.9)
-    assert_equal [["actions/checkout", 4], ["ruby/setup-ruby", 3],
-                  ["org/example", 2], ["actions/cache", 4]],
-                 @resolver.calls
+    expected = [
+      ["actions/checkout", 4],
+      ["ruby/setup-ruby", 3],
+      ["org/example", 2],
+      ["actions/cache", 4]
+    ]
+    assert_equal expected, @resolver.calls
   end
 
   def test_skips_local_docker_and_expression_references
