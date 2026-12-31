@@ -41,6 +41,10 @@ module AcceptanceKit
         id.is_a?(Integer)
       raise Error, "invalid run ID" unless valid
       url(item["url"], "run URL") if item.key?("url")
+      Validation.revision(item["kit_revision"], "kit revision") if
+        item.key?("kit_revision")
+      Validation.string(item["ruby_version"], "Ruby version") if
+        item.key?("ruby_version")
       Validation.integer(item.fetch("attempt", 1), "run attempt",
         minimum: 1)
       Time.iso8601(Validation.string(item["started_at"], "started_at")) if

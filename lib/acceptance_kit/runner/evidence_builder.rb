@@ -11,8 +11,9 @@ module AcceptanceKit
       change["url"] = options.change_url if options.change_url
       run = {"id" => options.run_id || "local-#{Process.pid}",
         "attempt" => Integer(options.attempt),
-        "started_at" => Time.now.utc.iso8601}
+        "started_at" => Time.now.utc.iso8601, "ruby_version" => RUBY_VERSION}
       run["url"] = options.run_url if options.run_url
+      run["kit_revision"] = options.kit_revision if options.kit_revision
       status = proofs.all? { |proof| proof["status"] == "verified" } ?
         "verified" : "failed"
       {"schema" => "acceptance.red.v1", "status" => status,

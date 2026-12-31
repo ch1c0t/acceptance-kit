@@ -50,6 +50,7 @@ class PublisherTest < Minitest::Test
     @data["suite"]["repository"] = @repository
     @data["change"]["repository"] = @repository
     @data["run"]["id"] = "123"
+    @data["run"]["kit_revision"] = "b" * 40
     File.write(@evidence, JSON.pretty_generate(@data))
     File.write(@report, "<script>alert('x')</script>")
   end
@@ -70,6 +71,10 @@ class PublisherTest < Minitest::Test
     assert_equal 1, api.created
     assert_includes api.items[0]["body"], "VERIFIED"
     assert_includes api.items[0]["body"], "&lt;script&gt;"
+    assert_includes api.items[0]["body"],
+      "https://github.com/ch1c0t/example-service/commit/#{"a" * 40}"
+    assert_includes api.items[0]["body"],
+      "https://github.com/ch1c0t/acceptance-kit/commit/#{"b" * 40}"
     assert_equal "PUBLISHED", publisher(api).call
     assert_equal 1, api.created
     assert_equal 1, api.updated

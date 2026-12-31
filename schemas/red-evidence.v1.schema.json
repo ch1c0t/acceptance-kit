@@ -5,20 +5,42 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "schema", "status", "project", "suite",
-    "change", "run", "proofs"
+    "schema",
+    "status",
+    "project",
+    "suite",
+    "change",
+    "run",
+    "proofs"
   ],
   "properties": {
-    "schema": {"const": "acceptance.red.v1"},
-    "status": {"enum": ["verified", "failed"]},
-    "project": {"$ref": "#/$defs/repository"},
-    "suite": {"$ref": "#/$defs/pinned"},
-    "change": {"$ref": "#/$defs/change"},
-    "run": {"$ref": "#/$defs/run"},
+    "schema": {
+      "const": "acceptance.red.v1"
+    },
+    "status": {
+      "enum": [
+        "verified",
+        "failed"
+      ]
+    },
+    "project": {
+      "$ref": "#/$defs/repository"
+    },
+    "suite": {
+      "$ref": "#/$defs/pinned"
+    },
+    "change": {
+      "$ref": "#/$defs/change"
+    },
+    "run": {
+      "$ref": "#/$defs/run"
+    },
     "proofs": {
       "type": "array",
       "minItems": 1,
-      "items": {"$ref": "#/$defs/proof"}
+      "items": {
+        "$ref": "#/$defs/proof"
+      }
     }
   },
   "$defs": {
@@ -33,37 +55,86 @@
     "repository": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["repository"],
-      "properties": {"repository": {"$ref": "#/$defs/repo_name"}}
+      "required": [
+        "repository"
+      ],
+      "properties": {
+        "repository": {
+          "$ref": "#/$defs/repo_name"
+        }
+      }
     },
     "pinned": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["repository", "revision"],
+      "required": [
+        "repository",
+        "revision"
+      ],
       "properties": {
-        "repository": {"$ref": "#/$defs/repo_name"},
-        "revision": {"$ref": "#/$defs/sha"},
-        "base_revision": {"$ref": "#/$defs/sha"}
+        "repository": {
+          "$ref": "#/$defs/repo_name"
+        },
+        "revision": {
+          "$ref": "#/$defs/sha"
+        },
+        "base_revision": {
+          "$ref": "#/$defs/sha"
+        }
       }
     },
     "change": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["repository", "revision"],
+      "required": [
+        "repository",
+        "revision"
+      ],
       "properties": {
-        "repository": {"$ref": "#/$defs/repo_name"},
-        "revision": {"$ref": "#/$defs/sha"},
-        "id": {"type": "string", "minLength": 1},
-        "url": {"type": "string", "format": "uri"}
+        "repository": {
+          "$ref": "#/$defs/repo_name"
+        },
+        "revision": {
+          "$ref": "#/$defs/sha"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "url": {
+          "type": "string",
+          "format": "uri"
+        }
       }
     },
     "run": {
       "type": "object",
       "properties": {
-        "id": {"type": ["string", "integer"]},
-        "url": {"type": "string", "format": "uri"},
-        "attempt": {"type": "integer", "minimum": 1},
-        "started_at": {"type": "string", "format": "date-time"}
+        "id": {
+          "type": [
+            "string",
+            "integer"
+          ]
+        },
+        "url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "attempt": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "started_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "kit_revision": {
+          "$ref": "#/$defs/sha"
+        },
+        "ruby_version": {
+          "type": "string",
+          "minLength": 1
+        }
       }
     },
     "path": {
@@ -74,30 +145,50 @@
     "target": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["repository", "revision"],
+      "required": [
+        "repository",
+        "revision"
+      ],
       "properties": {
-        "repository": {"$ref": "#/$defs/repo_name"},
-        "revision": {"$ref": "#/$defs/sha"}
+        "repository": {
+          "$ref": "#/$defs/repo_name"
+        },
+        "revision": {
+          "$ref": "#/$defs/sha"
+        }
       }
     },
     "expected": {
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "process_exit_code", "tests_total",
-        "tests_failed", "failure_contains"
+        "process_exit_code",
+        "tests_total",
+        "tests_failed",
+        "failure_contains"
       ],
       "properties": {
         "process_exit_code": {
           "type": "integer",
-          "not": {"const": 0}
+          "not": {
+            "const": 0
+          }
         },
-        "tests_total": {"type": "integer", "minimum": 1},
-        "tests_failed": {"type": "integer", "minimum": 1},
+        "tests_total": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "tests_failed": {
+          "type": "integer",
+          "minimum": 1
+        },
         "failure_contains": {
           "type": "array",
           "minItems": 1,
-          "items": {"type": "string", "minLength": 1}
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
         }
       }
     },
@@ -105,41 +196,88 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "process_exit_code", "tests_total",
-        "tests_failed", "failure_messages"
+        "process_exit_code",
+        "tests_total",
+        "tests_failed",
+        "failure_messages"
       ],
       "properties": {
-        "process_exit_code": {"type": "integer"},
-        "tests_total": {"type": "integer", "minimum": 0},
-        "tests_failed": {"type": "integer", "minimum": 0},
+        "process_exit_code": {
+          "type": "integer"
+        },
+        "tests_total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tests_failed": {
+          "type": "integer",
+          "minimum": 0
+        },
         "failure_messages": {
           "type": "array",
-          "items": {"type": "string"}
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
     "proof": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "tests", "status", "known_bad"],
+      "required": [
+        "id",
+        "tests",
+        "status",
+        "known_bad"
+      ],
       "properties": {
-        "id": {"type": "string", "minLength": 1},
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
         "tests": {
           "type": "array",
           "minItems": 1,
           "uniqueItems": true,
-          "items": {"$ref": "#/$defs/path"}
+          "items": {
+            "$ref": "#/$defs/path"
+          }
         },
-        "status": {"enum": ["verified", "failed"]},
-        "known_bad": {"$ref": "#/$defs/target"},
-        "expected": {"$ref": "#/$defs/expected"},
-        "observed": {"$ref": "#/$defs/observed"},
-        "error": {"type": "string", "minLength": 1}
+        "status": {
+          "enum": [
+            "verified",
+            "failed"
+          ]
+        },
+        "known_bad": {
+          "$ref": "#/$defs/target"
+        },
+        "expected": {
+          "$ref": "#/$defs/expected"
+        },
+        "observed": {
+          "$ref": "#/$defs/observed"
+        },
+        "error": {
+          "type": "string",
+          "minLength": 1
+        }
       },
       "allOf": [
         {
-          "if": {"properties": {"status": {"const": "verified"}}},
-          "then": {"required": ["expected", "observed"]}
+          "if": {
+            "properties": {
+              "status": {
+                "const": "verified"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "expected",
+              "observed"
+            ]
+          }
         }
       ]
     }

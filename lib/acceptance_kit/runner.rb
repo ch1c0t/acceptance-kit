@@ -24,15 +24,16 @@ module AcceptanceKit
       verify_head(root)
       changes = Changes.call(root, @options.base, @options.head)
       selected = Selection.call(changes, manifest)
-      return report_only(changes, selected, root) unless
+      return report_only(changes, selected, root, manifest) unless
         selected.missing.empty?
-      return no_tests(changes, selected, root) if selected.proofs.empty?
+      return no_tests(changes, selected, root, manifest) if
+        selected.proofs.empty?
       prepare(root, manifest.fetch("runner").fetch("setup", []))
       results = execute(root, manifest, selected.proofs)
       evidence = EvidenceBuilder.call(manifest, @options, results)
       Evidence.validate(evidence)
       write_evidence(evidence, root)
-      write_report(changes, selected, results, root)
+      write_report(changes, selected, results, root, manifest)
       evidence["status"] == "verified" ? 0 : 1
     end
 
@@ -65,20 +66,20 @@ module AcceptanceKit
       File.write(path, JSON.pretty_generate(data) + "\n")
     end
 
-    def write_report(changes, selection, results, root)
+    def write_report(changes, selection, results, root, manifest)
       MarkdownReport.write(File.expand_path(@options.report, root),
         @options.base, @options.head, changes, selection.proofs,
-        selection.missing, results)
+        selection.missing, results, manifest: manifest, options: @options)
     end
 
-    def report_only(changes, selection, root)
-      write_report(changes, selection, [], root)
+    def report_only(changes, selection, root, manifest)
+      write_report(changes, selection, [], root, manifest)
       FileUtils.rm_f(File.expand_path(@options.evidence, root))
       1
     end
 
-    def no_tests(changes, selection, root)
-      write_report(changes, selection, [], root)
+    def no_tests(changes, selection, root, manifest)
+      write_report(changes, selection, [], root, manifest)
       FileUtils.rm_f(File.expand_path(@options.evidence, root))
       0
     end

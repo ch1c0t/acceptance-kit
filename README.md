@@ -22,6 +22,12 @@ bin/acceptance-kit prove \
   --head "$HEAD_SHA"
 ```
 
+The generated CI report includes clickable links to each known-bad
+revision, test paths, expected and observed diagnostics, the fixture and
+runner command configuration, and an executable local reproduction recipe.
+Set `ACCEPTANCE_KIT_REVISION` to the exact immutable kit commit used by CI
+when running locally so the evidence records the same tool revision.
+
 The current checkout must equal `--head`. The runner compares
 base to head, selects proofs for changed acceptance tests, and runs all
 proofs when configured shared-support or manifest paths change. A changed
@@ -57,10 +63,12 @@ The runner writes:
 
 - `build/acceptance.red-evidence.json`: authoritative
   machine-readable proof results.
-- `build/acceptance.red-report.md`: reviewer-oriented report.
+- `build/acceptance.red-report.md`: reviewer-oriented report with test
+  details, command configuration, and local reproduction instructions.
 
 RED evidence pins the suite base and head revisions, each known-bad target,
-and the observed test result. Failed proof execution records diagnostics
+the Acceptance Kit revision, and the observed test result. The report also
+records the Ruby runtime used for the proof. Failed proof execution records diagnostics
 and never reports a verified RED result.
 
 ## Reusable RED workflows

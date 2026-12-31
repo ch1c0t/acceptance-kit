@@ -22,6 +22,13 @@ class WorkflowTest < Minitest::Test
     end
   end
 
+  def test_red_workflow_records_its_pinned_kit_revision
+    steps = @workflows[0].fetch("jobs").fetch("prove").fetch("steps")
+    proof = steps.find { |step| step["id"] == "proof" }
+    assert_equal "${{ inputs.kit-ref }}",
+      proof.fetch("env").fetch("ACCEPTANCE_KIT_REVISION")
+  end
+
   def test_red_workflow_has_read_only_permissions
     assert_equal({"contents" => "read"},
       @workflows[0].fetch("permissions"))

@@ -72,9 +72,29 @@ module AcceptanceKit
       lines = [@marker, "## Acceptance test RED proof", "",
         "**Result:** #{status}", "", "**Suite revision:** #{@head}"]
       lines << "**Run:** [#{run.fetch("id")}](#{run["url"]})" if run["url"]
+      if run["kit_revision"]
+        revision = run.fetch("kit_revision")
+        url = "https://github.com/ch1c0t/acceptance-kit/commit/#{revision}"
+        lines << "**Acceptance Kit:** [#{revision}](#{url})"
+      end
+      lines.concat(known_bad_links(data.fetch("proofs")))
       lines.concat(["", "<details>", "<summary>Proof report</summary>",
         "", "<pre>#{safe_report}</pre>", "", "</details>", ""])
       lines.join("\n")
+    end
+
+    def known_bad_links(proofs)
+      return [] if proofs.empty?
+      lines = ["", "### Known-bad implementation revisions"]
+      proofs.each do |proof|
+        target = proof.fetch("known_bad")
+        repository = target.fetch("repository")
+        revision = target.fetch("revision")
+        url = "https://github.com/#{repository}/commit/#{revision}"
+        link = "[#{repository}@#{revision}](#{url})"
+        lines << "- #{proof.fetch("id")}: #{link}"
+      end
+      lines
     end
 
     private
