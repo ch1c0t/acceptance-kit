@@ -17,7 +17,8 @@ class GemPackageTest < Minitest::Test
 
       env = {"GEM_HOME" => gem_home, "GEM_PATH" => gem_home}
       run_command(env, "gem", "install", "--local",
-        "--install-dir", gem_home, "--no-document", package)
+        "--install-dir", gem_home, "--no-document", package,
+        chdir: directory)
       installed = File.join(
         gem_home, "gems", "acceptance-kit-#{AcceptanceKit::VERSION}"
       )
