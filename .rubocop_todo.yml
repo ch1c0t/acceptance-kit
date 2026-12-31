@@ -95,6 +95,4 @@ Metrics/PerceivedComplexity:
     - 'lib/acceptance_kit/runner/evidence_builder.rb'
     - 'lib/acceptance_kit/runner/selection.rb'
 
-Style/Documentation:
-  Exclude:
 
