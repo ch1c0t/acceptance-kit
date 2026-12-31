@@ -104,6 +104,8 @@ module AcceptanceKit
 
         release = resolver.resolve(reference.repository, reference.major)
         updated = reference.rewrite_line(line, node, release)
+        next if updated == line
+
         summary = "#{reference.path}@#{reference.ref} -> " \
                   "#{release.version} (#{release.revision})"
         [node.start_line, updated, summary]
