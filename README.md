@@ -29,7 +29,7 @@ requires changing only `acceptance_kit.revision` in `.acceptance-kit.yml`.
 The workflow references remain pinned to their stable bootstrap commit; they
 are not the version of the Kit implementation being run.
 
-## Upgrade Acceptance Kit
+## Upgrade the Kit and GitHub Actions
 
 Run the Kit CLI from the acceptance-suite root. The executable can be in a
 separate checkout:
@@ -38,20 +38,28 @@ separate checkout:
 /path/to/acceptance-kit/bin/acceptance-kit upgrade --to main
 ```
 
-The command also accepts a tag or a full commit SHA:
+By default this updates both the manifest's Kit revision and versioned
+third-party actions used in workflow steps. Action references are resolved to
+the newest stable release within their existing major version and rewritten
+as full commit SHAs with a version comment. Reusable workflow calls
+(`jobs.<job>.uses`) are intentionally left unchanged: those are bootstrap
+references and need a deliberate workflow migration.
+
+Select one phase when needed:
 
 ```sh
-/path/to/acceptance-kit/bin/acceptance-kit upgrade --to v1.2.0
-/path/to/acceptance-kit/bin/acceptance-kit upgrade --to <COMMIT_SHA>
+acceptance-kit upgrade --to main --only-kit
+acceptance-kit upgrade --only-actions
 ```
 
-It resolves the target to a full immutable commit SHA and changes only
-`acceptance_kit.revision` in `.acceptance-kit.yml`. The updated manifest is
-validated before it is written. The command refuses to overwrite a manifest
-with staged, unstaged, or untracked local changes, and leaves commits, pushes,
-and workflow references to the caller. If a branch and tag share a short name,
-use `refs/heads/NAME` or `refs/tags/NAME`. For a fork, pass
-`--repository OWNER/REPO`.
+The `--only-kit` and `--only-actions` flags are mutually exclusive. The
+`--to REF` option selects a branch, tag, or full SHA in the Kit repository;
+it is not used by the actions-only mode.
+
+The command previews every change, validates the manifest and workflow YAML,
+and then applies the complete set. It refuses to overwrite locally modified
+files, preserves YAML formatting and comments, and does not commit or push.
+For a Kit fork, pass `--repository OWNER/REPO`.
 
 ## Validate contracts
 
@@ -176,8 +184,8 @@ Use `sha1` or `sha256` according to
 `git rev-parse --show-object-format` in the suite repository. The workflow
 checks out `refs/pull/<number>/head` from the base repository and verifies
 the checked-out commit against `head-sha`. Its setup commands come from
-`runner.setup` in the manifest, so the reusable workflow does not assume a
-package manager.
+`runner.setup` in the manifest, so the reusable workflow does not assume
+a package manager.
 
 ## Publish the proof comment
 

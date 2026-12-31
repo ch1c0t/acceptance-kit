@@ -1,8 +1,9 @@
 require "open3"
 require "optparse"
-require "tempfile"
+require "pathname"
 require "tmpdir"
 require "yaml"
+require_relative "upgrade_actions"
 
 module AcceptanceKit
   class KitRevisionResolver
@@ -74,8 +75,7 @@ module AcceptanceKit
       @resolver = resolver
     end
 
-    def call
-      ensure_clean!
+    def prepare
       path = File.expand_path(@manifest, @root)
       raise Error, "manifest must not be a symlink" if File.symlink?(path)
       original = File.binread(path).force_encoding(Encoding::UTF_8)
@@ -84,30 +84,29 @@ module AcceptanceKit
       url = "https://github.com/#{@repository}.git"
       revision = @resolver.resolve(url, @target)
       Validation.revision(revision, "resolved Acceptance Kit revision")
-      return unchanged(current) if current == revision
+      return if current == revision
 
       updated = replace_revision(original, revision, current)
       validate_source(updated)
-      ensure_clean!
       raise Error, "manifest changed during upgrade" unless
         File.binread(path).force_encoding(Encoding::UTF_8) == original
-      write_atomically(path, updated)
-      puts "Updated #{@manifest}: #{current} -> #{revision}"
-      0
+      relative = Pathname.new(path).relative_path_from(
+        Pathname.new(File.expand_path(@root))
+      ).to_s
+      UpgradeFileChange.new(
+        relative_path: relative,
+        path: path,
+        original: original,
+        updated: updated,
+        summary: "acceptance_kit.revision: #{current} -> #{revision}"
+      )
+    end
+
+    def call
+      UpgradeTransaction.new(@root).apply([prepare].compact)
     end
 
     private
-
-    def ensure_clean!
-      output, error, status = Open3.capture3(
-        "git", "-C", @root, "status", "--porcelain",
-        "--untracked-files=all", "--", @manifest
-      )
-      raise Error, "cannot inspect manifest status: #{error.strip}" unless
-        status.success?
-      raise Error, "manifest has local changes; commit or stash them first" unless
-        output.empty?
-    end
 
     def validate_source(source)
       raise Error, "manifest is not valid UTF-8" unless source.valid_encoding?
@@ -124,9 +123,8 @@ module AcceptanceKit
       unless node.is_a?(Psych::Nodes::Scalar) && node.value == current
         raise Error, "cannot safely locate acceptance_kit.revision"
       end
-      unless node.start_line == node.end_line
-        raise Error, "Acceptance Kit revision must be on one line"
-      end
+      raise Error, "revision must be on one line" unless
+        node.start_line == node.end_line
       first = byte_offset(source, node.start_line, node.start_column)
       last = byte_offset(source, node.end_line, node.end_column)
       source.byteslice(0, first) + revision +
@@ -134,9 +132,8 @@ module AcceptanceKit
     end
 
     def mapping_value(mapping, name)
-      unless mapping.is_a?(Psych::Nodes::Mapping)
-        raise Error, "manifest #{name} must be a mapping"
-      end
+      raise Error, "manifest #{name} must be a mapping" unless
+        mapping.is_a?(Psych::Nodes::Mapping)
       pairs = mapping.children.each_slice(2).select do |key, _value|
         key.is_a?(Psych::Nodes::Scalar) && key.value == name
       end
@@ -147,41 +144,34 @@ module AcceptanceKit
     def byte_offset(source, line, column)
       source.lines.take(line).sum(&:bytesize) + column
     end
-
-    def unchanged(revision)
-      puts "Already using Acceptance Kit revision #{revision}"
-      0
-    end
-
-    def write_atomically(path, source)
-      mode = File.stat(path).mode & 0o777
-      Tempfile.create([".acceptance-kit-", ".tmp"], File.dirname(path)) do |file|
-        file.binmode
-        file.write(source)
-        file.flush
-        file.fsync
-        File.chmod(mode, file.path)
-        File.rename(file.path, path)
-      end
-    end
   end
 
   module CLI
     def self.upgrade(args)
-      values = {manifest: ".acceptance-kit.yml",
-        repository: "ch1c0t/acceptance-kit"}
+      values = {
+        manifest: ".acceptance-kit.yml",
+        repository: "ch1c0t/acceptance-kit",
+        mode: :both
+      }
+      selected = []
       parser = OptionParser.new do |opts|
-        opts.banner = "usage: acceptance-kit upgrade --to REF"
+        opts.banner = "usage: acceptance-kit upgrade [--to REF] [--only-kit|--only-actions]"
         opts.on("--to REF") { |value| values[:target] = value }
         opts.on("--manifest PATH") { |value| values[:manifest] = value }
         opts.on("--repository OWNER/REPO") do |value|
           values[:repository] = value
         end
+        opts.on("--only-kit") { selected << :kit }
+        opts.on("--only-actions") { selected << :actions }
       end
       parser.parse!(args)
       raise Error, "unexpected arguments: #{args.join(" ")}" unless args.empty?
-      raise Error, "missing --to REF" unless values[:target]
-      KitUpgrader.new(**values).call
+      raise Error, "upgrade modes are mutually exclusive" if selected.size > 1
+      values[:mode] = selected.first || :both
+      if values[:mode] != :actions && !values[:target]
+        raise Error, "missing --to REF"
+      end
+      UpgradeCoordinator.new(**values).call
     rescue Error, OptionParser::ParseError, SystemCallError => error
       warn "Acceptance Kit upgrade failed: #{error.message}"
       1
