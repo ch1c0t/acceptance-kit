@@ -5,7 +5,6 @@ Metrics/AbcSize:
   Exclude:
     - 'lib/acceptance_kit/cli/publish_red.rb'
     - 'lib/acceptance_kit/cli/upgrade.rb'
-    - 'lib/acceptance_kit/cli/upgrade_actions.rb'
     - 'lib/acceptance_kit/evidence/common.rb'
     - 'lib/acceptance_kit/evidence/green.rb'
     - 'lib/acceptance_kit/evidence/red.rb'
@@ -28,13 +27,11 @@ Metrics/AbcSize:
 
 Metrics/ClassLength:
   Exclude:
-    - 'lib/acceptance_kit/cli/upgrade_actions.rb'
     - 'lib/acceptance_kit/publisher/red.rb'
     - 'test/publisher_test.rb'
 
 Metrics/CyclomaticComplexity:
   Exclude:
-    - 'lib/acceptance_kit/cli/upgrade_actions.rb'
     - 'lib/acceptance_kit/evidence/common.rb'
     - 'lib/acceptance_kit/evidence/green.rb'
     - 'lib/acceptance_kit/evidence/red.rb'
@@ -93,7 +90,6 @@ Metrics/ParameterLists:
 
 Metrics/PerceivedComplexity:
   Exclude:
-    - 'lib/acceptance_kit/cli/upgrade_actions.rb'
     - 'lib/acceptance_kit/evidence/common.rb'
     - 'lib/acceptance_kit/evidence/red.rb'
     - 'lib/acceptance_kit/runner/evidence_builder.rb'
@@ -105,7 +101,6 @@ Style/Documentation:
     - 'lib/acceptance_kit/cli/prove.rb'
     - 'lib/acceptance_kit/cli/publish_red.rb'
     - 'lib/acceptance_kit/cli/upgrade.rb'
-    - 'lib/acceptance_kit/cli/upgrade_actions.rb'
     - 'lib/acceptance_kit/evidence.rb'
     - 'lib/acceptance_kit/evidence/common.rb'
     - 'lib/acceptance_kit/evidence/green.rb'
@@ -149,4 +144,3 @@ Style/Documentation:
     - 'test/upgrade_modes_test.rb'
     - 'test/upgrade_test.rb'
     - 'test/workflow_test.rb'
-
