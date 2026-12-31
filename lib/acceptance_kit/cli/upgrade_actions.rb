@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "upgrade_file_writer"
 require_relative "upgrade_transaction"
 require_relative "action_revision_resolver"
 require_relative "action_reference"
