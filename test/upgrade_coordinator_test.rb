@@ -100,6 +100,9 @@ class UpgradeCoordinatorTest < Minitest::Test
 
   def test_reports_no_updates_when_all_references_are_current
     coordinator.call
+    command("git", "-C", @root, "add", ".")
+    command("git", "-C", @root, "-c", "user.name=Test",
+            "-c", "user.email=test@example.com", "commit", "-m", "upgrade")
     output, = capture_io { coordinator.call }
 
     assert_includes output, "No updates available."
