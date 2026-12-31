@@ -29,6 +29,30 @@ requires changing only `acceptance_kit.revision` in `.acceptance-kit.yml`.
 The workflow references remain pinned to their stable bootstrap commit; they
 are not the version of the Kit implementation being run.
 
+## Upgrade Acceptance Kit
+
+Run the Kit CLI from the acceptance-suite root. The executable can be in a
+separate checkout:
+
+```sh
+/path/to/acceptance-kit/bin/acceptance-kit upgrade --to main
+```
+
+The command also accepts a tag or a full commit SHA:
+
+```sh
+/path/to/acceptance-kit/bin/acceptance-kit upgrade --to v1.2.0
+/path/to/acceptance-kit/bin/acceptance-kit upgrade --to <COMMIT_SHA>
+```
+
+It resolves the target to a full immutable commit SHA and changes only
+`acceptance_kit.revision` in `.acceptance-kit.yml`. The updated manifest is
+validated before it is written. The command refuses to overwrite a manifest
+with staged, unstaged, or untracked local changes, and leaves commits, pushes,
+and workflow references to the caller. If a branch and tag share a short name,
+use `refs/heads/NAME` or `refs/tags/NAME`. For a fork, pass
+`--repository OWNER/REPO`.
+
 ## Validate contracts
 
 ```sh
