@@ -92,6 +92,21 @@ module AcceptanceKit
     end
   end
 
+  # Locates a unique field in a Psych YAML mapping.
+  module YamlMappingValue
+    def self.fetch(mapping, name)
+      valid = mapping.is_a?(Psych::Nodes::Mapping)
+      raise Error, "manifest #{name} must be a mapping" unless valid
+
+      pairs = mapping.children.each_slice(2).select do |key, _value|
+        key.is_a?(Psych::Nodes::Scalar) && key.value == name
+      end
+      raise Error, "expected one #{name} field" unless pairs.size == 1
+
+      pairs.first.last
+    end
+  end
+
   # Prepares and transactionally applies a revision update to a kit manifest.
   class KitUpgrader
     attr_reader :revision
@@ -184,9 +199,9 @@ module AcceptanceKit
     end
 
     def revision_node(source)
-      document = Psych.parse(source)
-      kit = mapping_value(document&.root, "acceptance_kit")
-      mapping_value(kit, "revision")
+      root = Psych.parse(source)&.root
+      kit = YamlMappingValue.fetch(root, "acceptance_kit")
+      YamlMappingValue.fetch(kit, "revision")
     end
 
     def validate_revision_node(node, current)
@@ -207,17 +222,6 @@ module AcceptanceKit
       ]
     end
 
-    def mapping_value(mapping, name)
-      raise Error, "manifest #{name} must be a mapping" unless
-        mapping.is_a?(Psych::Nodes::Mapping)
-
-      pairs = mapping.children.each_slice(2).select do |key, _value|
-        key.is_a?(Psych::Nodes::Scalar) && key.value == name
-      end
-      raise Error, "expected one #{name} field" unless pairs.size == 1
-
-      pairs.first.last
-    end
   end
 
   # Option parsing and invocation for complete Kit upgrades.

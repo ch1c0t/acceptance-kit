@@ -7,6 +7,20 @@ require "tmpdir"
 # Shared temporary repository and workflow fixtures for Action upgrader tests.
 module ActionUpgraderTestSupport
   SHA = "a" * 40
+  KIT_WORKFLOW_SOURCE = <<~'YAML'.freeze
+    jobs:
+      red:
+        uses: __REPOSITORY__/.github/workflows/red-proof.yml@__SHA__
+      publisher:
+        uses: __REPOSITORY__/.github/workflows/publish-red-proof.yml@__SHA__
+        with:
+          fallback-kit-ref: __SHA__
+      local:
+        uses: ./.github/workflows/local.yml
+      other:
+        uses: example/other/.github/workflows/ci.yml@v1
+  YAML
+
   EXPECTED_CALLS = [
     ["actions/checkout", 4],
     ["ruby/setup-ruby", 3],
@@ -114,20 +128,8 @@ class ActionUpgraderTest < Minitest::Test
   end
 
   def kit_workflow_source
-    repository = "ch1c0t/acceptance-kit"
-    <<~YAML
-      jobs:
-        red:
-          uses: #{repository}/.github/workflows/red-proof.yml@#{SHA}
-        publisher:
-          uses: #{repository}/.github/workflows/publish-red-proof.yml@#{SHA}
-          with:
-            fallback-kit-ref: #{SHA}
-        local:
-          uses: ./.github/workflows/local.yml
-        other:
-          uses: example/other/.github/workflows/ci.yml@v1
-    YAML
+    KIT_WORKFLOW_SOURCE.gsub("__REPOSITORY__", "ch1c0t/acceptance-kit")
+                       .gsub("__SHA__", SHA)
   end
 
   def assert_kit_workflow_pins(updated)

@@ -4,14 +4,25 @@ module AcceptanceKit
   # Rewrites one YAML scalar while retaining its quoting and line suffix.
   class WorkflowScalar
     def self.replace(lines, node, value)
-      raise Error, "workflow reference must be on one line" unless
-        node.start_line == node.end_line
-
+      validate_node(node)
       line = lines.fetch(node.start_line)
-      raw = line.byteslice(
+      scalar = quote(source_scalar(line, node), value)
+      splice(line, node, scalar)
+    end
+
+    def self.validate_node(node)
+      return if node.start_line == node.end_line
+
+      raise Error, "workflow reference must be on one line"
+    end
+
+    def self.source_scalar(line, node)
+      line.byteslice(
         node.start_column, node.end_column - node.start_column
       )
-      scalar = quote(raw, value)
+    end
+
+    def self.splice(line, node, scalar)
       line.byteslice(0, node.start_column) + scalar +
         line.byteslice(node.end_column..-1).to_s
     end

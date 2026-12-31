@@ -34,7 +34,7 @@ module UpgradeCoordinatorTestSupport
   OLD_REVISION = "a" * 40
   NEW_REVISION = "b" * 64
   KIT_REPOSITORY = "ch1c0t/acceptance-kit"
-  WORKFLOW = <<~YAML
+  WORKFLOW = <<~YAML.freeze
     jobs:
       red:
         uses: #{KIT_REPOSITORY}/.github/workflows/red-proof.yml@OLD
