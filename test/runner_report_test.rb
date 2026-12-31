@@ -48,6 +48,7 @@ class RunnerReportTest < Minitest::Test
       manifest.fetch("proofs"), [], [report_proof],
       manifest: manifest, options: options)
     assert_includes report, "gh run download 52883051561"
+    assert_includes report, "--repo ch1c0t/example.acceptance"
     assert_includes report, "--name red-proof-bundle"
     assert_includes report, "bash ./acceptance.red-reproduce.sh"
   end

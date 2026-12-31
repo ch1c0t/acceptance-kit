@@ -9,12 +9,17 @@ module AcceptanceKit
     COMMANDS = [
       ["git", "--version"], ["bundle", "--version"],
       ["bundle", "exec", "rspec", "--version"],
-      ["cmake", "--version"], ["c++", "--version"]
+      ["cmake", "--version"], ["c++", "--version"], ["uname", "-a"]
     ].freeze
 
     def write(root, work)
       FileUtils.mkdir_p(work)
       lines = [
+        "Runner OS: #{ENV.fetch("RUNNER_OS", "local")}",
+        "Runner architecture: #{ENV.fetch("RUNNER_ARCH", RbConfig::CONFIG["arch"])}",
+        "Runner image OS: #{ENV.fetch("ImageOS", "unknown")}",
+        "Runner image version: #{ENV.fetch("ImageVersion", "unknown")}",
+        "OS release: #{os_release}",
         "Ruby: #{RUBY_DESCRIPTION}",
         "Ruby executable: #{RbConfig.ruby}",
         "Ruby platform: #{RUBY_PLATFORM}",
@@ -27,6 +32,14 @@ module AcceptanceKit
       path = File.join(work, "environment.txt")
       File.write(path, lines.join("\n") + "\n")
       path
+    end
+
+    def os_release
+      path = "/etc/os-release"
+      return "unavailable" unless File.file?(path)
+      File.readlines(path).filter do |line|
+        line.match?(/\A(?:NAME|VERSION|VERSION_ID|ID|PRETTY_NAME)=/)
+      end.map(&:strip).join("; ")
     end
 
     def git_format(root)

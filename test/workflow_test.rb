@@ -31,10 +31,15 @@ class WorkflowTest < Minitest::Test
       proof.fetch("env").fetch("ACCEPTANCE_ARTIFACT_NAME")
   end
 
-  def test_red_workflow_pins_ruby_and_uploads_diagnostics
+  def test_red_workflow_pins_the_runner_and_ruby
     trigger = @workflows[0]["on"] || @workflows[0][true]
     inputs = trigger.fetch("workflow_call").fetch("inputs")
     assert_equal "4.1.0", inputs.fetch("ruby-version").fetch("default")
+    assert_equal "ubuntu-26.04",
+      @workflows[0].fetch("jobs").fetch("prove").fetch("runs-on")
+  end
+
+  def test_red_workflow_uploads_diagnostics
     steps = @workflows[0].fetch("jobs").fetch("prove").fetch("steps")
     upload = steps.find { |step| step["uses"] == "actions/upload-artifact@v7" }
     paths = upload.fetch("with").fetch("path")

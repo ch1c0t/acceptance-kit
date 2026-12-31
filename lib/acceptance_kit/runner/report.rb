@@ -114,19 +114,20 @@ module AcceptanceKit
       return [] unless kit && number
       Validation.revision(kit, "Acceptance Kit revision")
       if options.respond_to?(:run_id) && options.run_id
-        return artifact_reproduction(options)
+        return artifact_reproduction(options, manifest)
       end
       local_reproduction(base, head, manifest, options, kit, number)
     end
 
-    def artifact_reproduction(options)
+    def artifact_reproduction(options, manifest)
       artifact = options.respond_to?(:artifact_name) ?
         options.artifact_name : "acceptance-kit-red-proof"
+      suite = manifest.fetch("suite").fetch("repository")
       [
-        "", "## One-command reproduction", "",
+        "", "## Reproduce from the CI artifact", "",
         "Download the workflow artifact, then run its bundled script:",
         "", "~~~sh",
-        "gh run download #{options.run_id} --name #{Shellwords.escape(artifact)} --dir red-proof",
+        "gh run download #{options.run_id} --repo #{Shellwords.escape(suite)} --name #{Shellwords.escape(artifact)} --dir red-proof",
         "(cd red-proof && bash ./acceptance.red-reproduce.sh)",
         "~~~", ""
       ]
