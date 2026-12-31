@@ -28,7 +28,7 @@ class RunnerCommandTest < Minitest::Test
     artifact, report, log = command_paths(dir)
     File.write(artifact, "fixture")
     AcceptanceKit::TestCommand::Request.new(
-      root: dir, config: command_config(artifact),
+      root: dir, config: command_config,
       tests: ["one test.rb", "two.rb"], artifact: artifact,
       report: report, log_path: log
     )
@@ -38,7 +38,7 @@ class RunnerCommandTest < Minitest::Test
     %w[program report.json test.log].map { |name| File.join(dir, name) }
   end
 
-  def command_config(artifact)
+  def command_config
     script = "raise unless File.file?(ENV.fetch('SUBJECT')); " \
       "File.write(ARGV.shift, '{}')"
     { "command" => [RbConfig.ruby, "-e", script, "{report}", "{tests}"],
