@@ -108,7 +108,8 @@ class PublisherTest < Minitest::Test
     add_duplicate_comments(api)
     assert_equal "PUBLISHED", publisher(api).call
     assert_equal [5], api.deleted
-    assert_equal [4, 6], (api.items.map { |item| item["id"] })
+    ids = api.items.map { |item| item["id"] }
+    assert_equal [4, 6], ids
     assert_equal 1, api.updated
   end
 
