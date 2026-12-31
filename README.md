@@ -75,6 +75,8 @@ updates every reference to that revision:
 - Reusable Kit workflows referenced by `jobs.<job>.uses`.
 - `fallback-kit-ref` inputs supplied to those reusable Kit workflows.
 
+The publisher fallback is kept identical to the selected Kit revision so its bootstrap and manifest-selected implementation cannot drift.
+
 The command also updates third-party Actions in workflow steps. Each Action is
 resolved to the newest stable release within its existing major version and
 rewritten as a full commit SHA with a version comment. Local reusable workflow
