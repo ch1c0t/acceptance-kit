@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require "fileutils"
 require "json"
 require_relative "runner/options"
@@ -32,6 +34,7 @@ module AcceptanceKit
         selected.missing.empty?
       return no_tests(changes, selected, root, manifest) if
         selected.proofs.empty?
+
       work = File.expand_path(@options.work_dir, root)
       Reproducer.write(root, @options, manifest)
       prepare(root, manifest.fetch("runner").fetch("setup", []), work)
@@ -46,7 +49,7 @@ module AcceptanceKit
     end
 
     def prepare(root, commands, work = File.join(root,
-      "build/acceptance-proof-work"))
+                                                 "build/acceptance-proof-work"))
       log = File.join(work, "logs", "setup.log")
       commands.each_with_index do |args, index|
         result = Command.capture(args, cwd: root)
@@ -58,8 +61,8 @@ module AcceptanceKit
     end
 
     def verify_head(root)
-      actual = Command.run(["git", "rev-parse", "HEAD"],
-        cwd: root).stdout.strip
+      actual = Command.run(%w[git rev-parse HEAD],
+                           cwd: root).stdout.strip
       raise Error, "checkout does not match --head" unless
         actual == @options.head
     end
@@ -74,13 +77,13 @@ module AcceptanceKit
     def write_evidence(data, root)
       path = File.expand_path(@options.evidence, root)
       FileUtils.mkdir_p(File.dirname(path))
-      File.write(path, JSON.pretty_generate(data) + "\n")
+      File.write(path, "#{JSON.pretty_generate(data)}\n")
     end
 
     def write_report(changes, selection, results, root, manifest)
       MarkdownReport.write(File.expand_path(@options.report, root),
-        @options.base, @options.head, changes, selection.proofs,
-        selection.missing, results, manifest: manifest, options: @options)
+                           @options.base, @options.head, changes, selection.proofs,
+                           selection.missing, results, manifest: manifest, options: @options)
     end
 
     def report_only(changes, selection, root, manifest)

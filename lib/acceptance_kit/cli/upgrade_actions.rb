@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require "open3"
 require "tempfile"
 require "yaml"
@@ -36,6 +38,7 @@ module AcceptanceKit
     def verify(change)
       raise Error, "refusing symlink: #{change.relative_path}" if
         File.symlink?(change.path)
+
       output, error, status = Open3.capture3(
         "git", "-C", @root, "status", "--porcelain",
         "--untracked-files=all", "--", change.relative_path
@@ -64,11 +67,11 @@ module AcceptanceKit
           File.rename(temporary.path, change.path)
           applied << change
         end
-      rescue StandardError => error
+      rescue StandardError => e
         rollback(applied)
-        raise Error, "upgrade failed: #{error.message}"
+        raise Error, "upgrade failed: #{e.message}"
       ensure
-        staged.each { |temporary, _| temporary.close! }
+        staged.each { |temporary, _| temporary.close! } # rubocop:disable Style/HashEachMethods -- staged is an Array of pairs
       end
     end
 
@@ -112,8 +115,11 @@ module AcceptanceKit
     VERSION = /\Av?(\d+)\.(\d+)\.(\d+)\z/
 
     def resolve(repository, major)
-      url = repository.include?("://") || repository.start_with?("/") ?
-        repository : "https://github.com/#{repository}.git"
+      url = if repository.include?("://") || repository.start_with?("/")
+              repository
+            else
+              "https://github.com/#{repository}.git"
+            end
       output, error, status = Open3.capture3("git", "ls-remote", "--tags", url)
       raise Error, "cannot list tags for #{repository}: #{error.strip}" unless
         status.success?
@@ -125,9 +131,11 @@ module AcceptanceKit
       versions = refs.keys.filter_map do |name|
         next unless name.start_with?("refs/tags/")
         next if name.end_with?("^{}")
+
         tag = name.delete_prefix("refs/tags/")
         match = VERSION.match(tag)
         next unless match && match[1].to_i == major
+
         [match.captures.map(&:to_i), tag, name]
       end
       selected = versions.max_by { |numbers, _tag, _ref| numbers }
@@ -168,9 +176,11 @@ module AcceptanceKit
     def prepare_file(path)
       raise Error, "workflow must not be a symlink: #{path}" if
         File.symlink?(path)
+
       original = File.binread(path).force_encoding(Encoding::UTF_8)
       raise Error, "workflow is not valid UTF-8: #{path}" unless
         original.valid_encoding?
+
       nodes = action_nodes(Psych.parse(original)&.root)
       return if nodes.empty?
 
@@ -179,6 +189,7 @@ module AcceptanceKit
         line = lines.fetch(node.start_line)
         reference = parse_reference(node.value, line, node.end_column)
         next unless reference
+
         release = @resolver.resolve(
           reference.fetch(:repository), reference.fetch(:major)
         )
@@ -211,16 +222,18 @@ module AcceptanceKit
         updated: updated,
         summary: summary
       )
-    rescue Psych::Exception => error
-      raise Error, "invalid workflow YAML #{path}: #{error.message}"
+    rescue Psych::Exception => e
+      raise Error, "invalid workflow YAML #{path}: #{e.message}"
     end
 
     def action_nodes(root)
       jobs = mapping_value(root, "jobs")
       return [] unless jobs.is_a?(Psych::Nodes::Mapping)
+
       jobs.children.each_slice(2).flat_map do |_name, job|
         steps = mapping_value(job, "steps")
         next [] unless steps.is_a?(Psych::Nodes::Sequence)
+
         steps.children.filter_map do |step|
           node = mapping_value(step, "uses")
           node if node.is_a?(Psych::Nodes::Scalar)
@@ -230,17 +243,20 @@ module AcceptanceKit
 
     def mapping_value(mapping, name)
       return unless mapping.is_a?(Psych::Nodes::Mapping)
+
       pairs = mapping.children.each_slice(2).select do |key, _value|
         key.is_a?(Psych::Nodes::Scalar) && key.value == name
       end
       raise Error, "duplicate workflow field: #{name}" if pairs.size > 1
+
       pairs.first&.last
     end
 
     def parse_reference(value, line, end_column)
       return if value.start_with?("./", "docker://", "${{")
+
       match = value.match(
-        /\A(?<path>[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)+)@(?<ref>[^ \t]+)\z/
+        %r{\A(?<path>[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)+)@(?<ref>[^ \t]+)\z}
       )
       raise Error, "unsupported Action reference: #{value}" unless match
 
@@ -251,17 +267,18 @@ module AcceptanceKit
       comment = line.byteslice(end_column..-1).to_s
       ref = match[:ref]
       major = action_major(ref, comment, value)
-      {path: match[:path], repository: repository, ref: ref, major: major}
+      { path: match[:path], repository: repository, ref: ref, major: major }
     end
 
     def action_major(ref, comment, value)
       match = if ref.match?(Validation::SHA)
-        comment.match(/#\s*v?(\d+)\.\d+\.\d+\b/)
-      else
-        ref.match(/\Av?(\d+)(?:\.\d+)?(?:\.\d+)?\z/)
-      end
+                comment.match(/#\s*v?(\d+)\.\d+\.\d+\b/)
+              else
+                ref.match(/\Av?(\d+)(?:\.\d+)?(?:\.\d+)?\z/)
+              end
       raise Error, "cannot infer Action major for #{value}; add a version comment" unless
         match
+
       match[1].to_i
     end
 
@@ -270,12 +287,12 @@ module AcceptanceKit
         node.start_column, node.end_column - node.start_column
       )
       scalar = if raw.start_with?('"')
-        %("#{value}")
-      elsif raw.start_with?("'")
-        "'#{value}'"
-      else
-        value
-      end
+                 %("#{value}")
+               elsif raw.start_with?("'")
+                 "'#{value}'"
+               else
+                 value
+               end
       suffix = line.byteslice(node.end_column..-1).to_s
       newline = suffix[/\r?\n\z/].to_s
       tail = suffix.byteslice(0, suffix.bytesize - newline.bytesize)
@@ -284,10 +301,10 @@ module AcceptanceKit
       if comment.start_with?("#")
         current = comment.match(/\A#\s*v?\d+\.\d+\.\d+\b/)
         comment = if current
-          comment.sub(current[0], "# #{version}")
-        else
-          "# #{version}; #{comment.sub(/\A#\s*/, "")}"
-        end
+                    comment.sub(current[0], "# #{version}")
+                  else
+                    "# #{version}; #{comment.sub(/\A#\s*/, "")}"
+                  end
         suffix = "#{spacing}#{comment}#{newline}"
       else
         suffix = " # #{version}#{newline}"
@@ -298,9 +315,9 @@ module AcceptanceKit
 
   class UpgradeCoordinator
     def initialize(target:, manifest: ".acceptance-kit.yml",
-      repository: "ch1c0t/acceptance-kit", root: Dir.pwd, mode: :both,
-      kit_resolver: KitRevisionResolver,
-      action_resolver: ActionRevisionResolver.new)
+                   repository: "ch1c0t/acceptance-kit", root: Dir.pwd, mode: :both,
+                   kit_resolver: KitRevisionResolver,
+                   action_resolver: ActionRevisionResolver.new)
       @target = target
       @manifest = manifest
       @repository = repository

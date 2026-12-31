@@ -1,11 +1,11 @@
+# frozen_string_literal: true
+
 require "optparse"
 
 module AcceptanceKit
   class RunnerOptions
-    attr_reader :root, :manifest, :base, :head, :work_dir
-    attr_reader :evidence, :report, :change_id, :change_url
-    attr_reader :run_id, :run_url, :attempt, :kit_revision
-    attr_reader :artifact_name
+    attr_reader :root, :manifest, :base, :head, :work_dir, :evidence, :report, :change_id, :change_url, :run_id, :run_url, :attempt,
+                :kit_revision, :artifact_name
 
     def initialize(values)
       values.each { |key, value| instance_variable_set("@#{key}", value) }
@@ -17,13 +17,14 @@ module AcceptanceKit
       raise Error, "unexpected arguments" unless args.empty?
       raise Error, "--base and --head are required" unless
         values[:base] && values[:head]
+
       new(values)
-    rescue OptionParser::ParseError => error
-      raise Error, error.message
+    rescue OptionParser::ParseError => e
+      raise Error, e.message
     end
 
     def self.defaults(env)
-      {root: Dir.pwd, manifest: ".acceptance-kit.yml",
+      { root: Dir.pwd, manifest: ".acceptance-kit.yml",
         base: env["BASE_SHA"], head: env["HEAD_SHA"],
         work_dir: "build/acceptance-proof-work",
         evidence: "build/acceptance.red-evidence.json",
@@ -34,8 +35,8 @@ module AcceptanceKit
         run_id: env["GITHUB_RUN_ID"],
         run_url: env["GITHUB_RUN_URL"],
         artifact_name: env.fetch("ACCEPTANCE_ARTIFACT_NAME",
-          "acceptance-kit-red-proof"),
-        attempt: env.fetch("GITHUB_RUN_ATTEMPT", "1")}
+                                 "acceptance-kit-red-proof"),
+        attempt: env.fetch("GITHUB_RUN_ATTEMPT", "1") }
     end
 
     def self.parser(values)

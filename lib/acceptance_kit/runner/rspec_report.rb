@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require "json"
 
 module AcceptanceKit
@@ -6,6 +8,7 @@ module AcceptanceKit
 
     def call(path, command)
       raise Error, "RSpec JSON report is missing" unless File.file?(path)
+
       data = JSON.parse(File.read(path))
       summary = data.fetch("summary")
       total = count(summary, "example_count")
@@ -14,8 +17,8 @@ module AcceptanceKit
       { "process_exit_code" => Command.exit_code(command.status),
         "tests_total" => total, "tests_failed" => failed,
         "failure_messages" => messages }
-    rescue JSON::ParserError, KeyError => error
-      raise Error, "invalid RSpec JSON report: #{error.message}"
+    rescue JSON::ParserError, KeyError => e
+      raise Error, "invalid RSpec JSON report: #{e.message}"
     end
 
     def count(summary, key)

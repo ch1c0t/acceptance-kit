@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 module AcceptanceKit
   module ProofManifest
     module_function
@@ -7,6 +9,7 @@ module AcceptanceKit
       Validation.array(proofs, "proofs").each do |proof|
         id = validate(proof, roots)
         raise Error, "duplicate proof ID: #{id}" if seen.include?(id)
+
         seen << id
       end
     end
@@ -16,6 +19,7 @@ module AcceptanceKit
       id = Validation.string(item.fetch("id"), "proof ID")
       raise Error, "invalid proof ID" unless
         id.match?(/\A[a-z0-9][a-z0-9._-]*\z/)
+
       Validation.string(item.fetch("description"), "description")
       tests(item.fetch("tests"), roots)
       target(item.fetch("known_bad"))
@@ -42,7 +46,7 @@ module AcceptanceKit
     end
 
     def clone_url(value)
-      valid = value.is_a?(String) && value.match?(/\A(?:https|ssh):\/\//)
+      valid = value.is_a?(String) && value.match?(%r{\A(?:https|ssh)://})
       raise Error, "clone_url must use HTTPS or SSH" unless valid
     end
 
@@ -59,13 +63,15 @@ module AcceptanceKit
       code = item.fetch("process_exit_code")
       raise Error, "expected exit code must be nonzero" unless
         code.is_a?(Integer) && !code.zero?
+
       total = Validation.integer(item.fetch("tests_total"), "tests_total",
-        minimum: 1)
+                                 minimum: 1)
       failed = Validation.integer(item.fetch("tests_failed"), "tests_failed",
-        minimum: 1)
+                                  minimum: 1)
       raise Error, "failures exceed tests" if failed > total
+
       parts = Validation.array(item.fetch("failure_contains"), "fragments",
-        minimum: 1)
+                               minimum: 1)
       parts.each { |part| Validation.string(part, "failure fragment") }
       item
     end

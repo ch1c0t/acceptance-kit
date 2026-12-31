@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require_relative "../manifest/proof"
 
 module AcceptanceKit
@@ -7,21 +9,28 @@ module AcceptanceKit
     def validate(data)
       raise Error, "wrong RED evidence schema" unless
         data["schema"] == "acceptance.red.v1"
+
       EvidenceCommon.repository(data, "project")
       suite = EvidenceCommon.pinned(data, "suite")
       change = EvidenceCommon.change(data)
       same = change["repository"] == suite["repository"]
       same &&= change["revision"] == suite["revision"]
       raise Error, "RED change must pin the suite revision" unless same
+
       EvidenceCommon.run(data)
       proofs = Validation.array(data.fetch("proofs"), "proofs", minimum: 1)
       statuses = proofs.map { |proof| validate_proof(proof) }
       ids = proofs.map { |proof| proof.fetch("id") }
       raise Error, "duplicate proof ID" unless ids.uniq == ids
-      status = statuses.all? { |value| value == "verified" } ?
-        "verified" : "failed"
+
+      status = if statuses.all? { |value| value == "verified" }
+                 "verified"
+               else
+                 "failed"
+               end
       raise Error, "RED status does not match results" unless
         data["status"] == status
+
       data
     end
 
@@ -31,12 +40,14 @@ module AcceptanceKit
       tests = Validation.array(item.fetch("tests"), "tests", minimum: 1)
       tests.each { |path| Validation.path(path, "test path") }
       raise Error, "duplicate test path" unless tests.uniq == tests
+
       target = Validation.object(item.fetch("known_bad"), "known_bad")
       Validation.repository(target.fetch("repository"), "target repository")
       Validation.revision(target.fetch("revision"), "target revision")
       status = item.fetch("status")
       raise Error, "invalid proof status" unless
         %w[verified failed].include?(status)
+
       status == "verified" ? verify_result(item) : validate_failure(item)
       status
     end
@@ -44,6 +55,7 @@ module AcceptanceKit
     def validate_failure(proof)
       present = proof.key?("error") || proof.key?("observed")
       raise Error, "failed proof has no diagnostic" unless present
+
       Validation.string(proof["error"], "proof error") if proof.key?("error")
       observed(proof["observed"]) if proof.key?("observed")
     end
@@ -66,6 +78,7 @@ module AcceptanceKit
       total = Validation.integer(item.fetch("tests_total"), "tests_total")
       failed = Validation.integer(item.fetch("tests_failed"), "tests_failed")
       raise Error, "failures exceed tests" if failed > total
+
       messages = Validation.array(item.fetch("failure_messages"), "messages")
       messages.each { |msg| Validation.string(msg, "failure message") }
       item

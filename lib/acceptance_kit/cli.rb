@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require_relative "cli/prove"
 require_relative "cli/publish_red"
 require_relative "cli/upgrade"
@@ -22,11 +24,12 @@ module AcceptanceKit
 
     def validate(validator, args)
       raise Error, "expected one path" unless args.size == 1
+
       validator.load(args.first)
       puts "VALID: #{args.first}"
       0
-    rescue Error, Errno::ENOENT, KeyError => error
-      warn "INVALID: #{error.message}"
+    rescue Error, Errno::ENOENT, KeyError => e
+      warn "INVALID: #{e.message}"
       1
     end
   end

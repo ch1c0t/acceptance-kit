@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require "cgi"
 require_relative "../evidence"
 
@@ -8,7 +10,7 @@ module AcceptanceKit
     REPORT_LIMIT = 40_000
 
     def initialize(api:, repository:, pull_request:, head:, run_id:,
-      evidence:, report:, marker: MARKER)
+                   evidence:, report:, marker: MARKER)
       @api = api
       @repository = repository
       @pull_request = Integer(pull_request)
@@ -18,8 +20,9 @@ module AcceptanceKit
       @report = report
       @marker = marker
       valid = @pull_request.positive? && !@run_id.empty? &&
-        !@marker.empty?
+              !@marker.empty?
       raise Error, "invalid RED publication identity" unless valid
+
       Validation.repository(@repository, "publication repository")
       Validation.revision(@head, "publication head")
     rescue ArgumentError
@@ -28,10 +31,12 @@ module AcceptanceKit
 
     def call
       return "SKIPPED: evidence missing" unless File.file?(@evidence)
+
       data = Evidence.load(@evidence)
       validate_identity(data)
       current = @api.pull_request_head(@repository, @pull_request)
       return "SKIPPED: stale PR head" unless current == @head
+
       publish(data)
       "PUBLISHED"
     end
@@ -70,7 +75,7 @@ module AcceptanceKit
       run = data.fetch("run")
       status = data.fetch("status").upcase
       lines = [@marker, "## Acceptance test RED proof", "",
-        "**Result:** #{status}", "", "**Suite revision:** #{@head}"]
+               "**Result:** #{status}", "", "**Suite revision:** #{@head}"]
       lines << "**Run:** [#{run.fetch("id")}](#{run["url"]})" if run["url"]
       if run["kit_revision"]
         revision = run.fetch("kit_revision")
@@ -79,12 +84,13 @@ module AcceptanceKit
       end
       lines.concat(known_bad_links(data.fetch("proofs")))
       lines.concat(["", "<details>", "<summary>Proof report</summary>",
-        "", "<pre>#{safe_report}</pre>", "", "</details>", ""])
+                    "", "<pre>#{safe_report}</pre>", "", "</details>", ""])
       lines.join("\n")
     end
 
     def known_bad_links(proofs)
       return [] if proofs.empty?
+
       lines = ["", "### Known-bad implementation revisions"]
       proofs.each do |proof|
         target = proof.fetch("known_bad")

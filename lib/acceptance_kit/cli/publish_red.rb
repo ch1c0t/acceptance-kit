@@ -1,9 +1,11 @@
+# frozen_string_literal: true
+
 require "optparse"
 
 module AcceptanceKit
   module CLI
     def self.publish_red(args)
-      values = {marker: RedPublisher::MARKER}
+      values = { marker: RedPublisher::MARKER }
       parser = OptionParser.new do |opts|
         opts.on("--evidence PATH") { |v| values[:evidence] = v }
         opts.on("--report PATH") { |v| values[:report] = v }
@@ -17,6 +19,7 @@ module AcceptanceKit
       end
       parser.parse!(args)
       raise Error, "unexpected arguments" unless args.empty?
+
       %i[evidence report repository pull_request head run_id].each do |key|
         raise Error, "missing --#{key.to_s.tr("_", "-")}" unless
           values[key]
@@ -25,8 +28,8 @@ module AcceptanceKit
       publisher = RedPublisher.new(api: api, **values)
       puts publisher.call
       0
-    rescue Error, KeyError, OptionParser::ParseError, ArgumentError => error
-      warn "RED proof publication failed: #{error.message}"
+    rescue Error, KeyError, OptionParser::ParseError, ArgumentError => e
+      warn "RED proof publication failed: #{e.message}"
       1
     end
   end

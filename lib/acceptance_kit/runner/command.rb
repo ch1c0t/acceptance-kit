@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require "open3"
 
 module AcceptanceKit
@@ -12,6 +14,7 @@ module AcceptanceKit
     def self.run(args, cwd:, env: {})
       result = capture(args, cwd: cwd, env: env)
       return result if result.status.success?
+
       tail = (result.stdout + result.stderr).lines.last(12).join
       raise Error, "command failed: #{args.join(" ")}\n#{tail}"
     end

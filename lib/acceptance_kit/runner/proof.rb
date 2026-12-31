@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 module AcceptanceKit
   class ProofRun
     def initialize(root, work, runner, fixtures)
@@ -12,13 +14,13 @@ module AcceptanceKit
       artifact = @fixtures.build(proof)
       report = report_path(proof)
       command = TestCommand.call(@root, @runner,
-        proof.fetch("tests"), artifact, report,
-        log_path: test_log_path(proof))
+                                 proof.fetch("tests"), artifact, report,
+                                 log_path: test_log_path(proof))
       observed = RSpecReport.call(report, command)
       ProofVerifier.call(observed, proof.fetch("expected"))
       result(proof, "verified", observed, nil)
-    rescue StandardError => error
-      result(proof, "failed", observed, error.message)
+    rescue StandardError => e
+      result(proof, "failed", observed, e.message)
     end
 
     def report_path(proof)
@@ -37,9 +39,9 @@ module AcceptanceKit
     def result(proof, status, observed, error)
       target = proof.fetch("known_bad")
       known_bad = target.slice("repository", "revision")
-      data = {"id" => proof.fetch("id"), "tests" => proof.fetch("tests"),
-        "status" => status, "known_bad" => known_bad,
-        "expected" => proof.fetch("expected")}
+      data = { "id" => proof.fetch("id"), "tests" => proof.fetch("tests"),
+               "status" => status, "known_bad" => known_bad,
+               "expected" => proof.fetch("expected") }
       data["observed"] = observed if observed
       data["error"] = error if error
       data

@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require_relative "test_helper"
 require "fileutils"
 require "open3"
@@ -12,13 +14,13 @@ class GemPackageTest < Minitest::Test
       FileUtils.mkdir_p(suite)
 
       run_command("gem", "build", "acceptance-kit.gemspec",
-        "--output", package, chdir: ROOT)
+                  "--output", package, chdir: ROOT)
       assert File.file?(package)
 
-      env = {"GEM_HOME" => gem_home, "GEM_PATH" => gem_home}
+      env = { "GEM_HOME" => gem_home, "GEM_PATH" => gem_home }
       run_command(env, "gem", "install", "--local",
-        "--install-dir", gem_home, "--no-document", package,
-        chdir: directory)
+                  "--install-dir", gem_home, "--no-document", package,
+                  chdir: directory)
       installed = File.join(
         gem_home, "gems", "acceptance-kit-#{AcceptanceKit::VERSION}"
       )
@@ -30,7 +32,7 @@ class GemPackageTest < Minitest::Test
         File.join(suite, ".acceptance-kit.yml")
       )
       output = run_command(env, File.join(gem_home, "bin", "acceptance-kit"),
-        "validate-manifest", ".acceptance-kit.yml", chdir: suite)
+                           "validate-manifest", ".acceptance-kit.yml", chdir: suite)
       assert_includes output, "VALID: .acceptance-kit.yml"
     end
   end

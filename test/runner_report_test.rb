@@ -1,11 +1,13 @@
+# frozen_string_literal: true
+
 require "tmpdir"
 
 class RunnerReportTest < Minitest::Test
   def test_parses_rspec_json_failure_messages
     Dir.mktmpdir do |dir|
       path = File.join(dir, "report.json")
-      data = {"summary" => {"example_count" => 2, "failure_count" => 1},
-        "examples" => [{"exception" => {"message" => "expected output"}}]}
+      data = { "summary" => { "example_count" => 2, "failure_count" => 1 },
+               "examples" => [{ "exception" => { "message" => "expected output" } }] }
       File.write(path, JSON.generate(data))
       status = Struct.new(:exitstatus, :termsig).new(1, nil)
       command = AcceptanceKit::Command::Result.new("", "", status)
@@ -21,18 +23,20 @@ class RunnerReportTest < Minitest::Test
     proof = report_proof
     options = Struct.new(:kit_revision, :change_url, :manifest).new(
       "b" * 64, "https://github.com/ch1c0t/example.acceptance/pull/24",
-      ".acceptance-kit.yml")
+      ".acceptance-kit.yml"
+    )
     report = AcceptanceKit::MarkdownReport.render(
       "c" * 40, "d" * 40, ["spec/acceptance/signals_spec.rb"],
       manifest.fetch("proofs"), [], [proof],
-      manifest: manifest, options: options)
-    url = "https://github.com/ch1c0t/example/commit/" + ("a" * 40)
+      manifest: manifest, options: options
+    )
+    url = "https://github.com/ch1c0t/example/commit/#{"a" * 40}"
     assert_includes report, url
     assert_includes report, "Observed: exit"
     assert_includes report, "expected failure"
     assert_includes report, "refs/pull/24/head"
     assert_includes report, "init.defaultObjectFormat=sha256"
-    assert_includes report, "checkout --detach " + ("b" * 64)
+    assert_includes report, "checkout --detach #{"b" * 64}"
     assert_includes report, "bundle install"
     assert_includes report, "make all"
     assert_includes report, "logs/signals.default-disposition.test.log"
@@ -41,13 +45,15 @@ class RunnerReportTest < Minitest::Test
   def test_renders_download_instructions_for_ci_artifact
     manifest = report_manifest
     options = Struct.new(:kit_revision, :change_url, :manifest,
-      :run_id, :artifact_name).new(
-        "b" * 64, "https://github.com/ch1c0t/example.acceptance/pull/24",
-        ".acceptance-kit.yml", "52883051561", "red-proof-bundle")
+                         :run_id, :artifact_name).new(
+                           "b" * 64, "https://github.com/ch1c0t/example.acceptance/pull/24",
+                           ".acceptance-kit.yml", "52883051561", "red-proof-bundle"
+                         )
     report = AcceptanceKit::MarkdownReport.render(
       "c" * 40, "d" * 40, ["spec/acceptance/signals_spec.rb"],
       manifest.fetch("proofs"), [], [report_proof],
-      manifest: manifest, options: options)
+      manifest: manifest, options: options
+    )
     assert_includes report, "gh run download 52883051561"
     assert_includes report, "--repo ch1c0t/example.acceptance"
     assert_includes report, "--name red-proof-bundle"
@@ -63,25 +69,24 @@ class RunnerReportTest < Minitest::Test
   private
 
   def report_manifest
-    {"suite" => {"repository" => "ch1c0t/example.acceptance"},
+    { "suite" => { "repository" => "ch1c0t/example.acceptance" },
       "proofs" => [{
         "id" => "signals.default-disposition",
         "tests" => ["spec/acceptance/signals_spec.rb"],
-        "known_bad" => {"repository" => "ch1c0t/example",
-          "revision" => "a" * 40, "build" => [["make", "all"]],
-          "artifact" => "build/example"},
-        "expected" => {"process_exit_code" => 1, "tests_total" => 1,
-          "tests_failed" => 1, "failure_contains" => ["expected failure"]}
+        "known_bad" => { "repository" => "ch1c0t/example",
+                         "revision" => "a" * 40, "build" => [%w[make all]],
+                         "artifact" => "build/example" },
+        "expected" => { "process_exit_code" => 1, "tests_total" => 1,
+                        "tests_failed" => 1, "failure_contains" => ["expected failure"] }
       }],
-      "runner" => {"setup" => [["bundle", "install"]],
-        "command" => ["bundle", "exec", "rspec", "{tests}", "{report}"],
-        "environment" => {"SUBJECT" => "{artifact}"}}
-    }
+      "runner" => { "setup" => [%w[bundle install]],
+                    "command" => ["bundle", "exec", "rspec", "{tests}", "{report}"],
+                    "environment" => { "SUBJECT" => "{artifact}" } } }
   end
 
   def report_proof
-    {"id" => "signals.default-disposition", "status" => "verified",
-      "observed" => {"process_exit_code" => 1, "tests_total" => 1,
-        "tests_failed" => 1, "failure_messages" => ["expected failure"]}}
+    { "id" => "signals.default-disposition", "status" => "verified",
+      "observed" => { "process_exit_code" => 1, "tests_total" => 1,
+                      "tests_failed" => 1, "failure_messages" => ["expected failure"] } }
   end
 end

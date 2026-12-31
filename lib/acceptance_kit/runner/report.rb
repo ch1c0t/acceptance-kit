@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require "fileutils"
 require "json"
 require "shellwords"
@@ -8,16 +10,16 @@ module AcceptanceKit
     module_function
 
     def write(path, base, head, changes, selected, missing, results,
-      manifest:, options:)
+              manifest:, options:)
       FileUtils.mkdir_p(File.dirname(path))
       File.write(path, render(base, head, changes, selected, missing,
-        results, manifest: manifest, options: options))
+                              results, manifest: manifest, options: options))
     end
 
     def render(base, head, changes, selected, missing, results,
-      manifest:, options:)
+               manifest:, options:)
       lines = ["# RED proof report", "", "Base: #{inline(base)}",
-        "Head: #{inline(head)}", "", "Changed paths: #{changes.size}", ""]
+               "Head: #{inline(head)}", "", "Changed paths: #{changes.size}", ""]
       lines.concat(selection(selected, missing))
       definitions = manifest.fetch("proofs").to_h do |proof|
         [proof.fetch("id"), proof]
@@ -28,21 +30,22 @@ module AcceptanceKit
       end
       unless results.empty?
         lines.concat(commands("Runner setup",
-          manifest.fetch("runner").fetch("setup", [])))
+                              manifest.fetch("runner").fetch("setup", [])))
         lines.concat([
-          "", "Environment: #{inline("build/acceptance-proof-work/environment.txt")}",
-          "Diagnostic index: #{inline("build/acceptance-proof-work/diagnostics.json")}",
-          "Diagnostic paths below are relative to that directory.",
-          "Reproduction script: #{inline("build/acceptance.red-reproduce.sh")}"
-        ])
+                       "", "Environment: #{inline("build/acceptance-proof-work/environment.txt")}",
+                       "Diagnostic index: #{inline("build/acceptance-proof-work/diagnostics.json")}",
+                       "Diagnostic paths below are relative to that directory.",
+                       "Reproduction script: #{inline("build/acceptance.red-reproduce.sh")}"
+                     ])
         lines.concat(reproduction(base, head, manifest, options))
       end
-      lines.join("\n") + "\n"
+      "#{lines.join("\n")}\n"
     end
 
     def selection(selected, missing)
       return ["No registered acceptance tests changed.", ""] if
         selected.empty? && missing.empty?
+
       lines = ["Selected proofs: #{selected.size}"]
       missing.each { |path| lines << "- FAIL: no proof for #{inline(path)}" }
       lines << ""
@@ -56,9 +59,9 @@ module AcceptanceKit
       url = "https://github.com/#{repo}/commit/#{revision}"
       name = slug(proof.fetch("id"))
       lines = ["## #{proof.fetch("id")}", "",
-        "**#{proof.fetch("status").upcase}**", "",
-        "Known-bad implementation: [#{repo}@#{revision}](#{url})", "",
-        "Test paths:"]
+               "**#{proof.fetch("status").upcase}**", "",
+               "Known-bad implementation: [#{repo}@#{revision}](#{url})", "",
+               "Test paths:"]
       spec.fetch("tests").each { |path| lines << "- #{inline(path)}" }
       expected(lines, spec.fetch("expected"))
       observed(lines, proof["observed"])
@@ -91,6 +94,7 @@ module AcceptanceKit
 
     def observed(lines, data)
       return unless data
+
       lines << ""
       lines << "Observed: exit #{inline(data.fetch("process_exit_code"))};"
       lines << "RSpec #{data.fetch("tests_total")} examples,"
@@ -103,6 +107,7 @@ module AcceptanceKit
 
     def commands(label, list)
       return [] if list.empty?
+
       lines = ["", "#{label} commands:"]
       list.each { |args| lines << "- #{inline(Shellwords.join(args))}" }
       lines
@@ -112,16 +117,19 @@ module AcceptanceKit
       kit = options.kit_revision
       number = pull_request_number(options.change_url)
       return [] unless kit && number
+
       Validation.revision(kit, "Acceptance Kit revision")
-      if options.respond_to?(:run_id) && options.run_id
-        return artifact_reproduction(options, manifest)
-      end
+      return artifact_reproduction(options, manifest) if options.respond_to?(:run_id) && options.run_id
+
       local_reproduction(base, head, manifest, options, kit, number)
     end
 
     def artifact_reproduction(options, manifest)
-      artifact = options.respond_to?(:artifact_name) ?
-        options.artifact_name : "acceptance-kit-red-proof"
+      artifact = if options.respond_to?(:artifact_name)
+                   options.artifact_name
+                 else
+                   "acceptance-kit-red-proof"
+                 end
       suite = manifest.fetch("suite").fetch("repository")
       [
         "", "## Reproduce from the CI artifact", "",

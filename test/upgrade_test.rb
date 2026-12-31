@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require_relative "test_helper"
 require "open3"
 require "fileutils"
@@ -23,12 +25,12 @@ class KitRevisionResolverTest < Minitest::Test
     File.write(File.join(@work, "README.md"), "kit\n")
     command("git", "-C", @work, "add", "README.md")
     command("git", "-C", @work, "-c", "user.name=Test",
-      "-c", "user.email=test@example.com", "commit", "-m", "fixture")
+            "-c", "user.email=test@example.com", "commit", "-m", "fixture")
     command("git", "-C", @work, "remote", "add", "origin", @remote)
     command("git", "-C", @work, "push", "--quiet", "origin", "main")
     @revision = command("git", "-C", @work, "rev-parse", "HEAD")
     command("git", "-C", @work, "-c", "user.name=Test",
-      "-c", "user.email=test@example.com", "tag", "-a", "v1.0", "-m", "v1.0")
+            "-c", "user.email=test@example.com", "tag", "-a", "v1.0", "-m", "v1.0")
     command("git", "-C", @work, "push", "--quiet", "origin", "v1.0")
   end
 
@@ -38,17 +40,17 @@ class KitRevisionResolverTest < Minitest::Test
 
   def test_resolves_branch
     assert_equal @revision,
-      AcceptanceKit::KitRevisionResolver.resolve(@remote, "main")
+                 AcceptanceKit::KitRevisionResolver.resolve(@remote, "main")
   end
 
   def test_resolves_annotated_tag_to_commit
     assert_equal @revision,
-      AcceptanceKit::KitRevisionResolver.resolve(@remote, "v1.0")
+                 AcceptanceKit::KitRevisionResolver.resolve(@remote, "v1.0")
   end
 
   def test_resolves_full_commit_sha
     assert_equal @revision,
-      AcceptanceKit::KitRevisionResolver.resolve(@remote, @revision)
+                 AcceptanceKit::KitRevisionResolver.resolve(@remote, @revision)
   end
 
   def test_resolves_sha256_commit
@@ -56,19 +58,19 @@ class KitRevisionResolverTest < Minitest::Test
     remote = File.join(root, "kit.git")
     work = File.join(root, "work")
     command("git", "init", "--bare", "--quiet",
-      "--object-format=sha256", remote)
+            "--object-format=sha256", remote)
     command("git", "init", "--quiet", "--object-format=sha256",
-      "--initial-branch=main", work)
+            "--initial-branch=main", work)
     File.write(File.join(work, "README.md"), "kit\\n")
     command("git", "-C", work, "add", "README.md")
     command("git", "-C", work, "-c", "user.name=Test",
-      "-c", "user.email=test@example.com", "commit", "-m", "fixture")
+            "-c", "user.email=test@example.com", "commit", "-m", "fixture")
     command("git", "-C", work, "remote", "add", "origin", remote)
     command("git", "-C", work, "push", "--quiet", "origin", "main")
     revision = command("git", "-C", work, "rev-parse", "HEAD")
     assert_equal 64, revision.size
     assert_equal revision,
-      AcceptanceKit::KitRevisionResolver.resolve(remote, revision)
+                 AcceptanceKit::KitRevisionResolver.resolve(remote, revision)
   ensure
     FileUtils.remove_entry(root) if root
   end
@@ -86,6 +88,7 @@ class KitRevisionResolverTest < Minitest::Test
   def command(*args)
     output, error, status = Open3.capture3(*args)
     raise error unless status.success?
+
     output.strip
   end
 end
@@ -99,9 +102,9 @@ class KitUpgraderTest < Minitest::Test
     command("git", "init", "--quiet", @root)
     command("git", "-C", @root, "add", ".acceptance-kit.yml")
     command("git", "-C", @root, "-c", "user.name=Test",
-      "-c", "user.email=test@example.com", "commit", "-m", "manifest")
+            "-c", "user.email=test@example.com", "commit", "-m", "manifest")
     @current = AcceptanceKit::Manifest.load(@path)
-      .fetch("acceptance_kit").fetch("revision")
+                                      .fetch("acceptance_kit").fetch("revision")
     @next_revision = "b" * @current.size
   end
 
@@ -119,7 +122,7 @@ class KitUpgraderTest < Minitest::Test
     end
     assert_equal expected, File.read(@path)
     assert_equal @next_revision,
-      AcceptanceKit::Manifest.load(@path).dig("acceptance_kit", "revision")
+                 AcceptanceKit::Manifest.load(@path).dig("acceptance_kit", "revision")
   end
 
   def test_preserves_quotes_and_trailing_comment
@@ -142,7 +145,6 @@ class KitUpgraderTest < Minitest::Test
     assert_equal original, File.read(@path)
   end
 
-
   def test_refuses_to_overwrite_a_staged_manifest
     File.write(@path, "#{@source}# staged change\\n")
     command("git", "-C", @root, "add", ".acceptance-kit.yml")
@@ -152,9 +154,9 @@ class KitUpgraderTest < Minitest::Test
 
   def test_refuses_an_untracked_manifest
     command("git", "-C", @root, "rm", "--cached", "--quiet",
-      ".acceptance-kit.yml")
+            ".acceptance-kit.yml")
     command("git", "-C", @root, "-c", "user.name=Test",
-      "-c", "user.email=test@example.com", "commit", "-m", "remove manifest")
+            "-c", "user.email=test@example.com", "commit", "-m", "remove manifest")
     error = assert_raises(AcceptanceKit::Error) { upgrader.call }
     assert_includes error.message, "local changes"
     assert File.file?(@path)
@@ -181,12 +183,13 @@ class KitUpgraderTest < Minitest::Test
   def commit_manifest
     command("git", "-C", @root, "add", ".acceptance-kit.yml")
     command("git", "-C", @root, "-c", "user.name=Test",
-      "-c", "user.email=test@example.com", "commit", "-m", "quoted manifest")
+            "-c", "user.email=test@example.com", "commit", "-m", "quoted manifest")
   end
 
   def command(*args)
     output, error, status = Open3.capture3(*args)
     raise error unless status.success?
+
     output.strip
   end
 end

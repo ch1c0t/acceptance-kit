@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require "rbconfig"
 require "tmpdir"
 
@@ -19,7 +21,7 @@ class RunnerCommandTest < Minitest::Test
         "File.write(ARGV.shift, '{}')"
       config = {
         "command" => [RbConfig.ruby, "-e", script, "{report}", "{tests}"],
-        "environment" => {"SUBJECT" => "{artifact}"}
+        "environment" => { "SUBJECT" => "{artifact}" }
       }
       result = AcceptanceKit::TestCommand.call(
         dir, config, ["one test.rb", "two.rb"], artifact, report,

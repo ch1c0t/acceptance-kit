@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require_relative "test_helper"
 require "fileutils"
 require "tmpdir"
@@ -24,8 +26,8 @@ class PublisherTest < Minitest::Test
 
     def create_comment(_repository, _number, body)
       @created += 1
-      @items << {"id" => 7, "body" => body,
-        "user" => {"login" => "github-actions[bot]"}}
+      @items << { "id" => 7, "body" => body,
+                  "user" => { "login" => "github-actions[bot]" } }
     end
 
     def update_comment(_repository, id, body)
@@ -44,7 +46,7 @@ class PublisherTest < Minitest::Test
     @evidence = File.join(@dir, "evidence.json")
     @report = File.join(@dir, "report.md")
     @data = JSON.parse(File.read(File.join(ROOT,
-      "examples/red-evidence.json")))
+                                           "examples/red-evidence.json")))
     @repository = "ch1c0t/example-service.acceptance"
     @head = @data.fetch("suite").fetch("revision")
     @data["suite"]["repository"] = @repository
@@ -61,8 +63,8 @@ class PublisherTest < Minitest::Test
 
   def publisher(api)
     AcceptanceKit::RedPublisher.new(api: api,
-      repository: @repository, pull_request: 12, head: @head,
-      run_id: "123", evidence: @evidence, report: @report)
+                                    repository: @repository, pull_request: 12, head: @head,
+                                    run_id: "123", evidence: @evidence, report: @report)
   end
 
   def test_publishes_and_updates_one_bot_comment
@@ -72,9 +74,9 @@ class PublisherTest < Minitest::Test
     assert_includes api.items[0]["body"], "VERIFIED"
     assert_includes api.items[0]["body"], "&lt;script&gt;"
     assert_includes api.items[0]["body"],
-      "https://github.com/ch1c0t/example-service/commit/#{"a" * 40}"
+                    "https://github.com/ch1c0t/example-service/commit/#{"a" * 40}"
     assert_includes api.items[0]["body"],
-      "https://github.com/ch1c0t/acceptance-kit/commit/#{"b" * 40}"
+                    "https://github.com/ch1c0t/acceptance-kit/commit/#{"b" * 40}"
     assert_equal "PUBLISHED", publisher(api).call
     assert_equal 1, api.created
     assert_equal 1, api.updated
@@ -87,25 +89,25 @@ class PublisherTest < Minitest::Test
     assert_equal 0, api.created
     assert_equal 1, api.updated
     assert_includes api.items[0]["body"],
-      AcceptanceKit::RedPublisher::MARKER
+                    AcceptanceKit::RedPublisher::MARKER
   end
 
   def test_collapses_duplicate_legacy_red_proof_comments
     api = FakeAPI.new(@head)
     api.items.concat([legacy_comment(4), legacy_comment(5)])
-    api.items << {"id" => 6, "body" => "Other bot message",
-      "user" => {"login" => "github-actions[bot]"}}
+    api.items << { "id" => 6, "body" => "Other bot message",
+                   "user" => { "login" => "github-actions[bot]" } }
     assert_equal "PUBLISHED", publisher(api).call
     assert_equal [5], api.deleted
-    assert_equal [4, 6], (api.items.map { |item| item["id"] })
+    assert_equal([4, 6], api.items.map { |item| item["id"] })
     assert_equal 1, api.updated
   end
 
   def test_does_not_adopt_an_unrelated_bot_comment
     api = FakeAPI.new(@head)
-    api.items << {"id" => 5, "body" =>
+    api.items << { "id" => 5, "body" =>
       "## Interpretation\n## Phase status",
-      "user" => {"login" => "github-actions[bot]"}}
+                   "user" => { "login" => "github-actions[bot]" } }
     assert_equal "PUBLISHED", publisher(api).call
     assert_equal 1, api.created
     assert_equal 0, api.updated
@@ -114,9 +116,9 @@ class PublisherTest < Minitest::Test
 
   def test_does_not_overwrite_a_user_comment_with_the_marker
     api = FakeAPI.new(@head)
-    api.items << {"id" => 5, "body" =>
+    api.items << { "id" => 5, "body" =>
       "<!-- acceptance-kit-red-proof --> user text",
-      "user" => {"login" => "contributor"}}
+                   "user" => { "login" => "contributor" } }
     assert_equal "PUBLISHED", publisher(api).call
     assert_equal 1, api.created
     assert_equal 0, api.updated
@@ -139,7 +141,7 @@ class PublisherTest < Minitest::Test
   def test_skips_when_evidence_is_missing
     File.delete(@evidence)
     assert_equal "SKIPPED: evidence missing",
-      publisher(FakeAPI.new(@head)).call
+                 publisher(FakeAPI.new(@head)).call
   end
 
   private
@@ -153,7 +155,7 @@ class PublisherTest < Minitest::Test
       "- Tested commit: abc1234",
       "## Evidence links"
     ].join("\n")
-    {"id" => id, "body" => body,
-      "user" => {"login" => "github-actions[bot]"}}
+    { "id" => id, "body" => body,
+      "user" => { "login" => "github-actions[bot]" } }
   end
 end

@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require_relative "test_helper"
 require "tmpdir"
 
@@ -10,7 +12,7 @@ class RunnerSetupTest < Minitest::Test
       runner.prepare(root, [command])
       assert_equal "ready", File.read(path)
       log = File.join(root, "build", "acceptance-proof-work",
-        "logs", "setup.log")
+                      "logs", "setup.log")
       assert_includes File.read(log), "setup 1"
     end
   end

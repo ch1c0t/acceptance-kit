@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require_relative "test_helper"
 require "fileutils"
 require "tmpdir"
@@ -8,7 +10,7 @@ class RunnerFixtureTest < Minitest::Test
       source = source_repo(dir)
       target = target(source, commit(source))
       fixture = AcceptanceKit::Fixture.new(File.join(dir, "work"))
-      proof = {"id" => "fixture.one", "known_bad" => target}
+      proof = { "id" => "fixture.one", "known_bad" => target }
       binary = fixture.build(proof)
       assert File.executable?(binary)
       assert_equal binary, fixture.build(proof)
@@ -21,7 +23,7 @@ class RunnerFixtureTest < Minitest::Test
     Dir.mktmpdir do |dir|
       source = source_repo(dir, format: "sha256")
       target = target(source, commit(source))
-      proof = {"id" => "fixture.sha256", "known_bad" => target}
+      proof = { "id" => "fixture.sha256", "known_bad" => target }
       binary = AcceptanceKit::Fixture.new(
         File.join(dir, "work")
       ).build(proof)
@@ -46,10 +48,10 @@ class RunnerFixtureTest < Minitest::Test
   end
 
   def target(source, revision)
-    {"repository" => "owner/project",
+    { "repository" => "owner/project",
       "clone_url" => "file://#{source}", "revision" => revision,
       "build" => [["mkdir", "-p", "out"], ["touch", "out/app"],
-        ["chmod", "+x", "out/app"]], "artifact" => "out/app"}
+                  ["chmod", "+x", "out/app"]], "artifact" => "out/app" }
   end
 
   def git(*args)

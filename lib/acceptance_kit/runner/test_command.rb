@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require "fileutils"
 require_relative "command_log"
 
@@ -21,6 +23,7 @@ module AcceptanceKit
 
     def expand(arg, tests, artifact, report)
       return tests if arg == "{tests}"
+
       [arg.gsub("{artifact}", artifact).gsub("{report}", report)]
     end
   end

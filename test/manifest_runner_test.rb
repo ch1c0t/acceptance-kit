@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require_relative "test_helper"
 
 class ManifestRunnerTest < Minitest::Test
@@ -9,13 +11,13 @@ class ManifestRunnerTest < Minitest::Test
 
   def test_accepts_runner_adapter
     assert_equal "rspec-json-v1",
-      AcceptanceKit::Manifest.validate(@data).fetch("runner").fetch("adapter")
+                 AcceptanceKit::Manifest.validate(@data).fetch("runner").fetch("adapter")
   end
 
   def test_accepts_root_setup_commands
-    @data["runner"]["setup"] = [["bundle", "install"]]
-    assert_equal [["bundle", "install"]],
-      AcceptanceKit::Manifest.validate(@data).fetch("runner").fetch("setup")
+    @data["runner"]["setup"] = [%w[bundle install]]
+    assert_equal [%w[bundle install]],
+                 AcceptanceKit::Manifest.validate(@data).fetch("runner").fetch("setup")
   end
 
   def test_rejects_empty_setup_command

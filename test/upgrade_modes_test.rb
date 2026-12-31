@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require_relative "test_helper"
 require "open3"
 require "fileutils"
@@ -41,9 +43,9 @@ class UpgradeModesTest < Minitest::Test
     command("git", "init", "--quiet", @root)
     command("git", "-C", @root, "add", ".")
     command("git", "-C", @root, "-c", "user.name=Test",
-      "-c", "user.email=test@example.com", "commit", "-m", "fixture")
+            "-c", "user.email=test@example.com", "commit", "-m", "fixture")
     @current = AcceptanceKit::Manifest.load(@manifest)
-      .dig("acceptance_kit", "revision")
+                                      .dig("acceptance_kit", "revision")
   end
 
   def teardown
@@ -74,8 +76,8 @@ class UpgradeModesTest < Minitest::Test
   def test_rejects_both_only_flags
     _output, error = capture_io do
       assert_equal 1, AcceptanceKit::CLI.call([
-        "upgrade", "--to", "main", "--only-kit", "--only-actions"
-      ])
+                                                "upgrade", "--to", "main", "--only-kit", "--only-actions"
+                                              ])
     end
     assert_includes error, "mutually exclusive"
   end
@@ -95,6 +97,7 @@ class UpgradeModesTest < Minitest::Test
   def command(*args)
     output, error, status = Open3.capture3(*args)
     raise error unless status.success?
+
     output.strip
   end
 end
