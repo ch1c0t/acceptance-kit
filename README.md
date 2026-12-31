@@ -55,7 +55,9 @@ bundle exec rubocop
 ```
 
 RuboCop is a development-only dependency and is not included in the gem's
-runtime dependencies.
+runtime dependencies. The initial policy checks lint and security issues and
+preserves the repository's double-quote convention without applying a
+repository-wide formatting rewrite.
 
 ## Upgrade the Kit and GitHub Actions
 
