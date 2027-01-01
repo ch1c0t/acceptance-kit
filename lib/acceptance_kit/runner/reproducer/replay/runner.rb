@@ -30,6 +30,7 @@ module AcceptanceKit
       minimum = Gem::Version.new(@config.fetch("minimum_gem_version"))
       installed = Gem::Version.new(VERSION)
       raise Error, "Install acceptance-kit >= #{minimum}" if installed < minimum
+
       verify_git
     end
 
