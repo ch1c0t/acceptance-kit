@@ -64,6 +64,7 @@ module PublisherTestSupport
     assert_includes body, "artifacts/42"
     assert_includes body, "artifacts/41"
   end
+
   def assert_second_publication(api)
     assert_equal "PUBLISHED", publisher(api).call
     assert_equal 1, api.created
