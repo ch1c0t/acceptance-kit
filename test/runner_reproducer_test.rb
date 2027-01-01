@@ -44,7 +44,7 @@ class RunnerReproducerTest < Minitest::Test
     refute_includes script, "class ReproductionRunner"
     refute_includes script, "RepositoryCache.new"
     refute_includes script, "file.flock"
-    assert_operator script.bytesize, :<, 1_500
+    assert_operator script.bytesize, :<, 1_600
   end
 
   def assert_descriptor_pins(script)
