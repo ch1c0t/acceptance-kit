@@ -29,7 +29,7 @@ module AcceptanceKit
           end
           exit AcceptanceKit::Reproducer.replay(descriptor)
         rescue AcceptanceKit::Error, JSON::ParserError, KeyError, SystemCallError => error
-          warn "RED reproduction failed: #{error.message}"
+          warn "RED reproduction failed: \#{error.message}"
           exit 1
         end
       RUBY
