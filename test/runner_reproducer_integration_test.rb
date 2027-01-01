@@ -67,7 +67,8 @@ class RunnerReproducerIntegrationTest < Minitest::Test
     {
       "ACCEPTANCE_KIT_CACHE_HOME" => cache_home,
       "ACCEPTANCE_REPRODUCE_DIR" => workspace,
-      "ACCEPTANCE_REPRODUCE_PROOF" => "proof.one"
+      "ACCEPTANCE_REPRODUCE_PROOF" => "proof.one",
+      "RUBYLIB" => File.expand_path("../lib", __dir__)
     }
   end
 
