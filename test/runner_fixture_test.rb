@@ -2,6 +2,7 @@
 
 require_relative "test_helper"
 require "fileutils"
+require "open3"
 require "tmpdir"
 
 # Tests creation and caching of pinned known-bad fixtures.
@@ -10,7 +11,7 @@ class RunnerFixtureTest < Minitest::Test
     Dir.mktmpdir { |dir| assert_cached_fixture(dir) }
   end
 
-  def test_clones_sha256_known_bad_repositories
+  def test_checks_out_sha256_known_bad_repositories
     Dir.mktmpdir do |dir|
       source = source_repo(dir, format: "sha256")
       target = target(source, commit(source))
@@ -19,6 +20,31 @@ class RunnerFixtureTest < Minitest::Test
         File.join(dir, "work")
       ).build(proof)
       assert File.executable?(binary)
+      root = File.dirname(File.dirname(binary))
+      assert_equal "sha256", git("-C", root, "rev-parse",
+                                 "--show-object-format")
+    end
+  end
+
+  def test_reuses_bare_repository_across_runner_invocations
+    Dir.mktmpdir do |dir|
+      source = source_repo(dir)
+      target = target(source, commit(source))
+      proof = { "id" => "fixture.shared", "known_bad" => target }
+      cache = AcceptanceKit::RepositoryCache.new(
+        cache_root: File.join(dir, "cache"),
+        state_root: File.join(dir, "state")
+      )
+      first = AcceptanceKit::Fixture.new(
+        File.join(dir, "first"), repository_cache: cache
+      ).build(proof)
+      second = AcceptanceKit::Fixture.new(
+        File.join(dir, "second"), repository_cache: cache
+      ).build(proof)
+      first_root = File.dirname(File.dirname(first))
+      second_root = File.dirname(File.dirname(second))
+      assert_equal common_dir(first_root), common_dir(second_root)
+      assert File.executable?(second)
     end
   end
 
@@ -47,7 +73,7 @@ class RunnerFixtureTest < Minitest::Test
   end
 
   def commit(source)
-    IO.popen(["git", "-C", source, "rev-parse", "HEAD"], &:read).strip
+    git("-C", source, "rev-parse", "HEAD")
   end
 
   def target(source, revision)
@@ -57,7 +83,13 @@ class RunnerFixtureTest < Minitest::Test
                   ["chmod", "+x", "out/app"]], "artifact" => "out/app" }
   end
 
+  def common_dir(path)
+    git("-C", path, "rev-parse", "--git-common-dir")
+  end
+
   def git(*args)
-    system("git", *args, exception: true, out: File::NULL)
+    output, error, status = Open3.capture3("git", *args)
+    raise error unless status.success?
+    output.strip
   end
 end

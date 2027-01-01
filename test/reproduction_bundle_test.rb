@@ -8,6 +8,10 @@ require "tmpdir"
 class ReproductionBundleTest < Minitest::Test
   def setup
     @fixture = ReproductionBundleFixture.new(ROOT)
+    @cache = AcceptanceKit::RepositoryCache.new(
+      cache_root: File.join(@fixture.directory, "cache"),
+      state_root: File.join(@fixture.directory, "state")
+    )
   end
 
   def teardown
@@ -34,18 +38,29 @@ class ReproductionBundleTest < Minitest::Test
     assert_includes error.message, "not present in RED evidence"
   end
 
-  def test_replays_and_compares_evidence
+  def test_replays_and_retains_workspace_in_state_directory
     @fixture.write_copy_script
     output, = capture_io do
       assert_equal 0, replay("signals.default-disposition").call
     end
     assert_includes output, "REPRODUCED: signals.default-disposition"
     assert_includes output, "Replay workspace:"
+    workspaces = Dir.glob(
+      File.join(@fixture.directory, "state", "reproductions",
+                "reproduction-*")
+    )
+    assert_equal 1, workspaces.size
+    assert File.file?(
+      File.join(workspaces.first, "acceptance-suite", "build",
+                "acceptance.red-evidence.json")
+    )
   end
 
   private
 
   def replay(proof = nil)
-    AcceptanceKit::ReproductionBundle.new(@fixture.directory, proof)
+    AcceptanceKit::ReproductionBundle.new(
+      @fixture.directory, proof, repository_cache: @cache
+    )
   end
 end

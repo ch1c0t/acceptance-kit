@@ -115,10 +115,11 @@ bin/acceptance-kit prove \
 The generated report includes clickable links to each known-bad revision,
 test paths, expected and observed diagnostics, and the command configuration.
 For a pull-request run with an immutable Kit revision, the runner also creates
-`build/acceptance.red-reproduce.sh`. It clones the exact Kit and suite
-revisions, checks that the pull-request head has not moved, and reruns the
-registered proof. The script requires Git and the exact Ruby version recorded
-in the original environment snapshot.
+`build/acceptance.red-reproduce.sh`. The script checks out the exact Kit and
+suite revisions from persistent bare-repository caches into separate detached
+worktrees, verifies that the pull-request head has not moved, and reruns the
+registered proof. It requires Git, `flock`, and the exact Ruby version
+recorded in the original environment snapshot.
 
 Set `ACCEPTANCE_KIT_REVISION` to the exact immutable Kit commit used by CI
 when running locally so the evidence records the same tool revision.
@@ -151,7 +152,10 @@ permits non-GitHub Git servers; when omitted, the runner uses the GitHub clone
 URL for the declared `owner/repository`. Fixture binaries are cached by target
 within one runner invocation. Git object format is selected from the pinned
 revision, so SHA-1 and SHA-256 known-bad repositories can be cloned
-independently of the suite's format.
+independently of the suite's format. Bare implementation repositories are
+cached across runner invocations; each proof run builds its executable in a
+new isolated worktree, so compiled binaries and mutable build output are not
+shared between runs.
 
 The runner writes:
 
@@ -196,9 +200,37 @@ not depend on GitHub CLI. Reproduction executes commands from the pinned
 suite and fixture; only replay bundles from sources you trust.
 
 The same artifact is available from the workflow run's **Artifacts** section
-in the GitHub Actions UI. The script leaves its working directory in place
+in the GitHub Actions UI.
+
+### Local repository cache and reproduction state
+
+Acceptance Kit keeps reusable Git objects separately from mutable worktrees:
+
+- `$XDG_CACHE_HOME/acceptance-kit/repositories/suites/`: acceptance suites.
+- `$XDG_CACHE_HOME/acceptance-kit/repositories/implementations/`: known-bad
+  implementation repositories.
+- `$XDG_CACHE_HOME/acceptance-kit/repositories/kit/`: Acceptance Kit itself.
+- `$XDG_STATE_HOME/acceptance-kit/reproductions/`: retained suite and Kit
+  worktrees and replay logs.
+- `$XDG_STATE_HOME/acceptance-kit/fixture-worktrees/`: isolated implementation
+  worktrees used to build known-bad fixtures.
+
+When the XDG variables are unset, the cache defaults to
+`~/.cache/acceptance-kit/` and state defaults to
+`~/.local/state/acceptance-kit/`. Set `ACCEPTANCE_KIT_CACHE_HOME` or
+`ACCEPTANCE_KIT_STATE_HOME` to override the corresponding application
+directory. The cache is split by repository role, remote, and Git object
+format. Repository fetch and worktree creation are serialized per cached
+repository; independent worktrees remain isolated. Pinned revisions are
+retained by immutable local refs, and PR-head refs are refreshed and checked
+against the recorded SHA on every replay.
+
+Only Git objects are reused. Acceptance Kit does not reuse compiled fixture
+binaries across runs. Remove obsolete cache repositories and retained state
+only when no reproduction or proof run is using them. The script leaves its working directory in place
 and prints its path. It stops rather than testing a different PR head if the
-PR head no longer matches the recorded revision.
+PR head no longer matches the recorded revision. The suite's PR-head ref is
+fetched again on every replay, even when its commit is already cached.
 
 RED evidence pins the suite base and head revisions, each known-bad target,
 the Acceptance Kit revision, and the observed test result. Failed proof

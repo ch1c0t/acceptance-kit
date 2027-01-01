@@ -2,15 +2,22 @@
 
 require "digest"
 require "fileutils"
-require "json"
+require "open3"
+require "securerandom"
+require_relative "../repository_cache"
 require_relative "command_log"
 
 module AcceptanceKit
-  # Builds and caches executable fixtures at the configured known-bad revisions.
+  # Builds pinned implementation fixtures from shared cached repositories.
   class Fixture
-    def initialize(work)
+    def initialize(work, repository_cache: RepositoryCache.new)
       @work = File.join(work, "fixtures")
       @logs = File.join(File.dirname(@work), "logs")
+      @repository_cache = repository_cache
+      @workspace = File.join(
+        repository_cache.state_root, "fixture-worktrees",
+        "#{Process.pid}-#{SecureRandom.hex(8)}"
+      )
       @cache = {}
     end
 
@@ -35,37 +42,19 @@ module AcceptanceKit
     end
 
     def create(target, key, log)
-      path = File.join(@work, key)
-      FileUtils.rm_rf(path)
       FileUtils.mkdir_p(@work)
-      clone(target, path, log)
-      checkout(target, path, log)
+      FileUtils.mkdir_p(@workspace)
+      url = target.fetch(
+        "clone_url", "https://github.com/#{target.fetch("repository")}.git"
+      )
+      path = @repository_cache.checkout(
+        role: "implementations", url: url,
+        revision: target.fetch("revision"),
+        workspace: @workspace, name: key
+      )
+      CommandLog.note(log, "repository-cache", path)
       build_commands(target, path, log)
       artifact(target, path)
-    end
-
-    def clone(target, path, log)
-      url = target.fetch("clone_url",
-                         "https://github.com/#{target.fetch("repository")}.git")
-      env = git_environment(target.fetch("revision"))
-      CommandLog.run(log, "clone",
-                     ["git", "clone", "--no-checkout", url, path],
-                     cwd: @work, env: env)
-    end
-
-    def git_environment(revision)
-      keys = %w[GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0]
-      return keys.to_h { |key| [key, nil] } if revision.length == 40
-
-      { "GIT_CONFIG_COUNT" => "1",
-        "GIT_CONFIG_KEY_0" => "init.defaultObjectFormat",
-        "GIT_CONFIG_VALUE_0" => "sha256" }
-    end
-
-    def checkout(target, path, log)
-      CommandLog.run(log, "checkout",
-                     ["git", "checkout", "--detach", target.fetch("revision")],
-                     cwd: path)
     end
 
     def build_commands(target, path, log)
