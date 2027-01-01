@@ -30,7 +30,7 @@ module AcceptanceKit
       validate_formats(data)
       validate_pins(data)
       validate_change(data)
-      ReproductionDescriptorMetadata.new(@script, data).call if data.key?("replay_protocol")
+      validate_descriptor(data)
       validate_digest(data)
       data.fetch("pull_request")
     rescue KeyError => e
@@ -99,6 +99,12 @@ module AcceptanceKit
       raise Error, "change URL does not match reproduction pins" unless valid
     rescue URI::InvalidURIError
       raise Error, "invalid change URL in RED evidence"
+    end
+
+    def validate_descriptor(data)
+      return unless data.key?("replay_protocol")
+
+      ReproductionDescriptorMetadata.new(@script, data).call
     end
 
     def validate_digest(data)
