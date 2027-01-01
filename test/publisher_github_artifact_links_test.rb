@@ -3,7 +3,9 @@
 require_relative "test_helper"
 require "minitest/mock"
 
+# Tests GitHub Actions artifact URL resolution for RED publication.
 class GitHubAPIArtifactLinksTest < Minitest::Test
+  # A successful process status for the gh API stub.
   class SuccessfulStatus
     def success?
       true
@@ -20,7 +22,7 @@ class GitHubAPIArtifactLinksTest < Minitest::Test
     response = nil
     Open3.stub(:capture3, lambda { |env, *args|
       assert_equal "token", env.fetch("GH_TOKEN")
-      assert_equal ["api", "repos/example/suite/actions/runs/123/artifacts?per_page=100"], args
+      assert_equal ["gh", "api", "repos/example/suite/actions/runs/123/artifacts?per_page=100"], args
       [output, "", SuccessfulStatus.new]
     }) do
       response = api.artifact_download_urls(
