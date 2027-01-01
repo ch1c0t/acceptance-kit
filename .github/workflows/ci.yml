@@ -21,17 +21,17 @@ jobs:
           GIT_CONFIG_KEY_0: init.defaultObjectFormat
           GIT_CONFIG_VALUE_0: sha256
         with:
-          ref: \${{ github.event_name == 'pull_request' && format('refs/pull/{0}/head', github.event.pull_request.number) || github.ref }}
+          ref: ${{ github.event_name == 'pull_request' && format('refs/pull/{0}/head', github.event.pull_request.number) || github.ref }}
           persist-credentials: false
       - name: Verify checked-out revision
         env:
-          EXPECTED_SHA: \${{ github.event.pull_request.head.sha || github.sha }}
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           actual="$(git rev-parse HEAD)"
           test "$actual" = "$EXPECTED_SHA"
       - uses: ruby/setup-ruby@v1
         with:
-          ruby-version: \${{ matrix.ruby-version }}
+          ruby-version: ${{ matrix.ruby-version }}
       - name: Build Ruby gem
         run: gem build acceptance-kit.gemspec --output "$RUNNER_TEMP/acceptance-kit.gem"
       - name: Run tests
@@ -64,11 +64,11 @@ jobs:
           GIT_CONFIG_KEY_0: init.defaultObjectFormat
           GIT_CONFIG_VALUE_0: sha256
         with:
-          ref: \${{ github.event_name == 'pull_request' && format('refs/pull/{0}/head', github.event.pull_request.number) || github.ref }}
+          ref: ${{ github.event_name == 'pull_request' && format('refs/pull/{0}/head', github.event.pull_request.number) || github.ref }}
           persist-credentials: false
       - name: Verify checked-out revision
         env:
-          EXPECTED_SHA: \${{ github.event.pull_request.head.sha || github.sha }}
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           actual="$(git rev-parse HEAD)"
           test "$actual" = "$EXPECTED_SHA"
@@ -77,14 +77,14 @@ jobs:
           ruby-version: "4.1.0"
       - name: Exercise the SIGPIPE RED proof and reproduction
         env:
-          TDD_CYCLE_ARTIFACT_DIR: \${{ runner.temp }}/sigpipe-red-proof
+          TDD_CYCLE_ARTIFACT_DIR: ${{ runner.temp }}/sigpipe-red-proof
         run: ruby integration/sigpipe_tdd_cycle_test.rb
       - name: Upload the RED proof bundle
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: acceptance-kit-sigpipe-red-proof
-          path: \${{ runner.temp }}/sigpipe-red-proof/build/
+          path: ${{ runner.temp }}/sigpipe-red-proof/build/
           if-no-files-found: warn
           retention-days: 14
 
@@ -97,11 +97,11 @@ jobs:
           GIT_CONFIG_KEY_0: init.defaultObjectFormat
           GIT_CONFIG_VALUE_0: sha256
         with:
-          ref: \${{ github.event_name == 'pull_request' && format('refs/pull/{0}/head', github.event.pull_request.number) || github.ref }}
+          ref: ${{ github.event_name == 'pull_request' && format('refs/pull/{0}/head', github.event.pull_request.number) || github.ref }}
           persist-credentials: false
       - name: Verify checked-out revision
         env:
-          EXPECTED_SHA: \${{ github.event.pull_request.head.sha || github.sha }}
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           actual="$(git rev-parse HEAD)"
           test "$actual" = "$EXPECTED_SHA"
