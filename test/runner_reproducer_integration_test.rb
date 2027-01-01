@@ -79,16 +79,22 @@ class RunnerReproducerIntegrationTest < Minitest::Test
 
   def assert_shared_cache(cache_home, suite_url, kit_url, first, second)
     cache = AcceptanceKit::RepositoryCache.new(cache_root: cache_home)
-    assert_shared_repo(cache, "kit", kit_url, first, second, "acceptance-kit")
-    assert_shared_repo(cache, "suites", suite_url, first, second, "acceptance-suite")
+    workspaces = [first, second]
+    assert_shared_repo(cache, "kit", kit_url, workspaces, "acceptance-kit")
+    assert_shared_repo(cache, "suites", suite_url, workspaces, "acceptance-suite")
   end
 
-  def assert_shared_repo(cache, role, url, first, second, name)
+  def assert_shared_repo(cache, role, url, workspaces, name)
     repository = cache.repository_path(role, url, "sha1")
-    left = @repositories.common_dir(File.join(first, name))
-    right = @repositories.common_dir(File.join(second, name))
+    left = common_directory(workspaces.first, name)
+    right = common_directory(workspaces.last, name)
     assert_equal File.expand_path(repository), left
     assert_equal left, right
+  end
+
+  def common_directory(workspace, name)
+    path = File.join(workspace, name)
+    @repositories.common_dir(path)
   end
 
   def assert_rejects_moved_head(script, cache_home, root, suite)
