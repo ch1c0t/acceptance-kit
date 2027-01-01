@@ -4,34 +4,42 @@ require_relative "cli/prove"
 require_relative "cli/reproduce"
 require_relative "cli/publish_red"
 require_relative "cli/archive_sources"
+require_relative "cli/archive_sources_options"
 require_relative "cli/upgrade"
 
 module AcceptanceKit
   # Command-line dispatch and shared validation for Acceptance Kit commands.
   module CLI
+    COMMANDS = {
+      "validate-manifest" => :validate_manifest,
+      "validate-evidence" => :validate_evidence,
+      "prove" => :prove,
+      "reproduce" => :reproduce,
+      "publish-red" => :publish_red,
+      "archive-sources" => :archive_sources,
+      "upgrade" => :upgrade
+    }.freeze
+
     module_function
 
     def call(args)
       command, *rest = args
-      dispatch(command, rest)
+      method = COMMANDS[command]
+      return public_send(method, rest) if method
+
+      usage
     end
 
-    def dispatch(command, args)
-      case command
-      when "validate-manifest" then validate(Manifest, args)
-      when "validate-evidence" then validate(Evidence, args)
-      when "prove" then prove(args)
-      when "reproduce" then reproduce(args)
-      when "publish-red" then publish_red(args)
-      when "archive-sources" then archive_sources(args)
-      when "upgrade" then upgrade(args)
-      else
-        usage
-      end
+    def validate_manifest(args)
+      validate(Manifest, args)
+    end
+
+    def validate_evidence(args)
+      validate(Evidence, args)
     end
 
     def usage
-      warn "usage: acceptance-kit validate-manifest|validate-evidence|prove|reproduce|publish-red|archive-sources|upgrade"
+      warn "usage: acceptance-kit #{COMMANDS.keys.join("|")}"
       2
     end
 

@@ -38,6 +38,7 @@ module AcceptanceKit
 
     def self.publication_options(opts, values)
       publication_file_options(opts, values)
+      publication_source_options(opts, values)
       publication_identity_options(opts, values)
     end
 
@@ -46,6 +47,9 @@ module AcceptanceKit
       opts.on("--report PATH") { |v| values[:report] = v }
       opts.on("--artifact-name NAME") { |v| values[:artifact_name] = v }
       opts.on("--reproducer PATH") { |v| values[:reproducer] = v }
+    end
+
+    def self.publication_source_options(opts, values)
       opts.on("--source-archive-url URL") do |v|
         values[:source_archive_url] = v unless v.empty?
       end
