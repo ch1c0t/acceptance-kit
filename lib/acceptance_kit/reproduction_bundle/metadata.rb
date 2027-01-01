@@ -30,7 +30,8 @@ module AcceptanceKit
       validate_formats(data)
       validate_pins(data)
       validate_change(data)
-      ReproductionDescriptorMetadata.new(@script, data).call
+      ReproductionDescriptorMetadata.new(@script, data).call if
+        data.key?("replay_protocol")
       validate_digest(data)
       data.fetch("pull_request")
     rescue KeyError => e
