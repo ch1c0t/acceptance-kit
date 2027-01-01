@@ -114,16 +114,24 @@ bin/acceptance-kit prove \
 
 The generated report includes clickable links to each known-bad revision,
 test paths, expected and observed diagnostics, and the command configuration.
-For a pull-request run with an immutable Kit revision, the runner also creates
-`build/acceptance.red-reproduce.rb`. The standalone Ruby script checks out the exact Kit and suite revisions
-by immutable commit SHA into separate detached worktrees. It no longer relies
-on the mutable pull-request head ref, so moving or closing the PR does not
-change which commit it requests. It requires Git and the exact Ruby version
-recorded in the original environment snapshot. It embeds the same repository-cache source as the Kit,
-uses Ruby argument arrays for subprocesses, and takes cache locks with
-`File#flock`; no installed gem, Bash, or external `flock` command is needed.
-Bundles created before this change with a `.sh` reproduction script remain
-supported.
+For a pull-request run with an immutable Kit revision, the runner creates
+`build/acceptance.red-reproduce.rb`: a compact Ruby launcher containing a
+versioned JSON descriptor after its `__END__` marker. The replay engine and
+repository-cache implementation live in the installed gem rather than being
+copied into every script. The launcher checks the replay protocol, and the
+installed gem checks its minimum version and exact Ruby requirement before
+fetching the pinned suite and Kit commits. It then invokes `prove` from the
+pinned Kit checkout; the installed gem is only the bootstrap, not the
+implementation being tested. Git and fetchable source commits are still
+required. Bundles created before this change with a self-contained Ruby or
+shell reproducer remain supported.
+
+Install a compatible gem before running an archived script or replaying a
+bundle:
+
+```sh
+gem install acceptance-kit -v ">= 0.2.0"
+```
 
 Set `ACCEPTANCE_KIT_REVISION` to the exact immutable Kit commit used by CI
 when running locally so the evidence records the same tool revision.
@@ -231,8 +239,7 @@ When the XDG variables are unset, the cache defaults to
 directory. The cache is split by repository role, remote, and Git object
 format. Repository fetch and worktree creation are serialized per cached
 repository; independent worktrees remain isolated. Pinned revisions are
-retained by immutable local refs, and PR-head refs are refreshed and checked
-against the recorded SHA on every replay.
+retained by immutable local refs, and exact SHA pins are checked before the pinned Kit is invoked.
 
 Only Git objects are reused. Acceptance Kit does not reuse compiled fixture
 binaries across runs. Remove obsolete cache repositories and retained state
