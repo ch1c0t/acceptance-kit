@@ -3,8 +3,8 @@
 require "digest"
 require "fileutils"
 require "json"
-require "shellwords"
 require "tmpdir"
+require_relative "reproduction_bundle_scripts"
 
 # Builds small RED artifact directories for reproduction tests.
 class ReproductionBundleFixture
@@ -29,14 +29,14 @@ class ReproductionBundleFixture
   end
 
   def write_copy_script
-    File.write(script_path, ruby_copy_script)
+    File.write(script_path, ReproductionBundleScripts.ruby_copy(@directory))
     write_metadata
   end
 
   def write_legacy_shell_script
     FileUtils.rm_f(script_path)
     @script_name = "acceptance.red-reproduce.sh"
-    File.write(script_path, shell_copy_script)
+    File.write(script_path, ReproductionBundleScripts.shell_copy(@directory))
     write_metadata
   end
 
@@ -119,35 +119,5 @@ class ReproductionBundleFixture
   def metadata_change
     change = evidence.fetch("change")
     { "change_id" => change["id"], "change_url" => change.fetch("url") }
-  end
-
-  def ruby_copy_script
-    source = File.join(@directory, "acceptance.red-evidence.json")
-    <<~RUBY
-      #!/usr/bin/env ruby
-      require "fileutils"
-      root = ENV.fetch("ACCEPTANCE_REPRODUCE_DIR")
-      target = File.join(root, "acceptance-suite", "build")
-      FileUtils.mkdir_p(target)
-      FileUtils.cp(#{source.inspect},
-                   File.join(target, "acceptance.red-evidence.json"))
-      File.write(File.join(root, "proof-filter"),
-                 ENV.fetch("ACCEPTANCE_REPRODUCE_PROOF", ""))
-    RUBY
-  end
-
-  def shell_copy_script
-    source = Shellwords.escape(
-      File.join(@directory, "acceptance.red-evidence.json")
-    )
-    <<~SH
-      #!/usr/bin/env bash
-      set -euo pipefail
-      target="$ACCEPTANCE_REPRODUCE_DIR/acceptance-suite/build"
-      mkdir -p "$target"
-      cp #{source} "$target/acceptance.red-evidence.json"
-      printf '%s' "$ACCEPTANCE_REPRODUCE_PROOF" \
-        > "$ACCEPTANCE_REPRODUCE_DIR/proof-filter"
-    SH
   end
 end

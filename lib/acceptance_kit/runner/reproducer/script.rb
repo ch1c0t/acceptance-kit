@@ -21,7 +21,7 @@ module AcceptanceKit
         begin
           exit AcceptanceKit::ReproductionRunner.new(CONFIG).call
         rescue AcceptanceKit::Error, SystemCallError => error
-          warn "RED reproduction failed: #{error.message}"
+          warn "RED reproduction failed: \#{error.message}"
           exit 1
         end
       RUBY

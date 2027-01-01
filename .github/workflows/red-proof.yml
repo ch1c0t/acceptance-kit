@@ -167,7 +167,7 @@ jobs:
           path: |
             build/acceptance.red-evidence.json
             build/acceptance.red-report.md
-            build/acceptance.red-reproduce.rb
+            build/acceptance.red-reproduce.sh
             build/acceptance.red-reproduction.json
             build/acceptance-proof-work/environment.txt
             build/acceptance-proof-work/diagnostics.json

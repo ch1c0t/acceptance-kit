@@ -58,11 +58,20 @@ module AcceptanceKit
     end
 
     def assignment_values(input)
+      suite_values(input).merge(revision_values(input)).merge(change_values(input))
+    end
+
+    def suite_values(input)
       {
         "suite_repository" => input.suite,
         "suite_url" => input.suite_url ||
           "https://github.com/#{input.suite}.git",
-        "pull_request_number" => input.number,
+        "pull_request_number" => input.number
+      }
+    end
+
+    def revision_values(input)
+      {
         "base_sha" => input.base,
         "head_sha" => input.head,
         "kit_sha" => input.kit,
@@ -70,10 +79,12 @@ module AcceptanceKit
           "https://github.com/ch1c0t/acceptance-kit.git",
         "manifest_path" => input.manifest,
         "git_object_format" => input.format,
-        "change_id" => input.change_id,
-        "change_url" => input.change_url,
         "expected_ruby" => RUBY_VERSION
       }
+    end
+
+    def change_values(input)
+      { "change_id" => input.change_id, "change_url" => input.change_url }
     end
   end
 end

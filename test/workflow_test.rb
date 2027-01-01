@@ -97,6 +97,7 @@ class WorkflowTest < Minitest::Test
     steps = @workflows[0].fetch("jobs").fetch("prove").fetch("steps")
     upload = steps.find { |step| step["uses"] == "actions/upload-artifact@v7" }
     paths = upload.fetch("with").fetch("path")
+    assert_includes paths, "build/acceptance.red-reproduce.rb"
     assert_includes paths, "build/acceptance.red-reproduce.sh"
     assert_includes paths, "build/acceptance-proof-work/logs/"
     assert_includes paths, "build/acceptance-proof-work/reports/"
