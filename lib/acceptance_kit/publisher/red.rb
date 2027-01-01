@@ -96,7 +96,8 @@ module AcceptanceKit
     end
 
     def comment_body(data, archive_url)
-      urls = artifact_urls
+      names = [RedCommentRenderer::REPRODUCER_ARTIFACT_NAME, @artifact_name]
+      urls = @api.artifact_download_urls(@repository, @run_id, names)
       @renderer.render(
         data,
         head: @head,
@@ -104,11 +105,6 @@ module AcceptanceKit
         bundle_url: urls[@artifact_name],
         archive_url: archive_url
       )
-    end
-
-    def artifact_urls
-      names = [RedCommentRenderer::REPRODUCER_ARTIFACT_NAME, @artifact_name]
-      @api.artifact_download_urls(@repository, @run_id, names)
     end
 
     def reconcile(matches, body)
