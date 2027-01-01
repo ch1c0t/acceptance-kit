@@ -45,9 +45,11 @@ class ReproductionBundleTest < Minitest::Test
     write_copy_script
     replay = AcceptanceKit::ReproductionBundle.new(
       @directory, "signals.default-disposition"
-    )\n    output, = capture_io { assert_equal 0, replay.call }
+    )
+    output, = capture_io { assert_equal 0, replay.call }
     assert_includes output, "REPRODUCED: signals.default-disposition"
-    workspace = output[/Replay workspace: (.+)/, 1]\n    filter = File.read(File.join(workspace, "proof-filter"))
+    workspace = output[/Replay workspace: (.+)/, 1]
+    filter = File.read(File.join(workspace, "proof-filter"))
     assert_equal "signals.default-disposition", filter
   end
 
@@ -123,7 +125,7 @@ class ReproductionBundleTest < Minitest::Test
       target="$ACCEPTANCE_REPRODUCE_DIR/acceptance-suite/build"
       mkdir -p "$target"
       cp #{path} "$target/acceptance.red-evidence.json"
-      printf '%s' "$ACCEPTANCE_REPRODUCE_PROOF" \\
+      printf '%s' "$ACCEPTANCE_REPRODUCE_PROOF" \
         > "$ACCEPTANCE_REPRODUCE_DIR/proof-filter"
     SH
     File.write(script_path, source)
