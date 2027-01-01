@@ -23,7 +23,8 @@ class RunnerSelectionTest < Minitest::Test
     result = AcceptanceKit::Selection.call(
       ["spec/acceptance/signals_spec.rb"], @manifest, proof_id
     )
-    assert_equal [proof_id], result.proofs.map { |proof| proof.fetch("id") }
+    ids = result.proofs.map { |proof| proof.fetch("id") }
+    assert_equal [proof_id], ids
   end
 
   def test_rejects_unknown_proof

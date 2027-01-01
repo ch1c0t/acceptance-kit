@@ -36,11 +36,7 @@ module AcceptanceKit
       return [] unless kit && number
 
       Validation.revision(kit, "Acceptance Kit revision")
-      if artifact?(options)
-        artifact_instructions(context)
-      else
-        local_instructions(context, kit, number)
-      end
+      artifact?(options) ? artifact_instructions(context) : local_instructions(context, kit, number)
     end
 
     def artifact?(options)
@@ -67,11 +63,7 @@ module AcceptanceKit
     end
 
     def artifact_name(options)
-      if options.respond_to?(:artifact_name)
-        options.artifact_name
-      else
-        "acceptance-kit-red-proof"
-      end
+      options.respond_to?(:artifact_name) ? options.artifact_name : "acceptance-kit-red-proof"
     end
 
     def local_instructions(context, kit, number)
@@ -100,22 +92,7 @@ module AcceptanceKit
     end
 
     def suite_commands(context, number)
-      clone_suite(context) + checkout_suite(context, number)
-    end
-
-    def clone_suite(context)
-      suite = context.manifest.fetch("suite").fetch("repository")
-      command = context.head.length == 64 ?
-        "git -c init.defaultObjectFormat=sha256 clone" : "git clone"
-      ["#{command} https://github.com/#{suite}.git acceptance-suite"]
-    end
-
-    def checkout_suite(context, number)
-      [
-        "git -C acceptance-suite fetch origin refs/pull/#{number}/head",
-        "git -C acceptance-suite fetch origin #{context.base}",
-        "git -C acceptance-suite checkout --detach #{context.head}"
-      ]
+      ReportReproductionSuite.commands(context, number)
     end
 
     def reproduce_command(context, kit)
@@ -123,9 +100,34 @@ module AcceptanceKit
       [
         "ACCEPTANCE_KIT_REVISION=#{kit}",
         "ruby ../acceptance-kit/bin/acceptance-kit prove",
-        "--root \"$PWD\" --manifest #{manifest}",
+        "--root \\"$PWD\\" --manifest #{manifest}",
         "--base #{context.base} --head #{context.head}"
       ].join(" ")
+    end
+  end
+
+  # Builds suite clone and revision commands for report instructions.
+  module ReportReproductionSuite
+    module_function
+
+    def commands(context, number)
+      clone(context) + checkout(context, number)
+    end
+
+    def clone(context)
+      suite = context.manifest.fetch("suite").fetch("repository")
+      command = "git clone"
+      command = "git -c init.defaultObjectFormat=sha256 clone" if
+        context.head.length == 64
+      ["#{command} https://github.com/#{suite}.git acceptance-suite"]
+    end
+
+    def checkout(context, number)
+      [
+        "git -C acceptance-suite fetch origin refs/pull/#{number}/head",
+        "git -C acceptance-suite fetch origin #{context.base}",
+        "git -C acceptance-suite checkout --detach #{context.head}"
+      ]
     end
   end
 end

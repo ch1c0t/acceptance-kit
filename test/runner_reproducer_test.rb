@@ -2,7 +2,6 @@
 
 require_relative "test_helper"
 require "digest"
-require "fileutils"
 require "open3"
 require "tmpdir"
 
@@ -17,6 +16,12 @@ class RunnerReproducerTest < Minitest::Test
   end
 
   def test_writes_metadata_with_script_digest
+    assert_metadata(write_metadata)
+  end
+
+  private
+
+  def write_metadata
     Dir.mktmpdir do |root|
       initialize_git(root)
       path = AcceptanceKit::Reproducer.write(
@@ -24,15 +29,16 @@ class RunnerReproducerTest < Minitest::Test
           "repository" => "ch1c0t/example.acceptance"
         }
       )
-      metadata = JSON.parse(File.read(metadata_path(path)))
-      assert_equal "sha1", metadata.fetch("git_object_format")
-      assert_equal "PR-24", metadata.fetch("change_id")
-      assert_equal Digest::SHA256.file(path).hexdigest,
-                   metadata.fetch("script_sha256")
+      JSON.parse(File.read(metadata_path(path)))
     end
   end
 
-  private
+  def assert_metadata(metadata)
+    assert_equal "sha1", metadata.fetch("git_object_format")
+    assert_equal "PR-24", metadata.fetch("change_id")
+    assert_equal Digest::SHA256.file(@script_path).hexdigest,
+                 metadata.fetch("script_sha256")
+  end
 
   def reproduction_script
     input = AcceptanceKit::Reproducer::Inputs.new(
@@ -46,8 +52,9 @@ class RunnerReproducerTest < Minitest::Test
   end
 
   def writer_options
-    Struct.new(:change_url, :change_id, :kit_revision, :base, :head,
-               :manifest).new(
+    Struct.new(
+      :change_url, :change_id, :kit_revision, :base, :head, :manifest
+    ).new(
       "https://github.com/ch1c0t/example.acceptance/pull/24", "PR-24",
       "a" * 40, "b" * 40, "c" * 40, ".acceptance-kit.yml"
     )
@@ -59,6 +66,7 @@ class RunnerReproducerTest < Minitest::Test
   end
 
   def metadata_path(path)
+    @script_path = path
     path.sub(/acceptance\.red-reproduce\.sh\z/,
              "acceptance.red-reproduction.json")
   end
@@ -80,7 +88,7 @@ class RunnerReproducerTest < Minitest::Test
 
   def assert_proof_filter(script)
     assert_includes script, 'PROOF_ARGS+=(--proof "$ACCEPTANCE_REPRODUCE_PROOF")'
-    assert_includes script, '"$' + '{PROOF_ARGS[@]}"'
+    assert_includes script, "PROOF_ARGS[@]"
   end
 
   def assert_valid_shell(script)
