@@ -56,15 +56,27 @@ class ReproductionDescriptorIntegrityTest < Minitest::Test
 
   def reproduction_evidence
     {
-      "suite" => {
-        "repository" => "ch1c0t/example.acceptance",
-        "revision" => "c" * 40, "base_revision" => "b" * 40
-      },
-      "run" => { "kit_revision" => "a" * 40, "ruby_version" => RUBY_VERSION },
-      "change" => {
-        "id" => "PR-24",
-        "url" => "https://github.com/ch1c0t/example.acceptance/pull/24"
-      }
+      "suite" => suite_evidence,
+      "run" => run_evidence,
+      "change" => change_evidence
+    }
+  end
+
+  def suite_evidence
+    {
+      "repository" => "ch1c0t/example.acceptance",
+      "revision" => "c" * 40, "base_revision" => "b" * 40
+    }
+  end
+
+  def run_evidence
+    { "kit_revision" => "a" * 40, "ruby_version" => RUBY_VERSION }
+  end
+
+  def change_evidence
+    {
+      "id" => "PR-24",
+      "url" => "https://github.com/ch1c0t/example.acceptance/pull/24"
     }
   end
 
