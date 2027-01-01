@@ -104,7 +104,6 @@ class WorkflowTest < Minitest::Test
     assert_equal 30, upload.fetch("with").fetch("retention-days")
   end
 
-
   def test_red_workflow_has_read_only_permissions
     assert_equal({ "contents" => "read" },
                  @workflows[0].fetch("permissions"))
