@@ -40,14 +40,30 @@ module AcceptanceKit
     end
 
     def input_values(root, options, suite, number)
+      suite_fields(suite, number, options)
+        .merge(revision_fields(root, options))
+        .merge(change_fields(options))
+    end
+
+    def suite_fields(suite, number, options)
       {
-        suite: suite, number: number.to_i, base: options.base, head: options.head,
+        suite: suite, number: number.to_i, base: options.base,
+        head: options.head, suite_url: "https://github.com/#{suite}.git"
+      }
+    end
+
+    def revision_fields(root, options)
+      {
         kit: Validation.revision(options.kit_revision, "Acceptance Kit revision"),
-        manifest: manifest_path(root, options.manifest), format: git_format(root),
-        change_id: options.change_id, change_url: options.change_url,
-        suite_url: "https://github.com/#{suite}.git",
+        manifest: manifest_path(root, options.manifest),
+        format: git_format(root),
         kit_url: "https://github.com/ch1c0t/acceptance-kit.git"
       }
+    end
+
+    def change_fields(options)
+      { change_id: options.change_id, change_url: options.change_url }
+    end
     end
 
     def manifest_path(root, value)
