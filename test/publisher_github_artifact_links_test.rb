@@ -47,10 +47,10 @@ class GitHubAPIArtifactLinksTest < Minitest::Test
        --head abc123 --run-id 123 --artifact-name proof-bundle]
   end
 
-  def with_fake_gh
+  def with_fake_gh(&block)
     Dir.mktmpdir do |directory|
       prepare_fake_gh(directory)
-      with_path(directory) { yield }
+      with_path(directory, &block)
     end
   end
 
@@ -60,10 +60,10 @@ class GitHubAPIArtifactLinksTest < Minitest::Test
     File.chmod(0o755, executable)
   end
 
-  def with_path(directory)
+  def with_path(directory, &block)
     old_path = ENV.fetch("PATH")
     ENV["PATH"] = "#{directory}:#{old_path}"
-    yield
+    block.call
   ensure
     ENV["PATH"] = old_path
   end
