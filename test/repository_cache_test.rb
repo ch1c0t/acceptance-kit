@@ -9,34 +9,15 @@ require "tmpdir"
 class RepositoryCacheTest < Minitest::Test
   def test_reuses_bare_repository_without_fetching_again
     Dir.mktmpdir do |dir|
-      source, revision = source_repo(dir)
-      cache = build_cache(dir)
-      first = checkout(cache, source, revision, dir, "first")
-      repository = cache.repository_path(
-        "implementations", "file://#{source}", "sha1"
-      )
-      fetched_at = File.mtime(File.join(repository, "FETCH_HEAD"))
-      sleep 0.02
-      second = checkout(cache, source, revision, dir, "second")
-      assert File.directory?(first)
-      assert File.directory?(second)
-      assert_equal fetched_at, File.mtime(File.join(repository, "FETCH_HEAD"))
-      assert_equal common_dir(first), common_dir(second)
+      first, second, stamp = cached_worktrees(dir)
+      assert_cached_worktrees(first, second, stamp)
     end
   end
 
   def test_serializes_concurrent_initialization
     Dir.mktmpdir do |dir|
-      source, revision = source_repo(dir)
-      cache = build_cache(dir)
-      first = Thread.new do
-        checkout(cache, source, revision, dir, "parallel-one")
-      end
-      second = Thread.new do
-        checkout(cache, source, revision, dir, "parallel-two")
-      end
-      assert File.directory?(first.value)
-      assert File.directory?(second.value)
+      paths = parallel_worktrees(dir)
+      assert_equal [true, true], paths.map { |path| File.directory?(path) }
     end
   end
 
@@ -61,16 +42,53 @@ class RepositoryCacheTest < Minitest::Test
 
   def test_rejects_a_cached_remote_change
     Dir.mktmpdir do |dir|
-      source, revision = source_repo(dir)
-      url = "file://#{source}"
-      cache = build_cache(dir)
-      checkout(cache, url, revision, dir, "first")
-      change_remote(cache, url)
-      error = assert_raises(AcceptanceKit::Error) do
-        checkout(cache, url, revision, dir, "second")
-      end
-      assert_equal "cached repository remote differs", error.message
+      cache, source, revision = local_cache(dir)
+      checkout(cache, source, revision, dir, "first")
+      assert_remote_mismatch(cache, source, revision, dir)
     end
+  end
+
+  def cached_worktrees(dir)
+    source, revision = source_repo(dir)
+    cache = build_cache(dir)
+    first = checkout(cache, source, revision, dir, "first")
+    repository = cache.repository_path(
+      "implementations", "file://#{source}", "sha1"
+    )
+    stamp = File.mtime(File.join(repository, "FETCH_HEAD"))
+    sleep 0.02
+    second = checkout(cache, source, revision, dir, "second")
+    [first, second, [repository, stamp]]
+  end
+
+  def assert_cached_worktrees(first, second, data)
+    repository, stamp = data
+    assert File.directory?(first)
+    assert File.directory?(second)
+    assert_equal stamp, File.mtime(File.join(repository, "FETCH_HEAD"))
+    assert_equal common_dir(first), common_dir(second)
+  end
+
+  def parallel_worktrees(dir)
+    source, revision = source_repo(dir)
+    cache = build_cache(dir)
+    threads = %w[parallel-one parallel-two].map do |name|
+      Thread.new { checkout(cache, source, revision, dir, name) }
+    end
+    threads.map(&:value)
+  end
+
+  def local_cache(dir)
+    source, revision = source_repo(dir)
+    [build_cache(dir), "file://#{source}", revision]
+  end
+
+  def assert_remote_mismatch(cache, source, revision, dir)
+    change_remote(cache, source)
+    error = assert_raises(AcceptanceKit::Error) do
+      checkout(cache, source, revision, dir, "second")
+    end
+    assert_equal "cached repository remote differs", error.message
   end
 
   private
@@ -82,7 +100,8 @@ class RepositoryCacheTest < Minitest::Test
     )
   end
 
-  def change_remote(cache, url)
+  def change_remote(cache, source)
+    url = source.start_with?("file://") ? source : "file://#{source}"
     repository = cache.repository_path("implementations", url, "sha1")
     git("--git-dir=#{repository}", "remote", "set-url", "origin",
         "file:///different/repository")

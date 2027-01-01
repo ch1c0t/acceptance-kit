@@ -48,17 +48,20 @@ module AcceptanceKit
     end
 
     def checkout(target, key, log)
+      path = @repository_cache.checkout(request(target, key))
+      CommandLog.note(log, "repository-cache", path)
+      path
+    end
+
+    def request(target, key)
       url = target.fetch(
         "clone_url", "https://github.com/#{target.fetch("repository")}.git"
       )
-      request = RepositoryCache::Request.new(
+      RepositoryCache::Request.new(
         role: "implementations", url: url,
         revision: target.fetch("revision"),
         workspace: @workspace, name: key
       )
-      path = @repository_cache.checkout(request)
-      CommandLog.note(log, "repository-cache", path)
-      path
     end
 
     def build_commands(target, path, log)
