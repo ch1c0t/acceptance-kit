@@ -11,8 +11,9 @@ class ReproductionDescriptorIntegrityTest < Minitest::Test
     Dir.mktmpdir do |root|
       initialize_git(root)
       path = write_reproduction(root)
-      metadata_path = path.sub(/acceptance\\.red-reproduce\\.rb\\z/,
-                               "acceptance.red-reproduction.json")
+      metadata_path = path.sub(
+        "acceptance.red-reproduce.rb", "acceptance.red-reproduction.json"
+      )
       tamper_descriptor(path)
       refresh_script_digest(path, metadata_path)
       assert_metadata_rejects_drift(path, metadata_path)
