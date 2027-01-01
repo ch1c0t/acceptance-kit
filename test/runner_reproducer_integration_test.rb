@@ -37,9 +37,10 @@ class RunnerReproducerIntegrationTest < Minitest::Test
 
   def write_script(root, suite, kit, suite_url, kit_url)
     path = File.join(root, "reproduction script.rb")
-    File.write(path, AcceptanceKit::Reproducer.render(
+    source = AcceptanceKit::Reproducer.render(
       script_input(suite, kit, suite_url, kit_url)
-    ))
+    )
+    File.write(path, source)
     path
   end
 
