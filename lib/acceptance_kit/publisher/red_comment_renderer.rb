@@ -44,7 +44,7 @@ module AcceptanceKit
         "**Script SHA-256:** `#{digest}`", "",
         "Extract the script and verify its digest before execution.",
         "The script still requires its pinned Git sources.",
-        "", "<details>", "<summary>Standalone Ruby reproducer</summary>", ""
+        "", "<details>", "<summary>Compact Ruby reproduction launcher</summary>", ""
       ]
     end
 
@@ -52,7 +52,7 @@ module AcceptanceKit
       links = []
       links << "- [Permanent per-head reproduction record](#{archive_url})" if
         archive_url
-      links << "- [Download standalone Ruby reproducer](#{reproducer_url})" if
+      links << "- [Download compact Ruby reproducer](#{reproducer_url})" if
         reproducer_url
       links << "- [Download complete evidence bundle (ZIP)](#{bundle_url})" if
         bundle_url
