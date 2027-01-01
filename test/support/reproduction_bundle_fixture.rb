@@ -27,10 +27,6 @@ class ReproductionBundleFixture
     File.join(@directory, "acceptance.red-reproduce.sh")
   end
 
-  def metadata_path
-    File.join(@directory, "acceptance.red-reproduction.json")
-  end
-
   def write_copy_script
     File.write(script_path, copy_script)
     write_metadata
@@ -84,7 +80,8 @@ class ReproductionBundleFixture
   def write_metadata
     data = metadata_pins.merge(metadata_change)
     data["script_sha256"] = Digest::SHA256.file(script_path).hexdigest
-    File.write(metadata_path, JSON.pretty_generate(data))
+    path = File.join(@directory, "acceptance.red-reproduction.json")
+    File.write(path, JSON.pretty_generate(data))
   end
 
   def metadata_pins
