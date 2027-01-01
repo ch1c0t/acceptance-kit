@@ -51,6 +51,34 @@ class RunnerReproducerTest < Minitest::Test
     refute_includes script, "refs/pull/"
   end
 
+  def test_rejects_a_descriptor_that_disagrees_with_metadata
+    Dir.mktmpdir do |root|
+      initialize_git(root)
+      path = AcceptanceKit::Reproducer.write(
+        root, writer_options, "suite" => {
+          "repository" => "ch1c0t/example.acceptance"
+        }
+      )
+      metadata_path = metadata_path(path)
+      descriptor = AcceptanceKit::ReproductionDescriptor.parse_script(
+        File.read(path)
+      )
+      descriptor["kit_sha"] = "d" * 40
+      File.write(path, AcceptanceKit::ReproductionScript.render(descriptor))
+      metadata = JSON.parse(File.read(metadata_path))
+      metadata["script_sha256"] = Digest::SHA256.file(path).hexdigest
+      File.write(metadata_path, JSON.pretty_generate(metadata))
+
+      error = assert_raises(AcceptanceKit::Error) do
+        AcceptanceKit::ReproductionMetadata.new(
+          metadata_path, reproduction_evidence, path
+        ).call
+      end
+      assert_equal "reproduction descriptor kit_sha differs from metadata",
+                   error.message
+    end
+  end
+
   private
 
   def write_metadata
@@ -78,6 +106,21 @@ class RunnerReproducerTest < Minitest::Test
       change_id: "PR-24",
       change_url: "https://github.com/ch1c0t/example.acceptance/pull/24"
     )
+  end
+
+
+  def reproduction_evidence
+    {
+      "suite" => {
+        "repository" => "ch1c0t/example.acceptance",
+        "revision" => "c" * 40, "base_revision" => "b" * 40
+      },
+      "run" => { "kit_revision" => "a" * 40, "ruby_version" => RUBY_VERSION },
+      "change" => {
+        "id" => "PR-24",
+        "url" => "https://github.com/ch1c0t/example.acceptance/pull/24"
+      }
+    }
   end
 
   def writer_options
