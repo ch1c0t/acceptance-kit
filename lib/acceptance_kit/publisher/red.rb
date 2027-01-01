@@ -8,9 +8,10 @@ module AcceptanceKit
   # Publishes validated RED proof evidence as a managed pull request comment.
   class RedPublisher
     MARKER = "<!-- acceptance-kit-red-proof -->"
+    DEFAULT_ARTIFACT_NAME = "acceptance-kit-red-proof"
     Request = Struct.new(
       :api, :repository, :pull_request, :head, :run_id, :evidence, :report,
-      :marker, keyword_init: true
+      :marker, :artifact_name, keyword_init: true
     )
 
     def initialize(request)
@@ -29,6 +30,7 @@ module AcceptanceKit
       @run_id = request.run_id.to_s
       @evidence = request.evidence
       @marker = request.marker || MARKER
+      @artifact_name = request.artifact_name || DEFAULT_ARTIFACT_NAME
     end
 
     def initialize_helpers(request)
@@ -48,7 +50,8 @@ module AcceptanceKit
     end
 
     def validate_request
-      valid = @pull_request.positive? && !@run_id.empty? && !@marker.empty?
+      valid = @pull_request.positive? && !@run_id.empty? &&
+              !@marker.empty? && !@artifact_name.empty?
       raise Error, "invalid RED publication identity" unless valid
 
       Validation.repository(@repository, "publication repository")
@@ -78,11 +81,26 @@ module AcceptanceKit
     end
 
     def publish(data)
-      body = @renderer.render(data, head: @head)
+      body = comment_body(data)
       matches = @api.comments(@repository, @pull_request).select do |item|
         @matcher.call(item)
       end
       reconcile(matches, body)
+    end
+
+    def comment_body(data)
+      urls = artifact_urls
+      @renderer.render(
+        data,
+        head: @head,
+        reproducer_url: urls[RedCommentRenderer::REPRODUCER_ARTIFACT_NAME],
+        bundle_url: urls[@artifact_name]
+      )
+    end
+
+    def artifact_urls
+      names = [RedCommentRenderer::REPRODUCER_ARTIFACT_NAME, @artifact_name]
+      @api.artifact_download_urls(@repository, @run_id, names)
     end
 
     def reconcile(matches, body)

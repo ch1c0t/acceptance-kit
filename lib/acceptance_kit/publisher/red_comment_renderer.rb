@@ -6,18 +6,31 @@ module AcceptanceKit
   # Renders a RED proof comment and safely embeds its report.
   class RedCommentRenderer
     REPORT_LIMIT = 40_000
+    REPRODUCER_ARTIFACT_NAME = "acceptance.red-reproduce.rb"
 
     def initialize(marker:, report:)
       @marker = marker
       @report = report
     end
 
-    def render(data, head:)
+    def render(data, head:, reproducer_url: nil, bundle_url: nil)
       run = data.fetch("run")
       lines = header(data, run, head)
+      lines.concat(reproduction_links(reproducer_url, bundle_url))
       lines.concat(known_bad_links(data.fetch("proofs")))
       lines.concat(report_section)
       lines.join("\n")
+    end
+
+    def reproduction_links(reproducer_url, bundle_url)
+      links = []
+      links << "- [Download standalone Ruby reproducer](#{reproducer_url})" if
+        reproducer_url
+      links << "- [Download complete evidence bundle (ZIP)](#{bundle_url})" if
+        bundle_url
+      return [] if links.empty?
+
+      ["", "### Reproduce", *links, ""]
     end
 
     def header(data, run, head)

@@ -180,8 +180,13 @@ The runner writes:
 - `build/acceptance-proof-work/diagnostics.json`: index of the diagnostic
   files produced for each proof.
 
-The reusable RED workflow uploads these files as one artifact for 30 days.
-Download it with GitHub CLI, then validate and replay the bundle:
+The reusable RED workflow uploads the complete evidence bundle as a ZIP
+artifact for 30 days. It also uploads `acceptance.red-reproduce.rb` as a
+separate, unarchived artifact for the same retention period. The trusted RED
+proof comment links directly to the Ruby reproducer and to the complete bundle.
+Both links require a GitHub login and stop working when their artifacts expire.
+
+Download the bundle with GitHub CLI, then validate and replay it:
 
 ```sh
 gh run download RUN_ID --name acceptance-kit-red-proof --dir red-proof
@@ -295,10 +300,11 @@ publish:
 The publisher downloads evidence from the originating workflow run,
 validates the versioned JSON contract, checks that evidence names the same
 suite head and run, and queries GitHub again to ensure the PR still points at
-that head. Stale runs and missing evidence are skipped. It updates one comment
-identified by `<!-- acceptance-kit-red-proof -->` rather than appending a
-comment on every run. The report is HTML-escaped and truncated before being
-embedded.
+that head. Stale runs and missing evidence are skipped. It resolves artifact IDs from the originating run and adds clickable links
+to the standalone Ruby reproducer and complete evidence bundle. Missing or
+expired artifacts are omitted. It updates one comment identified by
+`<!-- acceptance-kit-red-proof -->` rather than appending a comment on every
+run. The report is HTML-escaped and truncated before being embedded.
 
 The publisher job needs `actions: read`, `contents: read`,
 `issues: write`, and `pull-requests: write`. The caller's

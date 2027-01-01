@@ -52,9 +52,17 @@ module PublisherTestSupport
     assert_equal 1, api.created
     body = api.items.first.fetch("body")
     assert_includes body, "VERIFIED"
+    assert_artifact_links(body)
     assert_includes body, "&lt;script&gt;"
     assert_includes body, "https://github.com/ch1c0t/example-service/commit/#{"a" * 40}"
     assert_includes body, "https://github.com/ch1c0t/acceptance-kit/commit/#{"b" * 40}"
+  end
+
+  def assert_artifact_links(body)
+    assert_includes body, "[Download standalone Ruby reproducer]"
+    assert_includes body, "[Download complete evidence bundle (ZIP)]"
+    assert_includes body, "artifacts/42"
+    assert_includes body, "artifacts/41"
   end
 
   def assert_second_publication(api)
@@ -91,6 +99,13 @@ class PublisherTest < Minitest::Test
     api = PublisherFakeAPI.new(@head)
     assert_first_publication(api)
     assert_second_publication(api)
+  end
+
+  def test_publishes_when_artifacts_are_missing
+    api = PublisherFakeAPI.new(@head)
+    api.artifact_ids = {}
+    assert_equal "PUBLISHED", publisher(api).call
+    refute_includes api.items.first.fetch("body"), "### Reproduce"
   end
 
   def test_adopts_a_legacy_unmarked_red_proof_comment
