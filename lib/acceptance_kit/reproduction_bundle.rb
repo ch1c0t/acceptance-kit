@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "fileutils"
 require "tmpdir"
 require_relative "reproduction_bundle/validator"
 require_relative "reproduction_bundle/comparison"
@@ -11,9 +12,11 @@ module AcceptanceKit
       :evidence, :proofs, :script, :pull_request, keyword_init: true
     )
 
-    def initialize(directory, proof_id = nil)
+    def initialize(directory, proof_id = nil,
+                   repository_cache: RepositoryCache.new)
       @directory = File.expand_path(directory)
       @proof_id = proof_id
+      @repository_cache = repository_cache
     end
 
     def validate
@@ -22,12 +25,18 @@ module AcceptanceKit
 
     def call
       context = validate
-      workspace = Dir.mktmpdir("acceptance-kit-reproduction-", @directory)
+      workspace = create_workspace
       replay(context, workspace)
       0
     end
 
     private
+
+    def create_workspace
+      root = File.join(@repository_cache.state_root, "reproductions")
+      FileUtils.mkdir_p(root)
+      Dir.mktmpdir("reproduction-", root)
+    end
 
     def replay(context, workspace)
       env = { "ACCEPTANCE_REPRODUCE_DIR" => workspace }

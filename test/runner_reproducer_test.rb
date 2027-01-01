@@ -11,6 +11,7 @@ class RunnerReproducerTest < Minitest::Test
     script = reproduction_script
     assert_revision_pins(script)
     assert_head_guard(script)
+    assert_cache_checkout(script)
     assert_proof_filter(script)
     assert_valid_shell(script)
   end
@@ -77,17 +78,28 @@ class RunnerReproducerTest < Minitest::Test
     assert_includes script, "KIT_SHA=#{"a" * 64}"
     assert_includes script, "KIT_GIT_OBJECT_FORMAT=sha256"
     assert_includes script, "GIT_OBJECT_FORMAT=sha256"
+    assert_includes script, "SUITE_REPOSITORY=ch1c0t/example.acceptance"
     assert_includes script, "ACCEPTANCE_CHANGE_URL=$CHANGE_URL"
   end
 
   def assert_head_guard(script)
-    assert_includes script, "PR head changed"
-    assert_includes script, 'checkout --detach "$HEAD_SHA"'
-    assert_includes script, 'tee "$WORK_DIR/reproduction.log"'
+    assert_includes script, "PR head changed: expected $expected"
+    assert_includes script, "test \"$actual_head\" = \"$HEAD_SHA\""
+    assert_includes script, "tee \"$WORK_DIR/reproduction.log\""
+  end
+
+  def assert_cache_checkout(script)
+    assert_includes script, "git init --bare --object-format"
+    assert_includes script, "flock -x 9"
+    assert_includes script, "cache_checkout kit ch1c0t acceptance-kit"
+    assert_includes script, "cache_checkout suites \"$SUITE_OWNER\""
+    assert_includes script, "worktree add --detach \"$worktree\" \"$revision\""
+    assert_includes script, "refs/acceptance-kit/pull-requests"
+    refute_includes script, "git clone"
   end
 
   def assert_proof_filter(script)
-    assert_includes script, 'PROOF_ARGS+=(--proof "$ACCEPTANCE_REPRODUCE_PROOF")'
+    assert_includes script, "PROOF_ARGS+=(--proof \"$ACCEPTANCE_REPRODUCE_PROOF\")"
     assert_includes script, "PROOF_ARGS[@]"
   end
 

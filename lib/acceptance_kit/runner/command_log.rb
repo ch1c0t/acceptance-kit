@@ -16,6 +16,13 @@ module AcceptanceKit
       result
     end
 
+    def note(path, label, value)
+      FileUtils.mkdir_p(File.dirname(path))
+      File.open(path, "a") do |file|
+        file.puts JSON.generate("step" => label, "path" => value)
+      end
+    end
+
     def append(path, label, args, cwd, result)
       FileUtils.mkdir_p(File.dirname(path))
       File.open(path, "a") do |file|

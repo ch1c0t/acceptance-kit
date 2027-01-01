@@ -62,6 +62,7 @@ module AcceptanceKit
 
     def assignment_values(input)
       {
+        "SUITE_REPOSITORY" => input.suite,
         "SUITE_URL" => "https://github.com/#{input.suite}.git",
         "PULL_REQUEST_NUMBER" => input.number, "BASE_SHA" => input.base,
         "HEAD_SHA" => input.head, "KIT_SHA" => input.kit,
