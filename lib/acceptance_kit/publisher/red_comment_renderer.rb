@@ -32,14 +32,14 @@ module AcceptanceKit
       escaped = CGI.escapeHTML(reproducer)
       return if escaped.bytesize > ARCHIVE_SCRIPT_LIMIT
 
-      lines = archive_header(head, reproducer_sha256)
+      lines = archive_header(marker, head, reproducer_sha256)
       lines.concat(["<pre>#{escaped}</pre>", "", "</details>", ""])
       lines.join("\n")
     end
 
-    def archive_header(head, digest)
+    def archive_header(marker, head, digest)
       [
-        @marker, "## Immutable RED reproduction record", "",
+        marker, "## Immutable RED reproduction record", "",
         "**Suite head:** `#{head}`", "",
         "**Script SHA-256:** `#{digest}`", "",
         "Extract the script and verify its digest before execution.",
