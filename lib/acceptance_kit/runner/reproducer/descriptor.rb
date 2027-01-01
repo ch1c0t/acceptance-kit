@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "json"
+require "rubygems/version"
 
 module AcceptanceKit
   # Builds and validates the portable inputs embedded in a reproducer.
