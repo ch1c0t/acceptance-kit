@@ -98,23 +98,9 @@ class RunnerReproducerIntegrationTest < Minitest::Test
     @repositories.common_dir(path)
   end
 
-  def assert_rejects_moved_head(script, cache_home, root, suite)
+  def assert_replay_after_head_moves(script, cache_home, root, suite)
     @repositories.advance_suite(suite)
     workspace = File.join(root, "moved head replay")
     assert_replay(script, cache_home, workspace)
-  end
-
-  def run_after_head_move(script, cache_home, root)
-    environment = {
-      "ACCEPTANCE_KIT_CACHE_HOME" => cache_home,
-      "ACCEPTANCE_REPRODUCE_DIR" => File.join(root, "moved head replay")
-    }
-    Open3.capture3(environment, RbConfig.ruby, script)
-  end
-
-  def assert_moved_head_rejected(output, error, status)
-    refute status.success?, error
-    assert_includes error + output, "PR head changed"
-    refute_includes output, "fake prove"
   end
 end
