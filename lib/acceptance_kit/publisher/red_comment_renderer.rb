@@ -20,7 +20,7 @@ module AcceptanceKit
       run = data.fetch("run")
       lines = header(data, run, head)
       lines.concat(reproduction_links(
-        reproducer_url, bundle_url, archive_url
+          reproducer_url, bundle_url, archive_url
       ))
       lines.concat(known_bad_links(data.fetch("proofs")))
       lines.concat(report_section)
@@ -32,16 +32,20 @@ module AcceptanceKit
       escaped = CGI.escapeHTML(reproducer)
       return if escaped.bytesize > ARCHIVE_SCRIPT_LIMIT
 
-      lines = [
-        marker, "## Immutable RED reproduction record", "",
-        "**Suite head:** `#{head}`", "",
-        "**Script SHA-256:** `#{reproducer_sha256}`", "",
-        "This script is embedded verbatim. Extract it and verify the digest",
-        "before execution. The script still requires its pinned Git sources.",
-        "", "<details>", "<summary>Standalone Ruby reproducer</summary>", "",
-        "<pre>#{escaped}</pre>", "", "</details>", ""
-      ]
+      lines = archive_header(head, reproducer_sha256)
+      lines.concat(["<pre>#{escaped}</pre>", "", "</details>", ""])
       lines.join("\n")
+    end
+
+    def archive_header(head, digest)
+      [
+        @marker, "## Immutable RED reproduction record", "",
+        "**Suite head:** `#{head}`", "",
+        "**Script SHA-256:** `#{digest}`", "",
+        "Extract the script and verify its digest before execution.",
+        "The script still requires its pinned Git sources.",
+        "", "<details>", "<summary>Standalone Ruby reproducer</summary>", ""
+      ]
     end
 
     def reproduction_links(reproducer_url, bundle_url, archive_url)
