@@ -25,7 +25,7 @@ module AcceptanceKit
         "", "Environment: #{ReportFormatting.inline("build/acceptance-proof-work/environment.txt")}",
         "Diagnostic index: #{ReportFormatting.inline("build/acceptance-proof-work/diagnostics.json")}",
         "Diagnostic paths below are relative to that directory.",
-        "Reproduction script: #{ReportFormatting.inline("build/acceptance.red-reproduce.sh")}"
+        "Reproduction script: #{ReportFormatting.inline("build/acceptance.red-reproduce.rb")}"
       ]
     end
 
@@ -77,7 +77,7 @@ module AcceptanceKit
         "", "## Reproduce locally", "",
         "Requires Git and Ruby #{RUBY_VERSION}. The proof command runs",
         "the fixture prepare/build and runner setup commands above.",
-        "The generated script pins Acceptance Kit to #{ReportFormatting.inline(kit)}.",
+        "The generated Ruby script pins Acceptance Kit to #{ReportFormatting.inline(kit)}.",
         "", "~~~sh"
       ]
     end

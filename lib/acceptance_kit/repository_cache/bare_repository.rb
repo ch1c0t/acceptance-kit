@@ -100,7 +100,16 @@ module AcceptanceKit
 
       Validation.revision(sha, "expected reference revision")
       actual = @git.run("rev-parse", "--verify", "#{ref}^{commit}")
-      raise Error, "cached reference differs: #{ref}" unless actual == sha
+      return if actual == sha
+
+      raise Error, ref_mismatch_message(ref, sha, actual)
+    end
+
+    def ref_mismatch_message(ref, expected, actual)
+      prefix = "PR head changed: expected #{expected}, found #{actual}"
+      return prefix if ref.start_with?("refs/acceptance-kit/pull-requests/")
+
+      "cached reference differs: #{ref}"
     end
 
     def add_worktree(path, revision)

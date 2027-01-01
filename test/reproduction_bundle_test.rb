@@ -38,10 +38,15 @@ class ReproductionBundleTest < Minitest::Test
     assert_includes error.message, "not present in RED evidence"
   end
 
-  def test_replays_and_retains_workspace_in_state_directory
+  def test_replays_ruby_script_and_retains_workspace
     @fixture.write_copy_script
     assert_successful_replay
     assert_retained_workspace
+  end
+
+  def test_replays_legacy_shell_script
+    @fixture.write_legacy_shell_script
+    assert_successful_replay
   end
 
   private

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "fileutils"
+require "rbconfig"
 require "tmpdir"
 require_relative "reproduction_bundle/validator"
 require_relative "reproduction_bundle/comparison"
@@ -43,10 +44,16 @@ module AcceptanceKit
       env["ACCEPTANCE_REPRODUCE_PROOF"] = @proof_id if @proof_id
       puts "Validated RED evidence and reproduction script."
       raise Error, "reproduction script failed" unless
-        system(env, "bash", context.script)
+        system(env, *script_command(context.script))
 
       compare(context, workspace)
       puts "Replay workspace: #{workspace}"
+    end
+
+    def script_command(script)
+      return [RbConfig.ruby, script] if File.extname(script) == ".rb"
+
+      ["bash", script]
     end
 
     def compare(context, workspace)
