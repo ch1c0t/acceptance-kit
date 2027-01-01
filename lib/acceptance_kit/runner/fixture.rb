@@ -2,7 +2,7 @@
 
 require "digest"
 require "fileutils"
-require "open3"
+require "json"
 require "securerandom"
 require_relative "../repository_cache"
 require_relative "command_log"
@@ -42,19 +42,23 @@ module AcceptanceKit
     end
 
     def create(target, key, log)
-      FileUtils.mkdir_p(@work)
-      FileUtils.mkdir_p(@workspace)
+      path = checkout(target, key, log)
+      build_commands(target, path, log)
+      artifact(target, path)
+    end
+
+    def checkout(target, key, log)
       url = target.fetch(
         "clone_url", "https://github.com/#{target.fetch("repository")}.git"
       )
-      path = @repository_cache.checkout(
+      request = RepositoryCache::Request.new(
         role: "implementations", url: url,
         revision: target.fetch("revision"),
         workspace: @workspace, name: key
       )
+      path = @repository_cache.checkout(request)
       CommandLog.note(log, "repository-cache", path)
-      build_commands(target, path, log)
-      artifact(target, path)
+      path
     end
 
     def build_commands(target, path, log)

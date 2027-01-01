@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "script/cache"
+
 module AcceptanceKit
   # Renders the pinned standalone RED proof reproduction shell script.
   class ReproductionScript
@@ -50,57 +52,7 @@ module AcceptanceKit
         echo "Pinned Acceptance Kit: $KIT_SHA"
         echo "Pinned suite head: $HEAD_SHA"
 
-        cache_checkout() {
-          local role="$1" owner="$2" name="$3" format="$4"
-          local url="$5" revision="$6" worktree="$7"
-          local refspec="${8:-}" expected_ref="${9:-}"
-          local expected_sha="${10:-}" required_revision="${11:-}"
-          local repo="$REPOSITORIES/$role/github.com/$owner/$name.$format.git"
-          mkdir -p "$(dirname "$repo")" "$(dirname "$worktree")"
-          (
-            flock -x 9
-            if [[ -L "$repo" ]]; then
-              echo "Unsafe cached repository: $repo" >&2
-              exit 1
-            fi
-            if [[ ! -e "$repo" ]]; then
-              git init --bare --object-format="$format" "$repo"
-              git --git-dir="$repo" remote add origin "$url"
-            fi
-            if [[ ! -d "$repo" ]]; then
-              echo "Cached repository is not a directory: $repo" >&2
-              exit 1
-            fi
-            actual_format="$(git --git-dir="$repo" rev-parse --show-object-format)"
-            actual_remote="$(git --git-dir="$repo" remote get-url origin)"
-            if [[ "$actual_format" != "$format" || "$actual_remote" != "$url" ]]; then
-              echo "Cached repository identity differs: $repo" >&2
-              exit 1
-            fi
-            if [[ -n "$refspec" ]]; then
-              git --git-dir="$repo" fetch --no-tags origin "$refspec"
-              actual_ref="$(git --git-dir="$repo" rev-parse --verify "$expected_ref^{commit}")"
-              if [[ "$actual_ref" != "$expected_sha" ]]; then
-                echo "PR head changed: expected $expected_sha, found $actual_ref" >&2
-                exit 1
-              fi
-            fi
-            for pin in "$revision" "$required_revision"; do
-              [[ -n "$pin" ]] || continue
-              if ! git --git-dir="$repo" cat-file -e "$pin^{commit}" 2>/dev/null; then
-                git --git-dir="$repo" fetch --no-tags origin "$pin"
-              fi
-              git --git-dir="$repo" cat-file -e "$pin^{commit}"
-              git --git-dir="$repo" update-ref "refs/acceptance-kit/revisions/$pin" "$pin"
-            done
-            if [[ -e "$worktree" || -L "$worktree" ]]; then
-              echo "Reproduction worktree already exists: $worktree" >&2
-              exit 1
-            fi
-            git --git-dir="$repo" worktree add --detach "$worktree" "$revision"
-          ) 9>"$repo.lock"
-        }
-
+        #{ReproductionCacheScript.render}
         cache_checkout kit ch1c0t acceptance-kit "$KIT_GIT_OBJECT_FORMAT" \
           https://github.com/ch1c0t/acceptance-kit.git "$KIT_SHA" "$KIT_DIR"
         cache_checkout suites "$SUITE_OWNER" "$SUITE_NAME" "$GIT_OBJECT_FORMAT" \

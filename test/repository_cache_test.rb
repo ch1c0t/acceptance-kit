@@ -7,44 +7,43 @@ require "tmpdir"
 
 # Tests persistent repository storage and isolated worktree creation.
 class RepositoryCacheTest < Minitest::Test
-  class RecordingCache < AcceptanceKit::RepositoryCache
-    attr_reader :commands
-
-    private
-
-    def git(*args)
-      (@commands ||= []) << args
-      super
-    end
-  end
-
   def test_reuses_bare_repository_without_fetching_again
     Dir.mktmpdir do |dir|
       source, revision = source_repo(dir)
-      cache = RecordingCache.new(
-        cache_root: File.join(dir, "cache"),
-        state_root: File.join(dir, "state")
-      )
+      cache = build_cache(dir)
       first = checkout(cache, source, revision, dir, "first")
-      assert File.directory?(first)
-      assert cache.commands.any? { |args| args.include?("fetch") }
-
-      cache.commands.clear
+      repository = cache.repository_path(
+        "implementations", "file://#{source}", "sha1"
+      )
+      fetched_at = File.mtime(File.join(repository, "FETCH_HEAD"))
+      sleep 0.02
       second = checkout(cache, source, revision, dir, "second")
+      assert File.directory?(first)
       assert File.directory?(second)
-      refute cache.commands.any? { |args| args.include?("fetch") }
+      assert_equal fetched_at, File.mtime(File.join(repository, "FETCH_HEAD"))
       assert_equal common_dir(first), common_dir(second)
+    end
+  end
+
+  def test_serializes_concurrent_initialization
+    Dir.mktmpdir do |dir|
+      source, revision = source_repo(dir)
+      cache = build_cache(dir)
+      first = Thread.new do
+        checkout(cache, source, revision, dir, "parallel-one")
+      end
+      second = Thread.new do
+        checkout(cache, source, revision, dir, "parallel-two")
+      end
+      assert File.directory?(first.value)
+      assert File.directory?(second.value)
     end
   end
 
   def test_keeps_sha256_repository_format
     Dir.mktmpdir do |dir|
       source, revision = source_repo(dir, "sha256")
-      cache = AcceptanceKit::RepositoryCache.new(
-        cache_root: File.join(dir, "cache"),
-        state_root: File.join(dir, "state")
-      )
-      path = checkout(cache, source, revision, dir, "sha256")
+      path = checkout(build_cache(dir), source, revision, dir, "sha256")
       assert_equal "sha256", git("-C", path, "rev-parse",
                                  "--show-object-format")
     end
@@ -52,14 +51,11 @@ class RepositoryCacheTest < Minitest::Test
 
   def test_separates_repository_roles
     Dir.mktmpdir do |dir|
-      cache = AcceptanceKit::RepositoryCache.new(
-        cache_root: File.join(dir, "cache"),
-        state_root: File.join(dir, "state")
-      )
+      cache = build_cache(dir)
       url = "https://github.com/owner/project.git"
       suite = cache.repository_path("suites", url, "sha1")
-      implementation = cache.repository_path("implementations", url, "sha1")
-      refute_equal suite, implementation
+      impl = cache.repository_path("implementations", url, "sha1")
+      refute_equal suite, impl
     end
   end
 
@@ -67,14 +63,9 @@ class RepositoryCacheTest < Minitest::Test
     Dir.mktmpdir do |dir|
       source, revision = source_repo(dir)
       url = "file://#{source}"
-      cache = AcceptanceKit::RepositoryCache.new(
-        cache_root: File.join(dir, "cache"),
-        state_root: File.join(dir, "state")
-      )
+      cache = build_cache(dir)
       checkout(cache, url, revision, dir, "first")
-      repository = cache.repository_path("implementations", url, "sha1")
-      git("--git-dir=#{repository}", "remote", "set-url", "origin",
-          "file:///different/repository")
+      change_remote(cache, url)
       error = assert_raises(AcceptanceKit::Error) do
         checkout(cache, url, revision, dir, "second")
       end
@@ -84,12 +75,26 @@ class RepositoryCacheTest < Minitest::Test
 
   private
 
+  def build_cache(dir)
+    AcceptanceKit::RepositoryCache.new(
+      cache_root: File.join(dir, "cache"),
+      state_root: File.join(dir, "state")
+    )
+  end
+
+  def change_remote(cache, url)
+    repository = cache.repository_path("implementations", url, "sha1")
+    git("--git-dir=#{repository}", "remote", "set-url", "origin",
+        "file:///different/repository")
+  end
+
   def checkout(cache, source, revision, dir, name)
     url = source.start_with?("file://") ? source : "file://#{source}"
-    cache.checkout(
+    request = AcceptanceKit::RepositoryCache::Request.new(
       role: "implementations", url: url, revision: revision,
       workspace: File.join(dir, "worktrees"), name: name
     )
+    cache.checkout(request)
   end
 
   def source_repo(dir, format = "sha1")
