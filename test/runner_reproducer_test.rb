@@ -93,7 +93,7 @@ class RunnerReproducerTest < Minitest::Test
     assert_includes script, 'flock -x 9'
     assert_includes script, 'cache_checkout kit ch1c0t acceptance-kit'
     assert_includes script, 'cache_checkout suites "$SUITE_OWNER"'
-    assert_includes script, 'git worktree add --detach'
+    assert_includes script, 'worktree add --detach "$worktree" "$revision"'
     assert_includes script, 'refs/acceptance-kit/pull-requests'
     refute_includes script, "git clone"
   end
