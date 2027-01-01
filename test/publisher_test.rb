@@ -102,7 +102,6 @@ class PublisherTest < Minitest::Test
     assert_second_publication(api)
   end
 
-
   def test_publishes_an_immutable_per_head_reproducer_comment
     script = "#!/usr/bin/env ruby\\nputs \"reproduce\"\\n"
     script_path = File.join(@dir, "acceptance.red-reproduce.rb")
