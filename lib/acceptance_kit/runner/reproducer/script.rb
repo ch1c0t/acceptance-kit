@@ -10,20 +10,22 @@ module AcceptanceKit
       # frozen_string_literal: true
 
       require "json"
+      descriptor = JSON.parse(DATA.read)
 
       begin
         require "acceptance_kit"
       rescue LoadError
-        warn "Install acceptance-kit before replaying: gem install acceptance-kit"
+        minimum = descriptor.fetch("minimum_gem_version")
+        warn "Install acceptance-kit >= #{minimum} before replaying."
         exit 2
       end
 
       begin
-        descriptor = JSON.parse(DATA.read)
         protocol = AcceptanceKit.const_defined?(:REPRODUCTION_PROTOCOL_VERSION) &&
           AcceptanceKit::REPRODUCTION_PROTOCOL_VERSION
         unless protocol == descriptor.fetch("protocol")
-          warn "Installed acceptance-kit does not support this replay protocol."
+          minimum = descriptor.fetch("minimum_gem_version")
+          warn "Install acceptance-kit >= #{minimum} to support this protocol."
           exit 2
         end
         exit AcceptanceKit::Reproducer.replay(descriptor)
