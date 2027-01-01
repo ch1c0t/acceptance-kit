@@ -6,14 +6,19 @@ module AcceptanceKit
   # Publishes an append-only record for one immutable suite revision.
   class RedArchivePublisher
     MARKER_PREFIX = "<!-- acceptance-kit-red-proof-head:"
+    Request = Struct.new(
+      :api, :repository, :pull_request, :head, :evidence, :renderer,
+      keyword_init: true
+    )
 
-    def initialize(api:, repository:, pull_request:, head:, evidence:, renderer:)
-      @api = api
-      @repository = repository
-      @pull_request = pull_request
-      @head = head
-      @evidence = evidence
-      @renderer = renderer
+
+    def initialize(request)
+      @api = request.api
+      @repository = request.repository
+      @pull_request = request.pull_request
+      @head = request.head
+      @evidence = request.evidence
+      @renderer = request.renderer
     end
 
 
