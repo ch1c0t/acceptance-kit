@@ -4,6 +4,7 @@ require "digest"
 require "json"
 require "uri"
 require_relative "../runner/reproducer/descriptor"
+require_relative "descriptor_metadata"
 
 module AcceptanceKit
   # Checks the reproduction pins against RED evidence and script bytes.
@@ -14,24 +15,6 @@ module AcceptanceKit
       "base_revision" => %w[suite base_revision],
       "kit_revision" => %w[run kit_revision],
       "ruby_version" => %w[run ruby_version]
-    }.freeze
-
-    DESCRIPTOR_FIELDS = {
-      "suite_repository" => "suite_repository",
-      "pull_request_number" => "pull_request",
-      "base_sha" => "base_revision",
-      "head_sha" => "head_revision",
-      "kit_sha" => "kit_revision",
-      "git_object_format" => "git_object_format",
-      "kit_git_object_format" => "kit_git_object_format",
-      "expected_ruby" => "ruby_version",
-      "change_id" => "change_id",
-      "change_url" => "change_url",
-      "protocol" => "replay_protocol",
-      "minimum_gem_version" => "minimum_gem_version",
-      "manifest_path" => "manifest_path",
-      "suite_url" => "suite_url",
-      "kit_url" => "kit_url"
     }.freeze
 
     def initialize(path, evidence, script)
@@ -47,7 +30,7 @@ module AcceptanceKit
       validate_formats(data)
       validate_pins(data)
       validate_change(data)
-      validate_descriptor(data)
+      ReproductionDescriptorMetadata.new(@script, data).call
       validate_digest(data)
       data.fetch("pull_request")
     rescue KeyError => e
@@ -70,10 +53,14 @@ module AcceptanceKit
     def validate_fields(data)
       Validation.repository(data.fetch("suite_repository"), "suite repository")
       Validation.integer(data.fetch("pull_request"), "pull request", minimum: 1)
+      validate_revisions(data)
+      Validation.string(data.fetch("ruby_version"), "Ruby version")
+    end
+
+    def validate_revisions(data)
       %w[base_revision head_revision kit_revision].each do |field|
         Validation.revision(data.fetch(field), field)
       end
-      Validation.string(data.fetch("ruby_version"), "Ruby version")
     end
 
     def validate_formats(data)
@@ -114,18 +101,6 @@ module AcceptanceKit
       raise Error, "invalid change URL in RED evidence"
     end
 
-    def validate_descriptor(data)
-      return unless data.key?("replay_protocol")
-
-      descriptor = ReproductionDescriptor.validate(
-        ReproductionDescriptor.parse_script(File.read(@script))
-      )
-      DESCRIPTOR_FIELDS.each do |field, metadata|
-        unless descriptor[field] == data[metadata]
-          raise Error, "reproduction descriptor #{field} differs from metadata"
-        end
-      end
-    end
 
     def validate_digest(data)
       digest = data.fetch("script_sha256")
