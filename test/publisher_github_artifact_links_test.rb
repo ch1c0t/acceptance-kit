@@ -48,18 +48,24 @@ class GitHubAPIArtifactLinksTest < Minitest::Test
   end
 
   def with_fake_gh
-    old_path = ENV.fetch("PATH")
     Dir.mktmpdir do |directory|
-      executable = File.join(directory, "gh")
-      File.write(executable, fake_gh_script)
-      File.chmod(0o755, executable)
-      ENV["PATH"] = "#{directory}:#{old_path}"
-      begin
-        yield
-      ensure
-        ENV["PATH"] = old_path
-      end
+      prepare_fake_gh(directory)
+      with_path(directory) { yield }
     end
+  end
+
+  def prepare_fake_gh(directory)
+    executable = File.join(directory, "gh")
+    File.write(executable, fake_gh_script)
+    File.chmod(0o755, executable)
+  end
+
+  def with_path(directory)
+    old_path = ENV.fetch("PATH")
+    ENV["PATH"] = "#{directory}:#{old_path}"
+    yield
+  ensure
+    ENV["PATH"] = old_path
   end
 
   def fake_gh_script
