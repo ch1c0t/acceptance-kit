@@ -47,14 +47,18 @@ class WorkflowArtifactTest < Minitest::Test
     assert_includes release.fetch("run"), "sha256sum"
     assert_includes release.fetch("run"), '--target "$HEAD_SHA"'
     assert_includes release.fetch("run"), '.run.attempt'
-    publish = steps.find do |step|
-      step["name"] == "Publish or update the RED proof comment"
-    end
+    publish = publisher_comment_step(steps)
     assert_includes publish.fetch("run"), "--reproducer red-proof/acceptance.red-reproduce.rb"
     assert_includes publish.fetch("run"), "--source-archive-url"
   end
 
   private
+
+  def publisher_comment_step(steps)
+    steps.find do |step|
+      step["name"] == "Publish or update the RED proof comment"
+    end
+  end
 
   def load_workflow(name)
     path = File.join(ROOT, ".github/workflows", name)

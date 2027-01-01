@@ -33,23 +33,7 @@ class ReproductionBundleTest < Minitest::Test
   end
 
   def test_rejects_a_tampered_source_archive
-    archive = File.join(@fixture.directory,
-                        "acceptance.red-source-archive.tar.gz")
-    File.write(archive, "pinned source data")
-    metadata_path = File.join(@fixture.directory,
-                              "acceptance.red-reproduction.json")
-    metadata = JSON.parse(File.read(metadata_path))
-    digest = Digest::SHA256.file(archive).hexdigest
-    script = File.read(@fixture.script_path).sub(
-      "#!/usr/bin/env ruby\n",
-      "#!/usr/bin/env ruby\nSOURCE_ARCHIVE_SHA256 = \"#{digest}\"\n"
-    )
-    File.write(@fixture.script_path, script)
-    metadata["script_sha256"] = Digest::SHA256.file(
-      @fixture.script_path
-    ).hexdigest
-    metadata["source_archive_sha256"] = digest
-    File.write(metadata_path, JSON.pretty_generate(metadata))
+    archive = prepare_pinned_archive
     replay.validate
     File.write(archive, "modified source data")
     error = assert_raises(AcceptanceKit::Error) { replay.validate }
@@ -91,6 +75,41 @@ class ReproductionBundleTest < Minitest::Test
     evidence = File.join(paths.first, "acceptance-suite", "build",
                          "acceptance.red-evidence.json")
     assert File.file?(evidence)
+  end
+
+  def prepare_pinned_archive
+    archive = File.join(@fixture.directory,
+                        "acceptance.red-source-archive.tar.gz")
+    File.write(archive, "pinned source data")
+    metadata = read_reproduction_metadata
+    pin_archive(metadata, archive)
+    File.write(metadata_path, JSON.pretty_generate(metadata))
+    archive
+  end
+
+  def read_reproduction_metadata
+    JSON.parse(File.read(metadata_path))
+  end
+
+  def metadata_path
+    File.join(@fixture.directory, "acceptance.red-reproduction.json")
+  end
+
+  def pin_archive(metadata, archive)
+    digest = Digest::SHA256.file(archive).hexdigest
+    pin_script(digest)
+    metadata["script_sha256"] = Digest::SHA256.file(
+      @fixture.script_path
+    ).hexdigest
+    metadata["source_archive_sha256"] = digest
+  end
+
+  def pin_script(digest)
+    source = File.read(@fixture.script_path).sub(
+      "#!/usr/bin/env ruby\n",
+      "#!/usr/bin/env ruby\nSOURCE_ARCHIVE_SHA256 = \"#{digest}\"\n"
+    )
+    File.write(@fixture.script_path, source)
   end
 
   def replay(proof = nil)
