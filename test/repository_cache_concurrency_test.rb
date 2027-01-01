@@ -10,7 +10,8 @@ class RepositoryCacheConcurrencyTest < Minitest::Test
   def test_serializes_concurrent_initialization
     Dir.mktmpdir do |dir|
       paths = parallel_worktrees(dir)
-      assert_equal [true, true], (paths.map { |path| File.directory?(path) })
+      results = paths.map { |path| File.directory?(path) }
+      assert_equal [true, true], results
     end
   end
 
