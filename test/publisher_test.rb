@@ -32,10 +32,22 @@ module PublisherTestSupport
   def pin_evidence
     @data["suite"]["repository"] = @repository
     @data["change"]["repository"] = @repository
+    pin_run
+    pin_base
+    pin_change
+  end
+
+  def pin_run
     @data["run"]["id"] = "123"
     @data["run"]["kit_revision"] = "b" * 40
     @data["run"]["ruby_version"] = RUBY_VERSION
+  end
+
+  def pin_base
     @data["suite"]["base_revision"] = "c" * 40
+  end
+
+  def pin_change
     @data["change"]["url"] =
       "https://github.com/#{@repository}/pull/12"
   end
