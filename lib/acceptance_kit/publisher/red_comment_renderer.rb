@@ -10,12 +10,10 @@ module AcceptanceKit
     REPRODUCER_ARTIFACT_NAME = "acceptance.red-reproduce.rb"
     METADATA_FILE_NAME = "acceptance.red-reproduction.json"
 
-
     def initialize(marker:, report:)
       @marker = marker
       @report = report
     end
-
 
     def render(data, head:, reproducer_url: nil, bundle_url: nil,
                archive_url: nil)
@@ -29,8 +27,7 @@ module AcceptanceKit
       lines.join("\n")
     end
 
-
-    def render_archive(data, head:, marker:, reproducer:,
+    def render_archive(head:, marker:, reproducer:,
                        reproducer_sha256:)
       escaped = CGI.escapeHTML(reproducer)
       return if escaped.bytesize > ARCHIVE_SCRIPT_LIMIT
@@ -47,7 +44,6 @@ module AcceptanceKit
       lines.join("\n")
     end
 
-
     def reproduction_links(reproducer_url, bundle_url, archive_url)
       links = []
       links << "- [Permanent per-head reproduction record](#{archive_url})" if
@@ -58,10 +54,8 @@ module AcceptanceKit
         bundle_url
       return [] if links.empty?
 
-
       ["", "### Reproduce", *links, ""]
     end
-
 
     def header(data, run, head)
       lines = [
@@ -74,25 +68,20 @@ module AcceptanceKit
       lines
     end
 
-
     def kit_revision(run)
       return [] unless run["kit_revision"]
-
 
       revision = run.fetch("kit_revision")
       url = "https://github.com/ch1c0t/acceptance-kit/commit/#{revision}"
       ["**Acceptance Kit:** [#{revision}](#{url})"]
     end
 
-
     def known_bad_links(proofs)
       return [] if proofs.empty?
-
 
       ["", "### Known-bad implementation revisions"] +
         proofs.map { |proof| known_bad_link(proof) }
     end
-
 
     def known_bad_link(proof)
       target = proof.fetch("known_bad")
@@ -102,12 +91,10 @@ module AcceptanceKit
       "- #{proof.fetch("id")}: [#{repository}@#{revision}](#{url})"
     end
 
-
     def report_section
       ["", "<details>", "<summary>Proof report</summary>",
        "", "<pre>#{safe_report}</pre>", "", "</details>", ""]
     end
-
 
     def safe_report
       report = File.file?(@report) ? File.read(@report) : ""
