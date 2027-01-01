@@ -67,7 +67,7 @@ class RunnerReproducerTest < Minitest::Test
   end
 
   def metadata_path(path)
-    path.sub(/acceptance\\.red-reproduce\\.sh\\z/,
+    path.sub(/acceptance\.red-reproduce\.sh\z/,
              "acceptance.red-reproduction.json")
   end
 
