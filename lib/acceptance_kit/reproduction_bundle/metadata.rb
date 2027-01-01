@@ -25,6 +25,15 @@ module AcceptanceKit
 
     def call
       data = read
+      validate_metadata(data)
+      data.fetch("pull_request")
+    rescue KeyError => e
+      raise Error, "missing reproduction metadata field: #{e.key}"
+    end
+
+    private
+
+    def validate_metadata(data)
       validate_schema(data)
       validate_fields(data)
       validate_formats(data)
@@ -32,12 +41,7 @@ module AcceptanceKit
       validate_change(data)
       validate_descriptor(data)
       validate_digest(data)
-      data.fetch("pull_request")
-    rescue KeyError => e
-      raise Error, "missing reproduction metadata field: #{e.key}"
     end
-
-    private
 
     def read
       Validation.object(JSON.parse(File.read(@path)), "reproduction metadata")
