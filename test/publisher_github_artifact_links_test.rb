@@ -54,9 +54,11 @@ class GitHubAPIArtifactLinksTest < Minitest::Test
       File.write(executable, fake_gh_script)
       File.chmod(0o755, executable)
       ENV["PATH"] = "#{directory}:#{old_path}"
-      yield
-    ensure
-      ENV["PATH"] = old_path
+      begin
+        yield
+      ensure
+        ENV["PATH"] = old_path
+      end
     end
   end
 
