@@ -11,7 +11,6 @@ module AcceptanceKit
       keyword_init: true
     )
 
-
     def initialize(request)
       @api = request.api
       @repository = request.repository
@@ -20,7 +19,6 @@ module AcceptanceKit
       @evidence = request.evidence
       @renderer = request.renderer
     end
-
 
     def call(comments, data)
       path = reproducer_path
@@ -33,14 +31,11 @@ module AcceptanceKit
       publish_record(path, digest)
     end
 
-
     private
-
 
     def reproducer_path
       File.join(File.dirname(@evidence), RedCommentRenderer::REPRODUCER_ARTIFACT_NAME)
     end
-
 
     def validate_reproducer(path, data)
       valid = File.file?(path) && !File.symlink?(path)
@@ -56,17 +51,14 @@ module AcceptanceKit
       Digest::SHA256.file(path).hexdigest
     end
 
-
     def find_record(comments)
       matcher = RedCommentMatcher.new(marker: marker, legacy: false)
       comments.find { |item| matcher.call(item) }
     end
 
-
     def marker
       "#{MARKER_PREFIX}#{@head} -->"
     end
-
 
     def publish_record(path, digest)
       body = @renderer.render_archive(
@@ -77,7 +69,6 @@ module AcceptanceKit
 
       comment_url(@api.create_comment(@repository, @pull_request, body))
     end
-
 
     def comment_url(item)
       return item.fetch("html_url") if item["html_url"]
