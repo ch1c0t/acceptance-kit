@@ -100,7 +100,7 @@ module AcceptanceKit
       [
         "ACCEPTANCE_KIT_REVISION=#{kit}",
         "ruby ../acceptance-kit/bin/acceptance-kit prove",
-        "--root \\"$PWD\\" --manifest #{manifest}",
+        "--root \"$PWD\" --manifest #{manifest}",
         "--base #{context.base} --head #{context.head}"
       ].join(" ")
     end

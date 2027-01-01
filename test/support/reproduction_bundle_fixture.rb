@@ -110,16 +110,17 @@ class ReproductionBundleFixture
     { "change_id" => change["id"], "change_url" => change.fetch("url") }
   end
 
+  def copy_path
+    Shellwords.escape(File.join(@directory, "acceptance.red-evidence.json"))
+  end
+
   def copy_script
-    path = Shellwords.escape(
-      File.join(@directory, "acceptance.red-evidence.json")
-    )
     <<~SH
       #!/usr/bin/env bash
       set -euo pipefail
       target="$ACCEPTANCE_REPRODUCE_DIR/acceptance-suite/build"
       mkdir -p "$target"
-      cp #{path} "$target/acceptance.red-evidence.json"
+      cp #{copy_path} "$target/acceptance.red-evidence.json"
       printf '%s' "$ACCEPTANCE_REPRODUCE_PROOF" \
         > "$ACCEPTANCE_REPRODUCE_DIR/proof-filter"
     SH
