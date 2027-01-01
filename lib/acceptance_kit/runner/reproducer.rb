@@ -31,16 +31,23 @@ module AcceptanceKit
       number = ReportFormatting.pull_request_number(options.change_url)
       return unless number && options.kit_revision
 
-      kit = Validation.revision(options.kit_revision, "Acceptance Kit revision")
+      build_inputs(root, options, manifest, number)
+    end
+
+    def build_inputs(root, options, manifest, number)
       suite = manifest.fetch("suite").fetch("repository")
-      Inputs.new(
+      Inputs.new(**input_values(root, options, suite, number))
+    end
+
+    def input_values(root, options, suite, number)
+      {
         suite: suite, number: number.to_i, base: options.base, head: options.head,
-        kit: kit, manifest: manifest_path(root, options.manifest),
-        format: git_format(root), change_id: options.change_id,
-        change_url: options.change_url,
+        kit: Validation.revision(options.kit_revision, "Acceptance Kit revision"),
+        manifest: manifest_path(root, options.manifest), format: git_format(root),
+        change_id: options.change_id, change_url: options.change_url,
         suite_url: "https://github.com/#{suite}.git",
         kit_url: "https://github.com/ch1c0t/acceptance-kit.git"
-      )
+      }
     end
 
     def manifest_path(root, value)
