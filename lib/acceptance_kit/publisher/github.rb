@@ -21,6 +21,23 @@ module AcceptanceKit
       request("repos/#{repository}/issues/#{number}/comments?per_page=100")
     end
 
+    def artifact_download_urls(repository, run_id, names)
+      number = numeric_run_id(run_id)
+      path = "repos/#{repository}/actions/runs/#{number}/artifacts?per_page=100"
+      artifacts = request(path).fetch("artifacts")
+      artifact_urls(repository, number, artifacts, names)
+    end
+
+    def artifact_urls(repository, run_id, artifacts, names)
+      artifacts.each_with_object({}) do |artifact, urls|
+        name = artifact.fetch("name")
+        next unless names.include?(name) && !artifact.fetch("expired", false)
+
+        id = artifact.fetch("id")
+        urls[name] = "https://github.com/#{repository}/actions/runs/#{run_id}/artifacts/#{id}"
+      end
+    end
+
     def create_comment(repository, number, body)
       request("repos/#{repository}/issues/#{number}/comments",
               method: "POST", body: body)
@@ -37,6 +54,12 @@ module AcceptanceKit
     end
 
     private
+
+    def numeric_run_id(run_id)
+      Integer(run_id.to_s, 10)
+    rescue ArgumentError
+      raise Error, "workflow run ID must be numeric"
+    end
 
     def request(path, method: nil, body: nil)
       args = ["api", path]
