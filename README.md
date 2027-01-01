@@ -115,11 +115,15 @@ bin/acceptance-kit prove \
 The generated report includes clickable links to each known-bad revision,
 test paths, expected and observed diagnostics, and the command configuration.
 For a pull-request run with an immutable Kit revision, the runner also creates
-`build/acceptance.red-reproduce.sh`. The script checks out the exact Kit and
-suite revisions from persistent bare-repository caches into separate detached
-worktrees, verifies that the pull-request head has not moved, and reruns the
-registered proof. It requires Git, `flock`, and the exact Ruby version
-recorded in the original environment snapshot.
+`build/acceptance.red-reproduce.rb`. The standalone Ruby script checks out the exact Kit and suite revisions
+from persistent bare-repository caches into separate detached worktrees,
+verifies that the pull-request head has not moved, and reruns the registered
+proof. It requires Git and the exact Ruby version recorded in the original
+environment snapshot. It embeds the same repository-cache source as the Kit,
+uses Ruby argument arrays for subprocesses, and takes cache locks with
+`File#flock`; no installed gem, Bash, or external `flock` command is needed.
+Bundles created before this change with a `.sh` reproduction script remain
+supported.
 
 Set `ACCEPTANCE_KIT_REVISION` to the exact immutable Kit commit used by CI
 when running locally so the evidence records the same tool revision.
@@ -163,7 +167,7 @@ The runner writes:
   proof results.
 - `build/acceptance.red-report.md`: reviewer-oriented proof report and
   reproduction instructions.
-- `build/acceptance.red-reproduce.sh`: executable reproduction entrypoint
+- `build/acceptance.red-reproduce.rb`: executable reproduction entrypoint
   for pull-request proofs with a pinned Kit revision.
 - `build/acceptance.red-reproduction.json`: revision pins and a SHA-256
   digest for the reproduction script.

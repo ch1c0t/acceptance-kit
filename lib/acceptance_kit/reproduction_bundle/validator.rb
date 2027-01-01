@@ -9,11 +9,14 @@ module AcceptanceKit
     FILES = {
       evidence: "acceptance.red-evidence.json",
       report: "acceptance.red-report.md",
-      script: "acceptance.red-reproduce.sh",
       metadata: "acceptance.red-reproduction.json",
       environment: "acceptance-proof-work/environment.txt",
       diagnostics: "acceptance-proof-work/diagnostics.json"
     }.freeze
+    SCRIPTS = %w[
+      acceptance.red-reproduce.rb
+      acceptance.red-reproduce.sh
+    ].freeze
 
     def initialize(directory, proof_id)
       @directory = directory
@@ -33,7 +36,20 @@ module AcceptanceKit
     private
 
     def artifact_files
-      FILES.transform_values { |name| artifact_file(name) }
+      files = FILES.transform_values { |name| artifact_file(name) }
+      files[:script] = artifact_script
+      files
+    end
+
+    def artifact_script
+      paths = SCRIPTS.filter_map do |name|
+        path = File.join(@directory, name)
+        path if File.exist?(path) || File.symlink?(path)
+      end
+      raise Error, "missing reproduction script" if paths.empty?
+      raise Error, "multiple reproduction scripts in artifact" if paths.size > 1
+
+      artifact_file(File.basename(paths.first))
     end
 
     def artifact_file(name)

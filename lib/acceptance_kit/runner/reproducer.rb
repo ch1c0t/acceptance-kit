@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require "fileutils"
-require "shellwords"
 require_relative "report/formatting"
 require_relative "reproducer/metadata_writer"
 require_relative "reproducer/script"
@@ -13,14 +12,14 @@ module AcceptanceKit
 
     Inputs = Struct.new(
       :suite, :number, :base, :head, :kit, :manifest, :format,
-      :change_id, :change_url, keyword_init: true
+      :change_id, :change_url, :suite_url, :kit_url, keyword_init: true
     )
 
     def write(root, options, manifest)
       input = inputs(root, options, manifest)
       return unless input
 
-      path = File.expand_path("build/acceptance.red-reproduce.sh", root)
+      path = File.expand_path("build/acceptance.red-reproduce.rb", root)
       write_script(path, render(input))
       ReproductionMetadataWriter.write(path, input)
       path
@@ -35,7 +34,8 @@ module AcceptanceKit
         suite: manifest.fetch("suite").fetch("repository"), number: number,
         base: options.base, head: options.head, kit: kit,
         manifest: options.manifest, format: git_format(root),
-        change_id: options.change_id, change_url: options.change_url
+        change_id: options.change_id, change_url: options.change_url,
+        suite_url: nil, kit_url: nil
       )
     end
 
@@ -54,22 +54,25 @@ module AcceptanceKit
     end
 
     def render(input)
-      assignments = assignment_values(input).map do |key, value|
-        "#{key}=#{Shellwords.escape(value.to_s)}"
-      end.join("\n")
-      ReproductionScript.render(assignments)
+      ReproductionScript.render(assignment_values(input))
     end
 
     def assignment_values(input)
       {
-        "SUITE_REPOSITORY" => input.suite,
-        "SUITE_URL" => "https://github.com/#{input.suite}.git",
-        "PULL_REQUEST_NUMBER" => input.number, "BASE_SHA" => input.base,
-        "HEAD_SHA" => input.head, "KIT_SHA" => input.kit,
-        "KIT_GIT_OBJECT_FORMAT" => ReproductionMetadataWriter.git_format(input.kit),
-        "MANIFEST_PATH" => input.manifest, "GIT_OBJECT_FORMAT" => input.format,
-        "CHANGE_ID" => input.change_id, "CHANGE_URL" => input.change_url,
-        "EXPECTED_RUBY" => RUBY_VERSION
+        "suite_repository" => input.suite,
+        "suite_url" => input.suite_url ||
+          "https://github.com/#{input.suite}.git",
+        "pull_request_number" => input.number,
+        "base_sha" => input.base,
+        "head_sha" => input.head,
+        "kit_sha" => input.kit,
+        "kit_url" => input.kit_url ||
+          "https://github.com/ch1c0t/acceptance-kit.git",
+        "manifest_path" => input.manifest,
+        "git_object_format" => input.format,
+        "change_id" => input.change_id,
+        "change_url" => input.change_url,
+        "expected_ruby" => RUBY_VERSION
       }
     end
   end

@@ -4,14 +4,16 @@ require "digest"
 require "json"
 
 module AcceptanceKit
-  # Persists the fixed inputs and digest for a reproduction shell script.
+  # Persists the fixed inputs and digest for a reproduction Ruby script.
   class ReproductionMetadataWriter
     def self.write(path, input)
       data = attributes(input).merge(
         "script_sha256" => Digest::SHA256.file(path).hexdigest
       )
-      target = path.sub(/acceptance\.red-reproduce\.sh\z/,
-                        "acceptance.red-reproduction.json")
+      target = path.sub(
+        /acceptance\.red-reproduce\.(?:rb|sh)\z/,
+        "acceptance.red-reproduction.json"
+      )
       File.write(target, "#{JSON.pretty_generate(data)}\n")
     end
 
