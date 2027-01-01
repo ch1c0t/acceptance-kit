@@ -116,10 +116,10 @@ The generated report includes clickable links to each known-bad revision,
 test paths, expected and observed diagnostics, and the command configuration.
 For a pull-request run with an immutable Kit revision, the runner also creates
 `build/acceptance.red-reproduce.rb`. The standalone Ruby script checks out the exact Kit and suite revisions
-from persistent bare-repository caches into separate detached worktrees,
-verifies that the pull-request head has not moved, and reruns the registered
-proof. It requires Git and the exact Ruby version recorded in the original
-environment snapshot. It embeds the same repository-cache source as the Kit,
+by immutable commit SHA into separate detached worktrees. It no longer relies
+on the mutable pull-request head ref, so moving or closing the PR does not
+change which commit it requests. It requires Git and the exact Ruby version
+recorded in the original environment snapshot. It embeds the same repository-cache source as the Kit,
 uses Ruby argument arrays for subprocesses, and takes cache locks with
 `File#flock`; no installed gem, Bash, or external `flock` command is needed.
 Bundles created before this change with a `.sh` reproduction script remain
@@ -236,10 +236,9 @@ against the recorded SHA on every replay.
 
 Only Git objects are reused. Acceptance Kit does not reuse compiled fixture
 binaries across runs. Remove obsolete cache repositories and retained state
-only when no reproduction or proof run is using them. The script leaves its working directory in place
-and prints its path. It stops rather than testing a different PR head if the
-PR head no longer matches the recorded revision. The suite's PR-head ref is
-fetched again on every replay, even when its commit is already cached.
+only when no reproduction or proof run is using them. The script leaves its working directory in place and prints its path.
+A commit must still be available from the source repository or an existing
+local cache; a SHA pin prevents substitution but does not archive Git objects.
 
 RED evidence pins the suite base and head revisions, each known-bad target,
 the Acceptance Kit revision, and the observed test result. Failed proof
@@ -302,9 +301,16 @@ validates the versioned JSON contract, checks that evidence names the same
 suite head and run, and queries GitHub again to ensure the PR still points at
 that head. Stale runs and missing evidence are skipped. It resolves artifact IDs from the originating run and adds clickable links
 to the standalone Ruby reproducer and complete evidence bundle. Missing or
-expired artifacts are omitted. It updates one comment identified by
-`<!-- acceptance-kit-red-proof -->` rather than appending a comment on every
-run. The report is HTML-escaped and truncated before being embedded.
+expired artifacts are omitted. It updates one mutable summary comment identified by
+`<!-- acceptance-kit-red-proof -->`. When the evidence bundle contains a
+Ruby reproducer and matching metadata, it also creates a separate,
+append-only comment identified by the exact suite head SHA. That record embeds
+the complete script as escaped text, records its SHA-256, and is never
+rewritten by later proof runs. The publisher verifies the script digest and
+metadata against the evidence before publishing it. Scripts too large for a
+GitHub comment are omitted from the permanent record; artifact links remain
+available while their artifacts are retained. The report is HTML-escaped and
+truncated before being embedded.
 
 The publisher job needs `actions: read`, `contents: read`,
 `issues: write`, and `pull-requests: write`. The caller's
