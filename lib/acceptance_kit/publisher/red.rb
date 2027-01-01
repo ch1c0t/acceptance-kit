@@ -1,13 +1,15 @@
 # frozen_string_literal: true
 
 require_relative "../evidence"
+require_relative "../reproduction_bundle/metadata"
 require_relative "red_comment_renderer"
 require_relative "red_comment_matcher"
 
 module AcceptanceKit
-  # Publishes validated RED proof evidence as a managed pull request comment.
+  # Publishes validated RED evidence and append-only per-head records.
   class RedPublisher
     MARKER = "<!-- acceptance-kit-red-proof -->"
+    ARCHIVE_MARKER_PREFIX = "<!-- acceptance-kit-red-proof-head:"
     DEFAULT_ARTIFACT_NAME = "acceptance-kit-red-proof"
     Request = Struct.new(
       :api, :repository, :pull_request, :head, :run_id, :evidence, :report,
@@ -81,20 +83,73 @@ module AcceptanceKit
     end
 
     def publish(data)
-      body = comment_body(data)
-      matches = @api.comments(@repository, @pull_request).select do |item|
-        @matcher.call(item)
-      end
+      comments = @api.comments(@repository, @pull_request)
+      archive_url = publish_archive(comments, data)
+      body = comment_body(data, archive_url)
+      matches = comments.select { |item| @matcher.call(item) }
       reconcile(matches, body)
     end
 
-    def comment_body(data)
+    def publish_archive(comments, data)
+      path = reproducer_path
+      return unless File.file?(path) || File.symlink?(path)
+
+      digest = validate_reproducer(path, data)
+      matcher = RedCommentMatcher.new(
+        marker: archive_marker, legacy: false
+      )
+      existing = comments.find { |item| matcher.call(item) }
+      return comment_url(existing) if existing
+
+      body = @renderer.render_archive(
+        data, head: @head, marker: archive_marker,
+        reproducer: File.read(path), reproducer_sha256: digest
+      )
+      comment_url(create_comment(body))
+    end
+
+    def reproducer_path
+      File.join(
+        File.dirname(@evidence), RedCommentRenderer::REPRODUCER_ARTIFACT_NAME
+      )
+    end
+
+    def validate_reproducer(path, data)
+      raise Error, "unsafe reproduction script file" unless
+        File.file?(path) && !File.symlink?(path)
+
+      metadata = File.join(
+        File.dirname(path), RedCommentRenderer::METADATA_FILE_NAME
+      )
+      raise Error, "missing reproduction metadata" unless
+        File.file?(metadata) && !File.symlink?(metadata)
+
+      number = ReproductionMetadata.new(metadata, data, path).call
+      raise Error, "reproduction pull request differs" unless
+        number == @pull_request
+
+      Digest::SHA256.file(path).hexdigest
+    end
+
+    def archive_marker
+      "#{ARCHIVE_MARKER_PREFIX}#{@head} -->"
+    end
+
+    def comment_url(item)
+      return item.fetch("html_url") if item["html_url"]
+
+      "https://github.com/#{@repository}/pull/#{@pull_request}" \
+        "#issuecomment-#{item.fetch("id")}"
+    end
+
+    def comment_body(data, archive_url)
       urls = artifact_urls
       @renderer.render(
         data,
         head: @head,
         reproducer_url: urls[RedCommentRenderer::REPRODUCER_ARTIFACT_NAME],
-        bundle_url: urls[@artifact_name]
+        bundle_url: urls[@artifact_name],
+        archive_url: archive_url
       )
     end
 
