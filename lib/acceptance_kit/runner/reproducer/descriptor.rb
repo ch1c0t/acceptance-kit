@@ -31,14 +31,22 @@ module AcceptanceKit
     end
 
     def revision_fields(input)
+      revision_pins(input).merge(runtime_fields(input))
+    end
+
+    def revision_pins(input)
       {
         "base_sha" => input.base, "head_sha" => input.head,
-        "kit_sha" => input.kit,
+        "kit_sha" => input.kit, "manifest_path" => input.manifest,
+        "git_object_format" => input.format,
+        "kit_git_object_format" => object_format(input.kit)
+      }
+    end
+
+    def runtime_fields(input)
+      {
         "kit_url" => input.kit_url ||
           "https://github.com/ch1c0t/acceptance-kit.git",
-        "manifest_path" => input.manifest,
-        "git_object_format" => input.format,
-        "kit_git_object_format" => object_format(input.kit),
         "expected_ruby" => RUBY_VERSION
       }
     end
