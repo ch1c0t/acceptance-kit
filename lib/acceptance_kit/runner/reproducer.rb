@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
+require "digest"
 require "fileutils"
+require "json"
 require "shellwords"
 require_relative "report/formatting"
 
@@ -11,7 +13,7 @@ module AcceptanceKit
 
     Inputs = Struct.new(
       :suite, :number, :base, :head, :kit, :manifest, :format,
-      keyword_init: true
+      :change_id, :change_url, keyword_init: true
     )
 
     def write(root, options, manifest)
@@ -20,6 +22,7 @@ module AcceptanceKit
 
       path = File.expand_path("build/acceptance.red-reproduce.sh", root)
       write_script(path, render(input))
+      write_metadata(path, input)
       path
     end
 
@@ -31,7 +34,8 @@ module AcceptanceKit
       Inputs.new(
         suite: manifest.fetch("suite").fetch("repository"), number: number,
         base: options.base, head: options.head, kit: kit,
-        manifest: options.manifest, format: git_format(root)
+        manifest: options.manifest, format: git_format(root),
+        change_id: options.change_id, change_url: options.change_url
       )
     end
 
@@ -47,6 +51,27 @@ module AcceptanceKit
       FileUtils.mkdir_p(File.dirname(path))
       File.write(path, source)
       FileUtils.chmod(0o755, path)
+    end
+
+    def write_metadata(path, input)
+      metadata = {
+        "schema" => "acceptance.red.reproduction.v1",
+        "suite_repository" => input.suite,
+        "pull_request" => input.number.to_i,
+        "base_revision" => input.base,
+        "head_revision" => input.head,
+        "kit_revision" => input.kit,
+        "git_object_format" => input.format,
+        "kit_git_object_format" =>
+          input.kit.length == 64 ? "sha256" : "sha1",
+        "change_id" => input.change_id,
+        "change_url" => input.change_url,
+        "ruby_version" => RUBY_VERSION,
+        "script_sha256" => Digest::SHA256.file(path).hexdigest
+      }
+      target = path.sub(/acceptance\.red-reproduce\.sh\z/,
+                        "acceptance.red-reproduction.json")
+      File.write(target, "#{JSON.pretty_generate(metadata)}\n")
     end
 
     def render(input)
@@ -68,6 +93,7 @@ module AcceptanceKit
         "HEAD_SHA" => input.head, "KIT_SHA" => input.kit,
         "KIT_GIT_OBJECT_FORMAT" => kit_format,
         "MANIFEST_PATH" => input.manifest, "GIT_OBJECT_FORMAT" => input.format,
+        "CHANGE_ID" => input.change_id, "CHANGE_URL" => input.change_url,
         "EXPECTED_RUBY" => RUBY_VERSION
       }
     end
@@ -90,6 +116,15 @@ module AcceptanceKit
         mkdir -p "$WORK_DIR"
         KIT_DIR="$WORK_DIR/acceptance-kit"
         SUITE_DIR="$WORK_DIR/acceptance-suite"
+        PROOF_ARGS=()
+        if [[ -n "${ACCEPTANCE_REPRODUCE_PROOF:-}" ]]; then
+          PROOF_ARGS+=(--proof "$ACCEPTANCE_REPRODUCE_PROOF")
+        fi
+        RUN_ENV=("ACCEPTANCE_KIT_REVISION=$KIT_SHA"
+          "ACCEPTANCE_CHANGE_URL=$CHANGE_URL")
+        if [[ -n "$CHANGE_ID" ]]; then
+          RUN_ENV+=("ACCEPTANCE_CHANGE_ID=$CHANGE_ID")
+        fi
         echo "Reproduction workspace: $WORK_DIR"
         echo "Pinned Acceptance Kit: $KIT_SHA"
         echo "Pinned suite head: $HEAD_SHA"
@@ -117,10 +152,11 @@ module AcceptanceKit
         actual_head="$(git -C "$SUITE_DIR" rev-parse HEAD)"
         test "$actual_head" = "$HEAD_SHA"
 
-        ACCEPTANCE_KIT_REVISION="$KIT_SHA" \
+        env "${RUN_ENV[@]}" \
           ruby "$KIT_DIR/bin/acceptance-kit" prove \
           --root "$SUITE_DIR" --manifest "$MANIFEST_PATH" \
           --base "$BASE_SHA" --head "$HEAD_SHA" \
+          "${PROOF_ARGS[@]}" \
           2>&1 | tee "$WORK_DIR/reproduction.log"
         echo "Reproduction logs: $WORK_DIR/reproduction.log"
       SH

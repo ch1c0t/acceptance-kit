@@ -161,6 +161,8 @@ The runner writes:
   reproduction instructions.
 - `build/acceptance.red-reproduce.sh`: executable reproduction entrypoint
   for pull-request proofs with a pinned Kit revision.
+- `build/acceptance.red-reproduction.json`: revision pins and a SHA-256
+  digest for the reproduction script.
 - `build/acceptance-proof-work/environment.txt`: Ruby, Git, and toolchain
   version snapshot. It deliberately excludes arbitrary process environment
   variables.
@@ -171,12 +173,27 @@ The runner writes:
   files produced for each proof.
 
 The reusable RED workflow uploads these files as one artifact for 30 days.
-Download it with GitHub CLI and run the bundled script:
+Download it with GitHub CLI, then validate and replay the bundle:
 
 ```sh
 gh run download RUN_ID --name acceptance-kit-red-proof --dir red-proof
-(cd red-proof && bash ./acceptance.red-reproduce.sh)
+acceptance-kit reproduce --artifact-dir red-proof
 ```
+
+Replay one proof without rebuilding the other fixtures by adding its ID:
+
+```sh
+acceptance-kit reproduce --artifact-dir red-proof \\
+  --proof PROOF_ID
+```
+
+The command validates the RED evidence, pinned revisions, environment
+snapshot, and reproduction-script digest before execution. It replays the
+suite and known-bad fixture at their recorded revisions, then compares the
+new evidence with the original. Logs and replay evidence remain in the
+reported workspace. Downloading is deliberately separate, so the gem does
+not depend on GitHub CLI. Reproduction executes commands from the pinned
+suite and fixture; only replay bundles from sources you trust.
 
 The same artifact is available from the workflow run's **Artifacts** section
 in the GitHub Actions UI. The script leaves its working directory in place

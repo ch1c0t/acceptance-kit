@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "cli/prove"
+require_relative "cli/reproduce"
 require_relative "cli/publish_red"
 require_relative "cli/upgrade"
 
@@ -19,6 +20,7 @@ module AcceptanceKit
       when "validate-manifest" then validate(Manifest, args)
       when "validate-evidence" then validate(Evidence, args)
       when "prove" then prove(args)
+      when "reproduce" then reproduce(args)
       when "publish-red" then publish_red(args)
       when "upgrade" then upgrade(args)
       else
@@ -27,7 +29,7 @@ module AcceptanceKit
     end
 
     def usage
-      warn "usage: acceptance-kit validate-manifest|validate-evidence|prove|publish-red|upgrade"
+      warn "usage: acceptance-kit validate-manifest|validate-evidence|prove|reproduce|publish-red|upgrade"
       2
     end
 

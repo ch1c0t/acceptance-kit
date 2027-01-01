@@ -50,10 +50,12 @@ module AcceptanceKit
     def artifact_instructions(context)
       [
         "", "## Reproduce from the CI artifact", "",
-        "Download the workflow artifact, then run its bundled script:",
+        "Download the workflow artifact, then validate and replay it:",
         "", "~~~sh", artifact_download(context),
-        "(cd red-proof && bash ./acceptance.red-reproduce.sh)",
-        "~~~", ""
+        "acceptance-kit reproduce --artifact-dir red-proof",
+        "~~~", "",
+        "To replay one proof, add --proof PROOF_ID. The command checks",
+        "the bundle pins and script digest, then compares replayed evidence."
       ]
     end
 
@@ -103,7 +105,9 @@ module AcceptanceKit
 
     def clone_suite(context)
       suite = context.manifest.fetch("suite").fetch("repository")
-      ["git clone https://github.com/#{suite}.git acceptance-suite"]
+      command = context.head.length == 64 ?
+        "git -c init.defaultObjectFormat=sha256 clone" : "git clone"
+      ["#{command} https://github.com/#{suite}.git acceptance-suite"]
     end
 
     def checkout_suite(context, number)

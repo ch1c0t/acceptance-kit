@@ -115,7 +115,17 @@ class MarkdownReportTest < Minitest::Test
     assert_includes report, "gh run download 52883051561"
     assert_includes report, "--repo ch1c0t/example.acceptance"
     assert_includes report, "--name red-proof-bundle"
-    assert_includes report, "bash ./acceptance.red-reproduce.sh"
+    assert_includes report, "acceptance-kit reproduce --artifact-dir red-proof"
+  end
+
+  def test_initializes_sha256_when_cloning_sha256_suite
+    context = report_context(local_options, REPORT_PROOF)
+    context.base = "c" * 64
+    context.head = "d" * 64
+    report = AcceptanceKit::MarkdownReport.render(context)
+    assert_includes report,
+                    "git -c init.defaultObjectFormat=sha256 clone " \
+                    "https://github.com/ch1c0t/example.acceptance.git"
   end
 
   private
@@ -134,7 +144,7 @@ class MarkdownReportTest < Minitest::Test
   def assert_local_reproduction(report)
     assert_includes report, "refs/pull/24/head"
     assert_includes report, "init.defaultObjectFormat=sha256"
-    assert_includes report, "checkout --detach #{"b" * 64}"
+    assert_includes report, "checkout --detach #{"b" * 40}"
     assert_includes report, "bundle install"
     assert_includes report, "make all"
     assert_includes report, "logs/signals.default-disposition.test.log"
