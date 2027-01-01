@@ -19,7 +19,10 @@ module AcceptanceKit
     end
 
     def self.publication_values(args)
-      values = { marker: RedPublisher::MARKER }
+      values = {
+        marker: RedPublisher::MARKER,
+        artifact_name: RedPublisher::DEFAULT_ARTIFACT_NAME
+      }
       publication_parser(values).parse!(args)
       raise Error, "unexpected arguments" unless args.empty?
 
@@ -41,6 +44,7 @@ module AcceptanceKit
     def self.publication_file_options(opts, values)
       opts.on("--evidence PATH") { |v| values[:evidence] = v }
       opts.on("--report PATH") { |v| values[:report] = v }
+      opts.on("--artifact-name NAME") { |v| values[:artifact_name] = v }
       opts.on("--repository NAME") { |v| values[:repository] = v }
     end
 
