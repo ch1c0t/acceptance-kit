@@ -177,6 +177,15 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
 
+      - name: Upload standalone Ruby reproducer
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          path: build/acceptance.red-reproduce.rb
+          archive: false
+          if-no-files-found: ignore
+          retention-days: 30
+
       - name: Fail when RED verification failed
         if: steps.proof.outcome == 'failure'
         run: exit 1
