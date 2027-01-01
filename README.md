@@ -307,7 +307,7 @@ The publisher downloads evidence from the originating workflow run,
 validates the versioned JSON contract, checks that evidence names the same
 suite head and run, and queries GitHub again to ensure the PR still points at
 that head. Stale runs and missing evidence are skipped. It resolves artifact IDs from the originating run and adds clickable links
-to the standalone Ruby reproducer and complete evidence bundle. Missing or
+to the compact Ruby reproducer and complete evidence bundle. Missing or
 expired artifacts are omitted. It updates one mutable summary comment identified by
 `<!-- acceptance-kit-red-proof -->`. When the evidence bundle contains a
 Ruby reproducer and matching metadata, it also creates a separate,
