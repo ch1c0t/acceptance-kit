@@ -77,8 +77,7 @@ module AcceptanceKit
     def comment_url(item)
       return item.fetch("html_url") if item["html_url"]
 
-      "https://github.com/#{@repository}/pull/#{@pull_request}" \\
-        "#issuecomment-#{item.fetch("id")}"
+      "https://github.com/#{@repository}/pull/#{@pull_request}#issuecomment-#{item.fetch("id")}"
     end
   end
 end
