@@ -76,7 +76,7 @@ module PublisherTestSupport
   end
 
   def assert_artifact_links(body)
-    assert_includes body, "[Download standalone Ruby reproducer]"
+    assert_includes body, "[Download compact Ruby reproducer]"
     assert_includes body, "[Download complete evidence bundle (ZIP)]"
     assert_includes body, "artifacts/42"
     assert_includes body, "artifacts/41"
