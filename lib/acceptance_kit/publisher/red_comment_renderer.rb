@@ -33,8 +33,7 @@ module AcceptanceKit
     def render_archive(data, head:, marker:, reproducer:,
                        reproducer_sha256:)
       escaped = CGI.escapeHTML(reproducer)
-      raise Error, "reproduction script too large to embed" if
-        escaped.bytesize > ARCHIVE_SCRIPT_LIMIT
+      return if escaped.bytesize > ARCHIVE_SCRIPT_LIMIT
 
       lines = [
         marker, "## Immutable RED reproduction record", "",
