@@ -20,6 +20,10 @@ class RunnerReproducerTest < Minitest::Test
     assert_valid_ruby(script)
   end
 
+  def assert_no_pull_request_ref(script)
+    refute_includes script, "refs/pull/"
+  end
+
   def test_writes_metadata_with_script_digest
     metadata, digest, path = write_metadata
     assert_equal "acceptance.red-reproduce.rb", File.basename(path)

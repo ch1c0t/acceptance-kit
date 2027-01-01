@@ -12,7 +12,7 @@ class RunnerReproducerIntegrationTest < Minitest::Test
     @repositories = ReproductionGitRepositories.new
   end
 
-  def test_reuses_cached_worktrees_and_rejects_a_moved_pull_request_head
+  def test_reuses_cached_worktrees_after_the_pull_request_head_moves
     Dir.mktmpdir("reproducer-integration-") do |root|
       suite = @repositories.suite(root)
       kit = @repositories.kit(root)
@@ -32,7 +32,7 @@ class RunnerReproducerIntegrationTest < Minitest::Test
     assert_replay(script, cache_home, first)
     assert_replay(script, cache_home, second)
     assert_shared_cache(cache_home, suite_url, kit_url, first, second)
-    assert_rejects_moved_head(script, cache_home, root, suite)
+    assert_replay_after_head_moves(script, cache_home, root, suite)
   end
 
   def write_script(root, suite, kit, suite_url, kit_url)
@@ -98,23 +98,9 @@ class RunnerReproducerIntegrationTest < Minitest::Test
     @repositories.common_dir(path)
   end
 
-  def assert_rejects_moved_head(script, cache_home, root, suite)
+  def assert_replay_after_head_moves(script, cache_home, root, suite)
     @repositories.advance_suite(suite)
-    result = run_after_head_move(script, cache_home, root)
-    assert_moved_head_rejected(*result)
-  end
-
-  def run_after_head_move(script, cache_home, root)
-    environment = {
-      "ACCEPTANCE_KIT_CACHE_HOME" => cache_home,
-      "ACCEPTANCE_REPRODUCE_DIR" => File.join(root, "moved head replay")
-    }
-    Open3.capture3(environment, RbConfig.ruby, script)
-  end
-
-  def assert_moved_head_rejected(output, error, status)
-    refute status.success?, error
-    assert_includes error + output, "PR head changed"
-    refute_includes output, "fake prove"
+    workspace = File.join(root, "moved head replay")
+    assert_replay(script, cache_home, workspace)
   end
 end

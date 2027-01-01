@@ -1,11 +1,12 @@
 # frozen_string_literal: true
 
 require_relative "../evidence"
+require_relative "red_archive_publisher"
 require_relative "red_comment_renderer"
 require_relative "red_comment_matcher"
 
 module AcceptanceKit
-  # Publishes validated RED proof evidence as a managed pull request comment.
+  # Publishes validated RED evidence and append-only per-head records.
   class RedPublisher
     MARKER = "<!-- acceptance-kit-red-proof -->"
     DEFAULT_ARTIFACT_NAME = "acceptance-kit-red-proof"
@@ -36,6 +37,12 @@ module AcceptanceKit
     def initialize_helpers(request)
       @renderer = RedCommentRenderer.new(marker: @marker, report: request.report)
       @matcher = RedCommentMatcher.new(marker: @marker)
+      @archive = RedArchivePublisher.new(
+        RedArchivePublisher::Request.new(
+          api: @api, repository: @repository, pull_request: @pull_request,
+          head: @head, evidence: @evidence, renderer: @renderer
+        )
+      )
     end
 
     def call
@@ -81,26 +88,23 @@ module AcceptanceKit
     end
 
     def publish(data)
-      body = comment_body(data)
-      matches = @api.comments(@repository, @pull_request).select do |item|
-        @matcher.call(item)
-      end
+      comments = @api.comments(@repository, @pull_request)
+      archive_url = @archive.call(comments, data)
+      body = comment_body(data, archive_url)
+      matches = comments.select { |item| @matcher.call(item) }
       reconcile(matches, body)
     end
 
-    def comment_body(data)
-      urls = artifact_urls
+    def comment_body(data, archive_url)
+      names = [RedCommentRenderer::REPRODUCER_ARTIFACT_NAME, @artifact_name]
+      urls = @api.artifact_download_urls(@repository, @run_id, names)
       @renderer.render(
         data,
         head: @head,
         reproducer_url: urls[RedCommentRenderer::REPRODUCER_ARTIFACT_NAME],
-        bundle_url: urls[@artifact_name]
+        bundle_url: urls[@artifact_name],
+        archive_url: archive_url
       )
-    end
-
-    def artifact_urls
-      names = [RedCommentRenderer::REPRODUCER_ARTIFACT_NAME, @artifact_name]
-      @api.artifact_download_urls(@repository, @run_id, names)
     end
 
     def reconcile(matches, body)

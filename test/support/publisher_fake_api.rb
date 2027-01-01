@@ -34,7 +34,9 @@ class PublisherFakeAPI
 
   def create_comment(_repository, _number, body)
     @created += 1
-    @items << comment(7, body)
+    item = comment(7, body)
+    @items << item
+    item
   end
 
   def update_comment(_repository, id, body)
