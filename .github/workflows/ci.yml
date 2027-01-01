@@ -21,17 +21,17 @@ jobs:
           GIT_CONFIG_KEY_0: init.defaultObjectFormat
           GIT_CONFIG_VALUE_0: sha256
         with:
-          ref: ${{ github.event_name == 'pull_request' && format('refs/pull/{0}/head', github.event.pull_request.number) || github.ref }}
+          ref: \${{ github.event_name == 'pull_request' && format('refs/pull/{0}/head', github.event.pull_request.number) || github.ref }}
           persist-credentials: false
       - name: Verify checked-out revision
         env:
-          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          EXPECTED_SHA: \${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           actual="$(git rev-parse HEAD)"
           test "$actual" = "$EXPECTED_SHA"
       - uses: ruby/setup-ruby@v1
         with:
-          ruby-version: ${{ matrix.ruby-version }}
+          ruby-version: \${{ matrix.ruby-version }}
       - name: Build Ruby gem
         run: gem build acceptance-kit.gemspec --output "$RUNNER_TEMP/acceptance-kit.gem"
       - name: Run tests
@@ -46,12 +46,47 @@ jobs:
           ruby -c acceptance-kit.gemspec
           ruby -c bin/acceptance-kit
           ruby -c exe/acceptance-kit
-          find lib test -name '*.rb' -print0 | xargs -0 -n1 ruby -c
+          find lib test integration -name '*.rb' -print0 | xargs -0 -n1 ruby -c
       - name: Validate examples
         run: |
           bin/acceptance-kit validate-manifest examples/proof-manifest.yml
           bin/acceptance-kit validate-evidence examples/red-evidence.json
           bin/acceptance-kit validate-evidence examples/green-evidence.json
+
+  tdd-cycle:
+    name: Real SIGPIPE RED proof and replay
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        env:
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: init.defaultObjectFormat
+          GIT_CONFIG_VALUE_0: sha256
+        with:
+          ref: \${{ github.event_name == 'pull_request' && format('refs/pull/{0}/head', github.event.pull_request.number) || github.ref }}
+          persist-credentials: false
+      - name: Verify checked-out revision
+        env:
+          EXPECTED_SHA: \${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          actual="$(git rev-parse HEAD)"
+          test "$actual" = "$EXPECTED_SHA"
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "4.1.0"
+      - name: Exercise the SIGPIPE RED proof and reproduction
+        env:
+          TDD_CYCLE_ARTIFACT_DIR: \${{ runner.temp }}/sigpipe-red-proof
+        run: ruby integration/sigpipe_tdd_cycle_test.rb
+      - name: Upload the RED proof bundle
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: acceptance-kit-sigpipe-red-proof
+          path: \${{ runner.temp }}/sigpipe-red-proof/build/
+          if-no-files-found: warn
+          retention-days: 14
 
   lint:
     runs-on: ubuntu-latest
@@ -62,11 +97,11 @@ jobs:
           GIT_CONFIG_KEY_0: init.defaultObjectFormat
           GIT_CONFIG_VALUE_0: sha256
         with:
-          ref: ${{ github.event_name == 'pull_request' && format('refs/pull/{0}/head', github.event.pull_request.number) || github.ref }}
+          ref: \${{ github.event_name == 'pull_request' && format('refs/pull/{0}/head', github.event.pull_request.number) || github.ref }}
           persist-credentials: false
       - name: Verify checked-out revision
         env:
-          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          EXPECTED_SHA: \${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           actual="$(git rev-parse HEAD)"
           test "$actual" = "$EXPECTED_SHA"

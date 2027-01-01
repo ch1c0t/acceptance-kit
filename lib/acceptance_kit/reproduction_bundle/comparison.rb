@@ -3,7 +3,8 @@
 module AcceptanceKit
   # Compares replayed evidence with the original artifact evidence.
   class ReproductionComparison
-    PROOF_FIELDS = %w[id tests status known_bad expected observed error].freeze
+    PROOF_FIELDS = %w[id tests status known_bad expected error].freeze
+    OBSERVED_FIELDS = %w[process_exit_code tests_total tests_failed].freeze
 
     def initialize(context)
       @context = context
@@ -57,6 +58,35 @@ module AcceptanceKit
         message = "replayed proof #{expected.fetch("id")} #{field} differs"
         raise Error, message unless actual[field] == expected[field]
       end
+      compare_observed(expected, actual)
+    end
+
+    def compare_observed(expected, actual)
+      before = expected["observed"]
+      after = actual["observed"]
+      return if before.nil? && after.nil?
+
+      valid = before.is_a?(Hash) && after.is_a?(Hash)
+      raise Error, "replayed proof #{expected.fetch("id")} observed differs" unless
+        valid
+
+      compare_observed_fields(expected.fetch("id"), before, after)
+      compare_failure_count(expected.fetch("id"), before, after)
+    end
+
+    def compare_observed_fields(id, before, after)
+      OBSERVED_FIELDS.each do |field|
+        message = "replayed proof #{id} observed.#{field} differs"
+        raise Error, message unless after.fetch(field) == before.fetch(field)
+      end
+    end
+
+    def compare_failure_count(id, before, after)
+      original = before.fetch("failure_messages").size
+      replayed = after.fetch("failure_messages").size
+      return if original == replayed
+
+      raise Error, "replayed proof #{id} failure message count differs"
     end
 
     def compare_status(replay)

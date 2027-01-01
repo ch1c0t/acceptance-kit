@@ -240,6 +240,37 @@ RED evidence pins the suite base and head revisions, each known-bad target,
 the Acceptance Kit revision, and the observed test result. Failed proof
 execution records diagnostics and never reports a verified RED result.
 
+## Exercise a real RED-proof cycle
+
+CI also runs the signal-semantics acceptance test introduced in
+[acceptance-suite PR #29](https://github.com/ch1c0t/alpine-agent-executor.acceptance/pull/29).
+The integration test checks out the immutable suite head, builds the pinned
+known-bad C++ executor revision, and runs the original RSpec test through
+`acceptance-kit prove`. It requires the expected exit code, one failing
+example, and both diagnostic fragments before validating and replaying the
+generated Ruby reproduction bundle.
+
+The proof pins suite head
+`3d8a35944129f9a99a4d99aa1b649ffe0fc2367d6cc1a79fa9c2957882c0ddcc`,
+base `7b563300403ccbeba3dbd8d00fb500fc572b4848914684e3fee581b6ef372341`,
+and known-bad implementation
+`e69a913fefcb4597fc8edcdf213c149d40ea74321770435c28848acf4a8a0423`.
+The job uploads the resulting RED proof bundle for inspection.
+
+RSpec failure messages may include volatile process IDs and timestamps in
+their event dumps. Reproduction therefore compares the pinned inputs,
+proof contract, process result, test counts, and failure-message count; each
+replay's evidence is independently validated against the required failure
+fragments. Complete original and replayed messages remain in the evidence.
+
+Run the same integration test locally with Ruby 4.1, Git, a C++23 toolchain,
+CMake, OpenSSL, nlohmann-json, and permission to install the suite's declared
+system dependencies:
+
+```sh
+ruby integration/sigpipe_tdd_cycle_test.rb
+```
+
 ## Call the reusable RED workflow
 
 Pin the reusable workflow once to a stable bootstrap commit. It reads the
