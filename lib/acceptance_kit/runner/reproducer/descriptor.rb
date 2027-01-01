@@ -7,12 +7,12 @@ module AcceptanceKit
   # Builds and validates the portable inputs embedded in a reproducer.
   module ReproductionDescriptor
     SCHEMA = "acceptance.red.replay.v1"
-    PROTOCOL = 1
+    PROTOCOL = REPRODUCTION_PROTOCOL_VERSION
 
     module_function
 
     def build(input)
-      {
+      validate({
         "schema" => SCHEMA, "protocol" => PROTOCOL,
         "minimum_gem_version" => VERSION,
         "suite_repository" => input.suite,
@@ -28,7 +28,7 @@ module AcceptanceKit
         "kit_git_object_format" => object_format(input.kit),
         "expected_ruby" => RUBY_VERSION,
         "change_id" => input.change_id, "change_url" => input.change_url
-      }
+      })
     end
 
     def validate(data)
