@@ -5,7 +5,7 @@ require "json"
 require "uri"
 
 module AcceptanceKit
-  # Checks the reproduction pins against RED evidence and script bytes.
+  # Checks reproduction pins against RED evidence, script, and source bytes.
   class ReproductionMetadata
     PIN_FIELDS = {
       "suite_repository" => %w[suite repository],
@@ -15,10 +15,11 @@ module AcceptanceKit
       "ruby_version" => %w[run ruby_version]
     }.freeze
 
-    def initialize(path, evidence, script)
+    def initialize(path, evidence, script, source_archive = nil)
       @path = path
       @evidence = evidence
       @script = script
+      @source_archive = source_archive
     end
 
     def call
@@ -29,6 +30,7 @@ module AcceptanceKit
       validate_pins(data)
       validate_change(data)
       validate_digest(data)
+      validate_source_archive(data)
       data.fetch("pull_request")
     rescue KeyError => e
       raise Error, "missing reproduction metadata field: #{e.key}"
@@ -37,6 +39,8 @@ module AcceptanceKit
     private
 
     def read
+      valid = File.file?(@path) && !File.symlink?(@path)
+      raise Error, "missing or unsafe reproduction metadata" unless valid
       Validation.object(JSON.parse(File.read(@path)), "reproduction metadata")
     rescue JSON::ParserError => e
       raise Error, "invalid reproduction metadata: #{e.message}"
@@ -95,11 +99,33 @@ module AcceptanceKit
     end
 
     def validate_digest(data)
+      valid = File.file?(@script) && !File.symlink?(@script)
+      raise Error, "missing or unsafe reproduction script" unless valid
       digest = data.fetch("script_sha256")
       valid = digest.is_a?(String) && digest.match?(/\A[0-9a-f]{64}\z/)
       raise Error, "invalid reproduction script digest" unless valid
       raise Error, "reproduction script digest differs" unless
         Digest::SHA256.file(@script).hexdigest == digest
+    end
+
+    def validate_source_archive(data)
+      digest = data["source_archive_sha256"]
+      raise Error, "source archive digest is missing" if
+        @source_archive && !digest
+      return unless digest
+
+      valid = digest.is_a?(String) && digest.match?(/\A[0-9a-f]{64}\z/)
+      raise Error, "invalid source archive digest" unless valid
+      raise Error, "missing source archive" unless
+        @source_archive && File.file?(@source_archive) &&
+        !File.symlink?(@source_archive)
+      raise Error, "source archive digest differs" unless
+        Digest::SHA256.file(@source_archive).hexdigest == digest
+      pin = File.read(@script).match(
+        /^SOURCE_ARCHIVE_SHA256 = "([0-9a-f]{64})"$/
+      )
+      raise Error, "source archive script pin differs" unless
+        pin && pin[1] == digest
     end
   end
 end

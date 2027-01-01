@@ -115,15 +115,16 @@ bin/acceptance-kit prove \
 The generated report includes clickable links to each known-bad revision,
 test paths, expected and observed diagnostics, and the command configuration.
 For a pull-request run with an immutable Kit revision, the runner also creates
-`build/acceptance.red-reproduce.rb`. The standalone Ruby script checks out the exact Kit and suite revisions
-from persistent bare-repository caches into separate detached worktrees,
-verifies that the pull-request head has not moved, and reruns the registered
-proof. It requires Git and the exact Ruby version recorded in the original
-environment snapshot. It embeds the same repository-cache source as the Kit,
-uses Ruby argument arrays for subprocesses, and takes cache locks with
-`File#flock`; no installed gem, Bash, or external `flock` command is needed.
-Bundles created before this change with a `.sh` reproduction script remain
-supported.
+`build/acceptance.red-reproduce.rb`. New runs create a pinned source archive
+with Git bundles for the suite base/head, selected Kit commit, and every
+known-bad implementation revision. The standalone Ruby script verifies the
+archive's SHA-256, imports those objects into its normal repository caches,
+and replays without fetching the mutable pull-request ref. It requires Git
+and the exact Ruby version recorded in the original environment snapshot.
+The script embeds the repository-cache and archive-import source; it uses
+Ruby argument arrays and `File#flock`, with no installed gem, Bash, or
+external `flock` command. Older reproduction scripts without an archive
+still fetch and verify the original PR-head ref.
 
 Set `ACCEPTANCE_KIT_REVISION` to the exact immutable Kit commit used by CI
 when running locally so the evidence records the same tool revision.
@@ -169,8 +170,10 @@ The runner writes:
   reproduction instructions.
 - `build/acceptance.red-reproduce.rb`: executable reproduction entrypoint
   for pull-request proofs with a pinned Kit revision.
-- `build/acceptance.red-reproduction.json`: revision pins and a SHA-256
-  digest for the reproduction script.
+- `build/acceptance.red-reproduction.json`: revision pins and SHA-256
+  digests for the reproduction script and source archive.
+- `build/acceptance.red-source-archive.tar.gz`: pinned Git bundles for the
+  suite, Acceptance Kit, and known-bad implementation revisions.
 - `build/acceptance-proof-work/environment.txt`: Ruby, Git, and toolchain
   version snapshot. It deliberately excludes arbitrary process environment
   variables.
@@ -180,11 +183,25 @@ The runner writes:
 - `build/acceptance-proof-work/diagnostics.json`: index of the diagnostic
   files produced for each proof.
 
-The reusable RED workflow uploads the complete evidence bundle as a ZIP
-artifact for 30 days. It also uploads `acceptance.red-reproduce.rb` as a
-separate, unarchived artifact for the same retention period. The trusted RED
-proof comment links directly to the Ruby reproducer and to the complete bundle.
-Both links require a GitHub login and stop working when their artifacts expire.
+The reusable RED workflow uploads the complete evidence bundle and a separate
+Ruby reproducer artifact for 30 days. These are convenient downloads, not the
+long-term record. The publisher creates a GitHub Release per workflow run and
+attempt in the suite repository. It contains the source archive, standalone
+reproducer, metadata, evidence, report, complete diagnostic bundle, and a
+SHA-256 manifest. The release identifier includes the PR number, tested head,
+workflow run ID, and attempt. Retries verify the already-published core files
+and leave the original bundle untouched.
+
+The PR receives an append-only proof-run comment for each workflow run and
+attempt. It contains the full Ruby reproducer source, its SHA-256, the suite
+base/head pins, the selected Kit and known-bad revisions, and a link to the
+Release. A separate summary comment is updated to point at the latest record.
+
+Enable GitHub's **immutable releases** setting in the suite repository to make
+release tags and assets write-once. Without that setting, a Release can still
+be edited or deleted by someone with sufficient permissions. The embedded
+script remains available in the proof-run comment after the 30-day Actions
+artifacts expire.
 
 Download the bundle with GitHub CLI, then validate and replay it:
 
@@ -208,6 +225,16 @@ reported workspace. Downloading is deliberately separate, so the gem does
 not depend on GitHub CLI. Reproduction executes commands from the pinned
 suite and fixture; only replay bundles from sources you trust.
 
+The same bundle can be downloaded from its permanent Release tag without using
+the Actions run or its retention window:
+
+```sh
+gh release download "acceptance-red-pr-$PR_NUMBER-$HEAD_SHA-$RUN_ID-$ATTEMPT" \
+  --repo "$SUITE_REPOSITORY" --dir red-proof
+tar -xzf red-proof/acceptance.red-proof-bundle.tar.gz -C red-proof
+acceptance-kit reproduce --artifact-dir red-proof
+```
+
 The same artifact is available from the workflow run's **Artifacts** section
 in the GitHub Actions UI.
 
@@ -230,16 +257,16 @@ When the XDG variables are unset, the cache defaults to
 `ACCEPTANCE_KIT_STATE_HOME` to override the corresponding application
 directory. The cache is split by repository role, remote, and Git object
 format. Repository fetch and worktree creation are serialized per cached
-repository; independent worktrees remain isolated. Pinned revisions are
-retained by immutable local refs, and PR-head refs are refreshed and checked
-against the recorded SHA on every replay.
+repository; independent worktrees remain isolated. Pinned revisions are retained by immutable local refs. New reproducer scripts
+seed the caches from the validated source archive; legacy scripts still fetch
+and verify the original PR-head ref.
 
 Only Git objects are reused. Acceptance Kit does not reuse compiled fixture
 binaries across runs. Remove obsolete cache repositories and retained state
-only when no reproduction or proof run is using them. The script leaves its working directory in place
-and prints its path. It stops rather than testing a different PR head if the
-PR head no longer matches the recorded revision. The suite's PR-head ref is
-fetched again on every replay, even when its commit is already cached.
+only when no reproduction or proof run is using them. The script leaves its
+working directory in place and prints its path. Archive-backed scripts replay
+without a live PR-head ref; older scripts still check that ref against the
+recorded SHA.
 
 RED evidence pins the suite base and head revisions, each known-bad target,
 the Acceptance Kit revision, and the observed test result. Failed proof
@@ -285,16 +312,23 @@ branch, which makes the selection trusted. Supply `fallback-kit-ref` only
 for the one-time migration when the default-branch manifest has no Kit pin:
 
 ```yaml
-publish:
-  uses: ch1c0t/acceptance-kit/.github/workflows/publish-red-proof.yml@<BOOTSTRAP_SHA>
-  with:
-    suite-repository: ${{ github.repository }}
-    suite-default-branch: ${{ github.event.repository.default_branch }}
-    git-object-format: sha256
-    fallback-kit-ref: <BOOTSTRAP_SHA>
-    pull-request-number: ${{ github.event.workflow_run.pull_requests[0].number }}
-    head-sha: ${{ github.event.workflow_run.head_sha }}
-    run-id: ${{ github.event.workflow_run.id }}
+permissions:
+  actions: read
+  contents: write
+  issues: write
+  pull-requests: write
+
+jobs:
+  publish:
+    uses: ch1c0t/acceptance-kit/.github/workflows/publish-red-proof.yml@<BOOTSTRAP_SHA>
+    with:
+      suite-repository: ${{ github.repository }}
+      suite-default-branch: ${{ github.event.repository.default_branch }}
+      git-object-format: sha256
+      fallback-kit-ref: <BOOTSTRAP_SHA>
+      pull-request-number: ${{ github.event.workflow_run.pull_requests[0].number }}
+      head-sha: ${{ github.event.workflow_run.head_sha }}
+      run-id: ${{ github.event.workflow_run.id }}
 ```
 
 The publisher downloads evidence from the originating workflow run,
@@ -302,14 +336,20 @@ validates the versioned JSON contract, checks that evidence names the same
 suite head and run, and queries GitHub again to ensure the PR still points at
 that head. Stale runs and missing evidence are skipped. It resolves artifact IDs from the originating run and adds clickable links
 to the standalone Ruby reproducer and complete evidence bundle. Missing or
-expired artifacts are omitted. It updates one comment identified by
-`<!-- acceptance-kit-red-proof -->` rather than appending a comment on every
-run. The report is HTML-escaped and truncated before being embedded.
+expired artifacts are omitted. It updates only the summary comment identified by
+`<!-- acceptance-kit-red-proof -->`. Each proof run attempt gets a separate
+append-only comment identified by suite head SHA, workflow run ID, and
+attempt. The complete standalone Ruby script is HTML-escaped and embedded in
+that immutable record; the summary links to it and its Release. The report is
+HTML-escaped and truncated before being embedded.
 
-The publisher job needs `actions: read`, `contents: read`,
+The publisher job needs `actions: read`, `contents: write`,
 `issues: write`, and `pull-requests: write`. The caller's
-`workflow_run` workflow must grant those permissions. Never select the
-publisher implementation from the PR head or its artifacts.
+`workflow_run` workflow must grant those permissions too; a reusable
+workflow cannot elevate its caller's token permissions. Enable immutable
+releases in the suite repository to prevent published release tags and assets
+from being replaced or deleted. Never select publisher implementation from
+the PR head or its artifacts.
 
 ## GREEN evidence
 

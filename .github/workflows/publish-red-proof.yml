@@ -51,7 +51,7 @@ jobs:
     runs-on: ubuntu-26.04
     permissions:
       actions: read
-      contents: read
+      contents: write
       issues: write
       pull-requests: write
     steps:
@@ -154,6 +154,71 @@ jobs:
           repository: ${{ inputs.suite-repository }}
           run-id: ${{ inputs.run-id }}
 
+      - name: Publish immutable source archive release
+        id: source-archive
+        if: hashFiles('red-proof/acceptance.red-source-archive.tar.gz') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SUITE_REPOSITORY: ${{ inputs.suite-repository }}
+          PR_NUMBER: ${{ inputs.pull-request-number }}
+          HEAD_SHA: ${{ inputs.head-sha }}
+          RUN_ID: ${{ inputs.run-id }}
+        run: |
+          archive="acceptance.red-source-archive.tar.gz"
+          script="acceptance.red-reproduce.rb"
+          metadata="acceptance.red-reproduction.json"
+          evidence="acceptance.red-evidence.json"
+          report="acceptance.red-report.md"
+          bundle="acceptance.red-proof-bundle.tar.gz"
+          checksum="acceptance.red-proof-bundle.sha256"
+          for asset in "$archive" "$script" "$metadata" "$evidence" "$report"; do
+            [[ -f "red-proof/$asset" && ! -L "red-proof/$asset" ]]
+          done
+          test "$(jq -r '.run.id' "red-proof/$evidence")" = "$RUN_ID"
+          test "$(jq -r '.suite.repository' "red-proof/$evidence")" = "$SUITE_REPOSITORY"
+          test "$(jq -r '.suite.revision' "red-proof/$evidence")" = "$HEAD_SHA"
+          test "$(jq -r '.change.repository' "red-proof/$evidence")" = "$SUITE_REPOSITORY"
+          test "$(jq -r '.change.revision' "red-proof/$evidence")" = "$HEAD_SHA"
+          attempt="$(jq -r '.run.attempt' "red-proof/$evidence")"
+          [[ "$attempt" =~ ^[1-9][0-9]*$ ]]
+          current_head="$(gh api "repos/$SUITE_REPOSITORY/pulls/$PR_NUMBER" --jq '.head.sha')"
+          if [[ "$current_head" != "$HEAD_SHA" ]]; then
+            echo "PR head moved; skipping immutable Release."
+            echo "url=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          tag="acceptance-red-pr-$PR_NUMBER-$HEAD_SHA-$RUN_ID-$attempt"
+          tarfile="$RUNNER_TEMP/$bundle.tar"
+          compressed="$RUNNER_TEMP/$bundle"
+          tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner \
+            -cf "$tarfile" -C red-proof .
+          gzip -n -c "$tarfile" > "$compressed"
+          cp "$compressed" "red-proof/$bundle"
+          (
+            cd red-proof
+            sha256sum "$archive" "$script" "$metadata" "$evidence" "$report" "$bundle" > "$checksum"
+          )
+          if gh release view "$tag" --repo "$SUITE_REPOSITORY" >/dev/null 2>&1; then
+            download="$RUNNER_TEMP/source-archive-release"
+            mkdir -p "$download"
+            gh release download "$tag" --repo "$SUITE_REPOSITORY" --dir "$download" \
+              --pattern "$archive" --pattern "$script" --pattern "$metadata" \
+              --pattern "$evidence" --pattern "$report" --pattern "$bundle" \
+              --pattern "$checksum"
+            for asset in "$archive" "$script" "$metadata" "$evidence" "$report"; do
+              cmp "red-proof/$asset" "$download/$asset"
+            done
+            (cd "$download" && sha256sum --check --status "$checksum")
+          else
+            gh release create "$tag" "red-proof/$archive" "red-proof/$script" \
+              "red-proof/$metadata" "red-proof/$evidence" "red-proof/$report" \
+              "red-proof/$bundle" "red-proof/$checksum" --repo "$SUITE_REPOSITORY" \
+              --target "$HEAD_SHA" \
+              --title "Acceptance RED proof for PR #$PR_NUMBER" \
+              --notes "Immutable proof attempt $RUN_ID/$attempt for suite revision $HEAD_SHA."
+          fi
+          echo "url=https://github.com/$SUITE_REPOSITORY/releases/tag/$tag" >> "$GITHUB_OUTPUT"
+
       - name: Publish or update the RED proof comment
         env:
           GH_TOKEN: ${{ github.token }}
@@ -162,6 +227,7 @@ jobs:
           HEAD_SHA: ${{ inputs.head-sha }}
           RUN_ID: ${{ inputs.run-id }}
           MARKER: ${{ inputs.comment-marker }}
+          SOURCE_ARCHIVE_URL: ${{ steps.source-archive.outputs.url }}
         run: |
           ruby acceptance-kit/bin/acceptance-kit publish-red \
             --evidence red-proof/acceptance.red-evidence.json \
@@ -171,4 +237,6 @@ jobs:
             --head "$HEAD_SHA" \
             --run-id "$RUN_ID" \
             --artifact-name "${{ inputs.artifact-name }}" \
-            --marker "$MARKER"
+            --marker "$MARKER" \
+            --reproducer red-proof/acceptance.red-reproduce.rb \
+            --source-archive-url "$SOURCE_ARCHIVE_URL"

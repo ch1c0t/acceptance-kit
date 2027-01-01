@@ -2,6 +2,7 @@
 
 require_relative "test_helper"
 require_relative "support/reproduction_bundle_fixture"
+require "digest"
 require "tmpdir"
 
 # Tests validation and evidence comparison for downloaded RED proof bundles.
@@ -29,6 +30,30 @@ class ReproductionBundleTest < Minitest::Test
     File.open(@fixture.script_path, "a") { |file| file.puts "echo changed" }
     error = assert_raises(AcceptanceKit::Error) { replay.validate }
     assert_equal "reproduction script digest differs", error.message
+  end
+
+  def test_rejects_a_tampered_source_archive
+    archive = File.join(@fixture.directory,
+                        "acceptance.red-source-archive.tar.gz")
+    File.write(archive, "pinned source data")
+    metadata_path = File.join(@fixture.directory,
+                              "acceptance.red-reproduction.json")
+    metadata = JSON.parse(File.read(metadata_path))
+    digest = Digest::SHA256.file(archive).hexdigest
+    script = File.read(@fixture.script_path).sub(
+      "#!/usr/bin/env ruby\n",
+      "#!/usr/bin/env ruby\nSOURCE_ARCHIVE_SHA256 = \"#{digest}\"\n"
+    )
+    File.write(@fixture.script_path, script)
+    metadata["script_sha256"] = Digest::SHA256.file(
+      @fixture.script_path
+    ).hexdigest
+    metadata["source_archive_sha256"] = digest
+    File.write(metadata_path, JSON.pretty_generate(metadata))
+    replay.validate
+    File.write(archive, "modified source data")
+    error = assert_raises(AcceptanceKit::Error) { replay.validate }
+    assert_equal "source archive digest differs", error.message
   end
 
   def test_rejects_a_proof_not_in_the_evidence

@@ -13,6 +13,7 @@ class PublisherFakeAPI
     @created = 0
     @updated = 0
     @deleted = []
+    @next_id = 7
   end
 
   def pull_request_head(_repository, _number)
@@ -34,7 +35,10 @@ class PublisherFakeAPI
 
   def create_comment(_repository, _number, body)
     @created += 1
-    @items << comment(7, body)
+    item = comment(@next_id, body)
+    @next_id += 1
+    @items << item
+    item
   end
 
   def update_comment(_repository, id, body)
@@ -48,7 +52,10 @@ class PublisherFakeAPI
   end
 
   def comment(id, body)
-    { "id" => id, "body" => body,
-      "user" => { "login" => "github-actions[bot]" } }
+    {
+      "id" => id, "body" => body,
+      "html_url" => "https://github.com/example/suite/pull/12#issuecomment-#{id}",
+      "user" => { "login" => "github-actions[bot]" }
+    }
   end
 end

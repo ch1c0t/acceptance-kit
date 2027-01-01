@@ -11,6 +11,8 @@ class RunnerReproducerTest < Minitest::Test
     script = reproduction_script
     assert_includes script, "#!/usr/bin/env ruby"
     assert_includes script, "class ReproductionRunner"
+    assert_includes script, "class ReproductionSourceArchive"
+    assert_includes script, "SOURCE_ARCHIVE_SHA256 = nil"
     assert_includes script, "RepositoryCache.new"
     assert_includes script, "file.flock"
     assert_includes script, "Open3.popen2e(environment, *command)"
@@ -26,6 +28,7 @@ class RunnerReproducerTest < Minitest::Test
     assert_equal "sha1", metadata.fetch("git_object_format")
     assert_equal "PR-24", metadata.fetch("change_id")
     assert_equal digest, metadata.fetch("script_sha256")
+    assert_nil metadata["source_archive_sha256"]
   end
 
   private

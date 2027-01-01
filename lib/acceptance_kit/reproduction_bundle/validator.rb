@@ -17,6 +17,7 @@ module AcceptanceKit
       acceptance.red-reproduce.rb
       acceptance.red-reproduce.sh
     ].freeze
+    SOURCE_ARCHIVE = "acceptance.red-source-archive.tar.gz"
 
     def initialize(directory, proof_id)
       @directory = directory
@@ -38,6 +39,9 @@ module AcceptanceKit
     def artifact_files
       files = FILES.transform_values { |name| artifact_file(name) }
       files[:script] = artifact_script
+      archive = File.join(@directory, SOURCE_ARCHIVE)
+      files[:source_archive] = artifact_file(SOURCE_ARCHIVE) if
+        File.exist?(archive) || File.symlink?(archive)
       files
     end
 
@@ -73,7 +77,8 @@ module AcceptanceKit
 
     def metadata(files, evidence)
       ReproductionMetadata.new(
-        files.fetch(:metadata), evidence, files.fetch(:script)
+        files.fetch(:metadata), evidence, files.fetch(:script),
+        files[:source_archive]
       ).call
     end
 

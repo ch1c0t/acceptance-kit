@@ -125,6 +125,7 @@ jobs:
           repository: ch1c0t/acceptance-kit
           ref: ${{ steps.kit.outputs.revision }}
           path: acceptance-kit
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Check out selected Acceptance Kit (SHA-256)
@@ -138,6 +139,7 @@ jobs:
           repository: ch1c0t/acceptance-kit
           ref: ${{ steps.kit.outputs.revision }}
           path: acceptance-kit
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Run registered RED proofs
@@ -159,6 +161,10 @@ jobs:
             --base "$BASE_SHA" \
             --head "$HEAD_SHA"
 
+      - name: Create pinned source archive
+        if: always() && hashFiles('build/acceptance.red-evidence.json') != ''
+        run: ruby acceptance-kit/bin/acceptance-kit archive-sources --root "$GITHUB_WORKSPACE" --kit-root "$GITHUB_WORKSPACE/acceptance-kit"
+
       - name: Upload RED evidence, report, and diagnostics
         if: always()
         uses: actions/upload-artifact@v7
@@ -170,6 +176,7 @@ jobs:
             build/acceptance.red-reproduce.rb
             build/acceptance.red-reproduce.sh
             build/acceptance.red-reproduction.json
+            build/acceptance.red-source-archive.tar.gz
             build/acceptance-proof-work/environment.txt
             build/acceptance-proof-work/diagnostics.json
             build/acceptance-proof-work/logs/
@@ -181,6 +188,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
+          name: acceptance.red-reproduce.rb
           path: build/acceptance.red-reproduce.rb
           archive: false
           if-no-files-found: ignore

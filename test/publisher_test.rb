@@ -2,6 +2,8 @@
 
 require_relative "test_helper"
 require_relative "support/publisher_fake_api"
+require "cgi"
+require "digest"
 require "fileutils"
 require "tmpdir"
 
@@ -39,10 +41,11 @@ module PublisherTestSupport
     FileUtils.remove_entry(@dir)
   end
 
-  def publisher(api)
+  def publisher(api, reproducer: nil, source_archive_url: nil)
     request = AcceptanceKit::RedPublisher::Request.new(
       api: api, repository: @repository, pull_request: 12, head: @head,
-      run_id: "123", evidence: @evidence, report: @report
+      run_id: "123", evidence: @evidence, report: @report,
+      reproducer: reproducer, source_archive_url: source_archive_url
     )
     AcceptanceKit::RedPublisher.new(request)
   end
@@ -89,6 +92,34 @@ module PublisherTestSupport
     { "id" => id, "body" => body,
       "user" => { "login" => "github-actions[bot]" } }
   end
+
+  def prepare_reproducer
+    @data["change"]["url"] =
+      "https://github.com/#{@repository}/pull/12"
+    @data["run"]["ruby_version"] = RUBY_VERSION
+    File.write(@evidence, JSON.pretty_generate(@data))
+    script = File.join(@dir, "acceptance.red-reproduce.rb")
+    File.write(script, "#!/usr/bin/env ruby\nputs 'replay'\n")
+    metadata = {
+      "schema" => "acceptance.red.reproduction.v1",
+      "suite_repository" => @repository,
+      "pull_request" => 12,
+      "base_revision" => @data.dig("suite", "base_revision"),
+      "head_revision" => @head,
+      "kit_revision" => @data.dig("run", "kit_revision"),
+      "git_object_format" => "sha1",
+      "kit_git_object_format" => "sha1",
+      "ruby_version" => RUBY_VERSION,
+      "change_id" => @data.dig("change", "id"),
+      "change_url" => @data.dig("change", "url"),
+      "script_sha256" => Digest::SHA256.file(script).hexdigest
+    }
+    File.write(
+      File.join(@dir, "acceptance.red-reproduction.json"),
+      JSON.pretty_generate(metadata)
+    )
+    script
+  end
 end
 
 # Tests publication and reconciliation of RED proof comments.
@@ -106,6 +137,62 @@ class PublisherTest < Minitest::Test
     api.artifact_ids = {}
     assert_equal "PUBLISHED", publisher(api).call
     refute_includes api.items.first.fetch("body"), "### Reproduce"
+  end
+
+  def test_publishes_immutable_script_record_once_per_attempt
+    script = prepare_reproducer
+    api = PublisherFakeAPI.new(@head)
+    assert_equal "PUBLISHED", publisher(api, reproducer: script).call
+    assert_equal 2, api.created
+    record = api.items.first.fetch("body")
+    digest = Digest::SHA256.file(script).hexdigest
+    assert_includes record, "<!-- acceptance-kit-red-proof-record:#{@head}:123:1 -->"
+    assert_includes record, digest
+    embedded = record.match(%r{<pre><code>(.*?)</code></pre>}m).fetch(1)
+    recovered = CGI.unescapeHTML(embedded)
+    assert_equal File.read(script), recovered
+    assert_equal digest, Digest::SHA256.hexdigest(recovered)
+    summary = api.items.last.fetch("body")
+    assert_includes summary, "[Immutable proof-run record]"
+
+    assert_equal "PUBLISHED", publisher(api, reproducer: script).call
+    assert_equal 2, api.created
+    assert_equal 1, api.updated
+    assert_equal record, api.items.first.fetch("body")
+    assert_empty api.deleted
+    api.items.first["body"] << "changed"
+    error = assert_raises(AcceptanceKit::Error) do
+      publisher(api, reproducer: script).call
+    end
+    assert_equal "immutable proof-run comment differs", error.message
+  end
+
+  def test_links_the_pinned_source_release_from_both_records
+    script = prepare_reproducer
+    archive = File.join(@dir, "acceptance.red-source-archive.tar.gz")
+    File.write(archive, "source bundle")
+    digest = Digest::SHA256.file(archive).hexdigest
+    File.write(
+      script,
+      File.read(script).sub(
+        "#!/usr/bin/env ruby\n",
+        "#!/usr/bin/env ruby\nSOURCE_ARCHIVE_SHA256 = \"#{digest}\"\n"
+      )
+    )
+    metadata_path = File.join(@dir, "acceptance.red-reproduction.json")
+    metadata = JSON.parse(File.read(metadata_path))
+    metadata["source_archive_sha256"] = digest
+    metadata["script_sha256"] = Digest::SHA256.file(script).hexdigest
+    File.write(metadata_path, JSON.pretty_generate(metadata))
+    url = "https://github.com/#{@repository}/releases/tag/" \
+          "acceptance-red-pr-12-#{@head}-123-1"
+    api = PublisherFakeAPI.new(@head)
+
+    assert_equal "PUBLISHED",
+                 publisher(api, reproducer: script,
+                           source_archive_url: url).call
+    assert_includes api.items.first.fetch("body"), digest
+    assert_includes api.items.last.fetch("body"), url
   end
 
   def test_adopts_a_legacy_unmarked_red_proof_comment

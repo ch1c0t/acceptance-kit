@@ -11,6 +11,9 @@ module AcceptanceKit
       verify_runtime
       workspace = ReproductionWorkspace.new
       announce(workspace)
+      @source_archive = ReproductionSourceArchive.new(
+        @config, workspace.cache_home, SOURCE_ARCHIVE_SHA256
+      ).call
       checkout_repositories(workspace)
       ReproductionProofRunner.new(@config, workspace).call
     end
@@ -57,16 +60,23 @@ module AcceptanceKit
     end
 
     def suite_request(workspace)
-      number = @config.fetch("pull_request_number")
-      ref = "refs/acceptance-kit/pull-requests/#{number}/head"
-      spec = "+refs/pull/#{number}/head:#{ref}"
+      refspecs, refs = pull_request_refs
       RepositoryCache::Request.new(
         role: "suites", url: @config.fetch("suite_url"),
         revision: @config.fetch("head_sha"),
         revisions: [@config.fetch("base_sha")],
-        refspecs: [spec], expected_refs: { ref => @config.fetch("head_sha") },
+        refspecs: refspecs, expected_refs: refs,
         workspace: workspace, name: "acceptance-suite"
       )
+    end
+
+    def pull_request_refs
+      return [[], {}] if @source_archive
+
+      number = @config.fetch("pull_request_number")
+      ref = "refs/acceptance-kit/pull-requests/#{number}/head"
+      spec = "+refs/pull/#{number}/head:#{ref}"
+      [[spec], { ref => @config.fetch("head_sha") }]
     end
   end
 

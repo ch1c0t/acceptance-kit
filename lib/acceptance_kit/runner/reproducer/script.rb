@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "script/cache"
+require_relative "script/archive"
 
 module AcceptanceKit
   # Renders a standalone Ruby program for replaying pinned RED proofs.
@@ -10,11 +11,14 @@ module AcceptanceKit
         #!/usr/bin/env ruby
         # frozen_string_literal: true
 
+        require "digest"
         require "fileutils"
+        require "json"
         require "open3"
         require "rbconfig"
         require "tmpdir"
 
+        SOURCE_ARCHIVE_SHA256 = nil
         #{ReproductionCacheSource.render}
         CONFIG = #{config.inspect}.freeze
 

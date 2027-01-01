@@ -1,17 +1,20 @@
 # frozen_string_literal: true
 
+require "uri"
 require_relative "../evidence"
 require_relative "red_comment_renderer"
 require_relative "red_comment_matcher"
 
 module AcceptanceKit
-  # Publishes validated RED proof evidence as a managed pull request comment.
+  # Publishes immutable proof-run records and a mutable latest-status comment.
   class RedPublisher
     MARKER = "<!-- acceptance-kit-red-proof -->"
+    ARCHIVE_MARKER = "<!-- acceptance-kit-red-proof-record:"
     DEFAULT_ARTIFACT_NAME = "acceptance-kit-red-proof"
     Request = Struct.new(
       :api, :repository, :pull_request, :head, :run_id, :evidence, :report,
-      :marker, :artifact_name, keyword_init: true
+      :marker, :artifact_name, :reproducer, :source_archive_url,
+      keyword_init: true
     )
 
     def initialize(request)
@@ -31,6 +34,13 @@ module AcceptanceKit
       @evidence = request.evidence
       @marker = request.marker || MARKER
       @artifact_name = request.artifact_name || DEFAULT_ARTIFACT_NAME
+      @reproducer = request.reproducer || default_reproducer
+      @source_archive_url = request.source_archive_url
+    end
+
+    def default_reproducer
+      path = File.join(File.dirname(@evidence), "acceptance.red-reproduce.rb")
+      path if File.file?(path)
     end
 
     def initialize_helpers(request)
@@ -61,6 +71,7 @@ module AcceptanceKit
     def validate_identity(data)
       validate_revisions(data)
       validate_run(data.fetch("run"))
+      validate_source_archive_url(data)
     end
 
     def validate_revisions(data)
@@ -76,25 +87,95 @@ module AcceptanceKit
         run.fetch("id").to_s == @run_id
     end
 
+    def validate_source_archive_url(data)
+      return unless @source_archive_url
+
+      run = data.fetch("run")
+      tag = "acceptance-red-pr-#{@pull_request}-#{@head}-" \
+            "#{@run_id}-#{run.fetch("attempt")}"
+      uri = URI.parse(@source_archive_url)
+      expected = "/#{@repository}/releases/tag/#{tag}"
+      valid = uri.scheme == "https" && uri.host == "github.com" &&
+              uri.path == expected
+      raise Error, "source archive URL does not match the proof run" unless valid
+    rescue URI::InvalidURIError
+      raise Error, "invalid source archive URL"
+    end
+
     def current_head
       @api.pull_request_head(@repository, @pull_request)
     end
 
     def publish(data)
-      body = comment_body(data)
-      matches = @api.comments(@repository, @pull_request).select do |item|
-        @matcher.call(item)
-      end
+      comments = @api.comments(@repository, @pull_request)
+      archive_url = publish_archive_comment(comments, data)
+      body = comment_body(data, archive_url)
+      matches = comments.select { |item| @matcher.call(item) }
       reconcile(matches, body)
     end
 
-    def comment_body(data)
+    def publish_archive_comment(comments, data)
+      return unless @reproducer && File.file?(@reproducer)
+
+      marker = archive_marker(data)
+      metadata = validate_reproducer(data)
+      body = @renderer.render_archive(
+        data, head: @head, marker: marker, script: @reproducer,
+        script_sha256: metadata.fetch("script_sha256"),
+        source_archive_url: @source_archive_url,
+        source_archive_sha256: metadata["source_archive_sha256"]
+      )
+      existing = comments.find do |item|
+        bot_comment?(item) && item.fetch("body", "").include?(marker)
+      end
+      if existing
+        unless existing.fetch("body", "") == body
+          raise Error, "immutable proof-run comment differs"
+        end
+        return comment_url(existing)
+      end
+
+      comment_url(@api.create_comment(@repository, @pull_request, body))
+    end
+
+    def archive_marker(data)
+      attempt = data.fetch("run").fetch("attempt")
+      "#{ARCHIVE_MARKER}#{@head}:#{@run_id}:#{attempt} -->"
+    end
+
+    def validate_reproducer(data)
+      directory = File.dirname(@reproducer)
+      metadata = File.join(directory, "acceptance.red-reproduction.json")
+      archive = File.join(directory, "acceptance.red-source-archive.tar.gz")
+      source_archive = File.file?(archive) ? archive : nil
+      if @source_archive_url && !source_archive
+        raise Error, "pinned source archive is missing"
+      end
+      ReproductionMetadata.new(metadata, data, @reproducer,
+                               source_archive).call
+      JSON.parse(File.read(metadata))
+    end
+
+    def bot_comment?(item)
+      item.fetch("user", {}).fetch("login", "") == "github-actions[bot]"
+    end
+
+    def comment_url(item)
+      return item["html_url"] if item && item["html_url"]
+
+      id = item && item["id"]
+      "https://github.com/#{@repository}/pull/#{@pull_request}#issuecomment-#{id}"
+    end
+
+    def comment_body(data, archive_url)
       urls = artifact_urls
       @renderer.render(
         data,
         head: @head,
         reproducer_url: urls[RedCommentRenderer::REPRODUCER_ARTIFACT_NAME],
-        bundle_url: urls[@artifact_name]
+        bundle_url: urls[@artifact_name],
+        archive_comment_url: archive_url,
+        source_archive_url: @source_archive_url
       )
     end
 

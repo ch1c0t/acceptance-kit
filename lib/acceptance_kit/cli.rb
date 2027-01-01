@@ -3,6 +3,7 @@
 require_relative "cli/prove"
 require_relative "cli/reproduce"
 require_relative "cli/publish_red"
+require_relative "cli/archive_sources"
 require_relative "cli/upgrade"
 
 module AcceptanceKit
@@ -22,6 +23,7 @@ module AcceptanceKit
       when "prove" then prove(args)
       when "reproduce" then reproduce(args)
       when "publish-red" then publish_red(args)
+      when "archive-sources" then archive_sources(args)
       when "upgrade" then upgrade(args)
       else
         usage
@@ -29,7 +31,7 @@ module AcceptanceKit
     end
 
     def usage
-      warn "usage: acceptance-kit validate-manifest|validate-evidence|prove|reproduce|publish-red|upgrade"
+      warn "usage: acceptance-kit validate-manifest|validate-evidence|prove|reproduce|publish-red|archive-sources|upgrade"
       2
     end
 

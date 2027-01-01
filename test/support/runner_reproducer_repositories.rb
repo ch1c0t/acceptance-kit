@@ -2,7 +2,7 @@
 
 require "fileutils"
 
-# Creates local remotes and revisions for standalone replay integration tests.
+# Creates local remotes and revisions for standalone replay tests.
 class ReproductionGitRepositories
   def suite(root)
     work, remote, base, head = source_repository(root, "suite")
@@ -17,7 +17,12 @@ class ReproductionGitRepositories
     revision = git("-C", work, "rev-parse", "HEAD")
     git("init", "--bare", "--quiet", remote)
     git("-C", work, "push", remote, "HEAD:refs/heads/main")
-    { remote: remote, revision: revision }
+    { work: work, remote: remote, revision: revision }
+  end
+
+  def implementation(root)
+    work, remote, base, head = source_repository(root, "implementation")
+    { work: work, remote: remote, base: base, head: head }
   end
 
   def advance_suite(suite)

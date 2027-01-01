@@ -10,6 +10,7 @@ module AcceptanceKit
       lib/acceptance_kit/repository_cache/git.rb
       lib/acceptance_kit/repository_cache/bare_repository.rb
       lib/acceptance_kit/repository_cache.rb
+      lib/acceptance_kit/runner/reproducer/script/archive.rb
       lib/acceptance_kit/runner/reproducer/script/runner.rb
     ].freeze
 

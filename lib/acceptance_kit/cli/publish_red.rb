@@ -45,6 +45,10 @@ module AcceptanceKit
       opts.on("--evidence PATH") { |v| values[:evidence] = v }
       opts.on("--report PATH") { |v| values[:report] = v }
       opts.on("--artifact-name NAME") { |v| values[:artifact_name] = v }
+      opts.on("--reproducer PATH") { |v| values[:reproducer] = v }
+      opts.on("--source-archive-url URL") do |v|
+        values[:source_archive_url] = v unless v.empty?
+      end
       opts.on("--repository NAME") { |v| values[:repository] = v }
     end
 
