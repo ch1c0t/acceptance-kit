@@ -170,4 +170,5 @@ jobs:
             --pull-request "$PR_NUMBER" \
             --head "$HEAD_SHA" \
             --run-id "$RUN_ID" \
+            --artifact-name "${{ inputs.artifact-name }}" \
             --marker "$MARKER"
