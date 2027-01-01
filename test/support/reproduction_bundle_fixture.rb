@@ -56,6 +56,7 @@ class ReproductionBundleFixture
     write_evidence
     write_report
     write_environment
+    write_diagnostics
     File.write(script_path, "#!/usr/bin/env bash\nexit 0\n")
     write_metadata
   end
@@ -73,6 +74,11 @@ class ReproductionBundleFixture
   def write_environment
     path = File.join(@directory, "acceptance-proof-work/environment.txt")
     File.write(path, "Ruby: ruby #{RUBY_VERSION} (test)\n")
+  end
+
+  def write_diagnostics
+    path = File.join(@directory, "acceptance-proof-work/diagnostics.json")
+    File.write(path, "{}\n")
   end
 
   def write_metadata

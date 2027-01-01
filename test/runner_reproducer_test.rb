@@ -16,7 +16,8 @@ class RunnerReproducerTest < Minitest::Test
   end
 
   def test_writes_metadata_with_script_digest
-    assert_metadata(write_metadata)
+    metadata, digest = write_metadata
+    assert_metadata(metadata, digest)
   end
 
   private
@@ -29,15 +30,15 @@ class RunnerReproducerTest < Minitest::Test
           "repository" => "ch1c0t/example.acceptance"
         }
       )
-      JSON.parse(File.read(metadata_path(path)))
+      [JSON.parse(File.read(metadata_path(path))),
+       Digest::SHA256.file(path).hexdigest]
     end
   end
 
-  def assert_metadata(metadata)
+  def assert_metadata(metadata, digest)
     assert_equal "sha1", metadata.fetch("git_object_format")
     assert_equal "PR-24", metadata.fetch("change_id")
-    assert_equal Digest::SHA256.file(@script_path).hexdigest,
-                 metadata.fetch("script_sha256")
+    assert_equal digest, metadata.fetch("script_sha256")
   end
 
   def reproduction_script
@@ -66,8 +67,7 @@ class RunnerReproducerTest < Minitest::Test
   end
 
   def metadata_path(path)
-    @script_path = path
-    path.sub(/acceptance\.red-reproduce\.sh\z/,
+    path.sub(/acceptance\\.red-reproduce\\.sh\\z/,
              "acceptance.red-reproduction.json")
   end
 
