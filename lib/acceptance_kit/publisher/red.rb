@@ -83,7 +83,8 @@ module AcceptanceKit
     def publish(data)
       urls = artifact_urls
       body = @renderer.render(
-        data, head: @head,
+        data,
+        head: @head,
         reproducer_url: urls[RedCommentRenderer::REPRODUCER_ARTIFACT_NAME],
         bundle_url: urls[@artifact_name]
       )
