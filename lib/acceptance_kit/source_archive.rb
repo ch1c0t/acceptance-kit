@@ -143,6 +143,7 @@ module AcceptanceKit
     end
 
     def cache_path(url, revision)
+      url = validate_archive_url(url)
       @cache.repository_path("implementations", url, object_format(revision))
     end
 

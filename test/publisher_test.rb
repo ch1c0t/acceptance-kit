@@ -148,7 +148,7 @@ class PublisherTest < Minitest::Test
     digest = Digest::SHA256.file(script).hexdigest
     assert_includes record, "<!-- acceptance-kit-red-proof-record:#{@head}:123:1 -->"
     assert_includes record, digest
-    embedded = record.match(%r{<pre><code>(.*?)</code></pre>}m).fetch(1)
+    embedded = record.match(%r{<pre><code>(.*?)</code></pre>}m)[1]
     recovered = CGI.unescapeHTML(embedded)
     assert_equal File.read(script), recovered
     assert_equal digest, Digest::SHA256.hexdigest(recovered)
