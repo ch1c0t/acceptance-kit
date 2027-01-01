@@ -37,7 +37,7 @@ Build and install the packaged CLI:
 
 ```sh
 gem build acceptance-kit.gemspec
-gem install ./acceptance-kit-0.1.0.gem
+gem install ./acceptance-kit-0.2.0.gem
 acceptance-kit validate-manifest .acceptance-kit.yml
 ```
 
