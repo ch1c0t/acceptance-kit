@@ -3,35 +3,65 @@
 require "cgi"
 
 module AcceptanceKit
-  # Renders a RED proof comment and safely embeds its report.
+  # Renders mutable summaries and immutable per-head reproduction records.
   class RedCommentRenderer
     REPORT_LIMIT = 40_000
+    ARCHIVE_SCRIPT_LIMIT = 48_000
     REPRODUCER_ARTIFACT_NAME = "acceptance.red-reproduce.rb"
+    METADATA_FILE_NAME = "acceptance.red-reproduction.json"
+
 
     def initialize(marker:, report:)
       @marker = marker
       @report = report
     end
 
-    def render(data, head:, reproducer_url: nil, bundle_url: nil)
+
+    def render(data, head:, reproducer_url: nil, bundle_url: nil,
+               archive_url: nil)
       run = data.fetch("run")
       lines = header(data, run, head)
-      lines.concat(reproduction_links(reproducer_url, bundle_url))
+      lines.concat(reproduction_links(
+        reproducer_url, bundle_url, archive_url
+      ))
       lines.concat(known_bad_links(data.fetch("proofs")))
       lines.concat(report_section)
       lines.join("\n")
     end
 
-    def reproduction_links(reproducer_url, bundle_url)
+
+    def render_archive(data, head:, marker:, reproducer:,
+                       reproducer_sha256:)
+      raise Error, "reproduction script too large to embed" if
+        reproducer.bytesize > ARCHIVE_SCRIPT_LIMIT
+
+      lines = [
+        marker, "## Immutable RED reproduction record", "",
+        "**Suite head:** `#{head}`", "",
+        "**Script SHA-256:** `#{reproducer_sha256}`", "",
+        "This script is embedded verbatim. Extract it and verify the digest",
+        "before execution. The script still requires its pinned Git sources.",
+        "", "<details>", "<summary>Standalone Ruby reproducer</summary>", "",
+        "<pre>#{CGI.escapeHTML(reproducer)}</pre>", "", "</details>", ""
+      ]
+      lines.join("\n")
+    end
+
+
+    def reproduction_links(reproducer_url, bundle_url, archive_url)
       links = []
+      links << "- [Permanent per-head reproduction record](#{archive_url})" if
+        archive_url
       links << "- [Download standalone Ruby reproducer](#{reproducer_url})" if
         reproducer_url
       links << "- [Download complete evidence bundle (ZIP)](#{bundle_url})" if
         bundle_url
       return [] if links.empty?
 
+
       ["", "### Reproduce", *links, ""]
     end
+
 
     def header(data, run, head)
       lines = [
@@ -44,20 +74,25 @@ module AcceptanceKit
       lines
     end
 
+
     def kit_revision(run)
       return [] unless run["kit_revision"]
+
 
       revision = run.fetch("kit_revision")
       url = "https://github.com/ch1c0t/acceptance-kit/commit/#{revision}"
       ["**Acceptance Kit:** [#{revision}](#{url})"]
     end
 
+
     def known_bad_links(proofs)
       return [] if proofs.empty?
+
 
       ["", "### Known-bad implementation revisions"] +
         proofs.map { |proof| known_bad_link(proof) }
     end
+
 
     def known_bad_link(proof)
       target = proof.fetch("known_bad")
@@ -67,10 +102,12 @@ module AcceptanceKit
       "- #{proof.fetch("id")}: [#{repository}@#{revision}](#{url})"
     end
 
+
     def report_section
       ["", "<details>", "<summary>Proof report</summary>",
        "", "<pre>#{safe_report}</pre>", "", "</details>", ""]
     end
+
 
     def safe_report
       report = File.file?(@report) ? File.read(@report) : ""
