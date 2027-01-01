@@ -25,9 +25,9 @@ class GitHubAPIArtifactLinksTest < Minitest::Test
 
   def artifact_urls
     api = AcceptanceKit::GitHubAPI.new(token: "token")
-    with_fake_gh {
+    with_fake_gh do
       api.artifact_download_urls("example/suite", "123", artifact_names)
-    }
+    end
   end
 
   def expected_urls
