@@ -34,6 +34,10 @@ module PublisherTestSupport
     @data["change"]["repository"] = @repository
     @data["run"]["id"] = "123"
     @data["run"]["kit_revision"] = "b" * 40
+    @data["run"]["ruby_version"] = RUBY_VERSION
+    @data["suite"]["base_revision"] = "c" * 40
+    @data["change"]["url"] =
+      "https://github.com/#{@repository}/pull/12"
   end
 
   def teardown
