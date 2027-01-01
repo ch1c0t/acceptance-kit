@@ -14,11 +14,15 @@ class RunnerReproducerTest < Minitest::Test
     assert_includes script, "RepositoryCache.new"
     assert_includes script, "file.flock"
     assert_includes script, "Open3.popen2e(environment, *command)"
-    refute_includes script, "refs/pull/"
+    assert_no_pull_request_ref(script)
     refute_includes script, "command -v flock"
     refute_includes script, "cache_checkout"
     refute_includes script, "set -Eeuo"
     assert_valid_ruby(script)
+  end
+
+  def assert_no_pull_request_ref(script)
+    refute_includes script, "refs/pull/"
   end
 
   def test_writes_metadata_with_script_digest
