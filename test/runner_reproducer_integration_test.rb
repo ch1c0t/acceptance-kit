@@ -32,7 +32,7 @@ class RunnerReproducerIntegrationTest < Minitest::Test
     assert_replay(script, cache_home, first)
     assert_replay(script, cache_home, second)
     assert_shared_cache(cache_home, suite_url, kit_url, first, second)
-    assert_replay_after_head_moves(script, cache_home, root)
+    assert_replay_after_head_moves(script, cache_home, root, suite)
   end
 
   def write_script(root, suite, kit, suite_url, kit_url)
