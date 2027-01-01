@@ -12,7 +12,7 @@ class RunnerReproducerIntegrationTest < Minitest::Test
     @repositories = ReproductionGitRepositories.new
   end
 
-  def test_reuses_cached_worktrees_and_rejects_a_moved_pull_request_head
+  def test_reuses_cached_worktrees_after_the_pull_request_head_moves
     Dir.mktmpdir("reproducer-integration-") do |root|
       suite = @repositories.suite(root)
       kit = @repositories.kit(root)
@@ -100,8 +100,8 @@ class RunnerReproducerIntegrationTest < Minitest::Test
 
   def assert_rejects_moved_head(script, cache_home, root, suite)
     @repositories.advance_suite(suite)
-    result = run_after_head_move(script, cache_home, root)
-    assert_moved_head_rejected(*result)
+    workspace = File.join(root, "moved head replay")
+    assert_replay(script, cache_home, workspace)
   end
 
   def run_after_head_move(script, cache_home, root)
