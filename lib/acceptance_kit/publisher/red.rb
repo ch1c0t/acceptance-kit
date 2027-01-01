@@ -105,6 +105,8 @@ module AcceptanceKit
         data, head: @head, marker: archive_marker,
         reproducer: File.read(path), reproducer_sha256: digest
       )
+      return unless body
+
       comment_url(create_comment(body))
     end
 
