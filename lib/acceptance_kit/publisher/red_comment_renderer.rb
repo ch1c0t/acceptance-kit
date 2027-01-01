@@ -19,9 +19,9 @@ module AcceptanceKit
                archive_url: nil)
       run = data.fetch("run")
       lines = header(data, run, head)
-      lines.concat(reproduction_links(
-          reproducer_url, bundle_url, archive_url
-      ))
+      lines.concat(
+        reproduction_links(reproducer_url, bundle_url, archive_url)
+      )
       lines.concat(known_bad_links(data.fetch("proofs")))
       lines.concat(report_section)
       lines.join("\n")
