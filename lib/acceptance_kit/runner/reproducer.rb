@@ -64,7 +64,6 @@ module AcceptanceKit
     def change_fields(options)
       { change_id: options.change_id, change_url: options.change_url }
     end
-    end
 
     def manifest_path(root, value)
       path = File.expand_path(value, root)
