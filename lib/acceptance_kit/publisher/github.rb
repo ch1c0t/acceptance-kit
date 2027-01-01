@@ -28,15 +28,6 @@ module AcceptanceKit
       artifact_urls(repository, number, artifacts, names)
     end
 
-    def artifact_urls(repository, run_id, artifacts, names)
-      artifacts.each_with_object({}) do |artifact, urls|
-        name = artifact.fetch("name")
-        next unless names.include?(name) && !artifact.fetch("expired", false)
-
-        id = artifact.fetch("id")
-        urls[name] = "https://github.com/#{repository}/actions/runs/#{run_id}/artifacts/#{id}"
-      end
-    end
 
     def create_comment(repository, number, body)
       request("repos/#{repository}/issues/#{number}/comments",
@@ -55,6 +46,17 @@ module AcceptanceKit
 
     private
 
+    def artifact_urls(repository, run_id, artifacts, names)
+      artifacts.each_with_object({}) do |artifact, urls|
+        name = artifact.fetch("name")
+        next unless names.include?(name) && !artifact.fetch("expired", false)
+
+        id = artifact.fetch("id")
+        url = "https://github.com/#{repository}/actions/runs/" \
+              "#{run_id}/artifacts/#{id}"
+        urls[name] = url
+      end
+    end
     def numeric_run_id(run_id)
       Integer(run_id.to_s, 10)
     rescue ArgumentError
