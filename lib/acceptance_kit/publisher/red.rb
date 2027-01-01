@@ -38,8 +38,10 @@ module AcceptanceKit
       @renderer = RedCommentRenderer.new(marker: @marker, report: request.report)
       @matcher = RedCommentMatcher.new(marker: @marker)
       @archive = RedArchivePublisher.new(
-        api: @api, repository: @repository, pull_request: @pull_request,
-        head: @head, evidence: @evidence, renderer: @renderer
+        RedArchivePublisher::Request.new(
+          api: @api, repository: @repository, pull_request: @pull_request,
+          head: @head, evidence: @evidence, renderer: @renderer
+        )
       )
     end
 
