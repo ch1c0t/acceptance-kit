@@ -37,7 +37,6 @@ class RunnerReproducerTest < Minitest::Test
                  metadata.fetch("suite_url")
   end
 
-
   def assert_compact_launcher(script)
     assert_includes script, "#!/usr/bin/env ruby"
     assert_includes script, "require \"acceptance_kit\""
@@ -58,7 +57,6 @@ class RunnerReproducerTest < Minitest::Test
   def assert_no_pull_request_ref(script)
     refute_includes script, "refs/pull/"
   end
-
 
   private
 
@@ -88,7 +86,6 @@ class RunnerReproducerTest < Minitest::Test
       change_url: "https://github.com/ch1c0t/example.acceptance/pull/24"
     )
   end
-
 
   def writer_options
     Struct.new(
