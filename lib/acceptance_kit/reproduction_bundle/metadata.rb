@@ -101,7 +101,6 @@ module AcceptanceKit
       raise Error, "invalid change URL in RED evidence"
     end
 
-
     def validate_digest(data)
       digest = data.fetch("script_sha256")
       valid = digest.is_a?(String) && digest.match?(/\A[0-9a-f]{64}\z/)
