@@ -1,0 +1,84 @@
+# frozen_string_literal: true
+
+require_relative "../reproduction_bundle/metadata"
+
+module AcceptanceKit
+  # Publishes an append-only record for one immutable suite revision.
+  class RedArchivePublisher
+    MARKER_PREFIX = "<!-- acceptance-kit-red-proof-head:"
+
+    def initialize(api:, repository:, pull_request:, head:, evidence:, renderer:)
+      @api = api
+      @repository = repository
+      @pull_request = pull_request
+      @head = head
+      @evidence = evidence
+      @renderer = renderer
+    end
+
+
+    def call(comments, data)
+      path = reproducer_path
+      return unless File.file?(path) || File.symlink?(path)
+
+      digest = validate_reproducer(path, data)
+      existing = find_record(comments)
+      return comment_url(existing) if existing
+
+      publish_record(path, digest)
+    end
+
+
+    private
+
+
+    def reproducer_path
+      File.join(File.dirname(@evidence), RedCommentRenderer::REPRODUCER_ARTIFACT_NAME)
+    end
+
+
+    def validate_reproducer(path, data)
+      valid = File.file?(path) && !File.symlink?(path)
+      raise Error, "unsafe reproduction script file" unless valid
+
+      metadata = File.join(File.dirname(path), RedCommentRenderer::METADATA_FILE_NAME)
+      valid = File.file?(metadata) && !File.symlink?(metadata)
+      raise Error, "missing reproduction metadata" unless valid
+
+      number = ReproductionMetadata.new(metadata, data, path).call
+      raise Error, "reproduction pull request differs" unless number == @pull_request
+
+      Digest::SHA256.file(path).hexdigest
+    end
+
+
+    def find_record(comments)
+      matcher = RedCommentMatcher.new(marker: marker, legacy: false)
+      comments.find { |item| matcher.call(item) }
+    end
+
+
+    def marker
+      "#{MARKER_PREFIX}#{@head} -->"
+    end
+
+
+    def publish_record(path, digest)
+      body = @renderer.render_archive(
+        head: @head, marker: marker, reproducer: File.read(path),
+        reproducer_sha256: digest
+      )
+      return unless body
+
+      comment_url(@api.create_comment(@repository, @pull_request, body))
+    end
+
+
+    def comment_url(item)
+      return item.fetch("html_url") if item["html_url"]
+
+      "https://github.com/#{@repository}/pull/#{@pull_request}" \\
+        "#issuecomment-#{item.fetch("id")}"
+    end
+  end
+end
