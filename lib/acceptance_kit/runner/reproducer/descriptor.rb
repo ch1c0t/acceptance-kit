@@ -16,7 +16,6 @@ module AcceptanceKit
       validate(ReproductionDescriptorFields.build(input))
     end
 
-
     def validate(data)
       Validation.object(data, "reproduction descriptor")
       validate_protocol(data)
