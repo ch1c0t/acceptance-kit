@@ -12,13 +12,26 @@ module AcceptanceKit
     module_function
 
     def build(input)
-      validate({
+      validate(descriptor_fields(input))
+    end
+
+    def descriptor_fields(input)
+      core_fields(input).merge(revision_fields(input)).merge(change_fields(input))
+    end
+
+    def core_fields(input)
+      {
         "schema" => SCHEMA, "protocol" => PROTOCOL,
         "minimum_gem_version" => VERSION,
         "suite_repository" => input.suite,
         "suite_url" => input.suite_url ||
           "https://github.com/#{input.suite}.git",
-        "pull_request_number" => input.number,
+        "pull_request_number" => input.number
+      }
+    end
+
+    def revision_fields(input)
+      {
         "base_sha" => input.base, "head_sha" => input.head,
         "kit_sha" => input.kit,
         "kit_url" => input.kit_url ||
@@ -26,9 +39,12 @@ module AcceptanceKit
         "manifest_path" => input.manifest,
         "git_object_format" => input.format,
         "kit_git_object_format" => object_format(input.kit),
-        "expected_ruby" => RUBY_VERSION,
-        "change_id" => input.change_id, "change_url" => input.change_url
-      })
+        "expected_ruby" => RUBY_VERSION
+      }
+    end
+
+    def change_fields(input)
+      { "change_id" => input.change_id, "change_url" => input.change_url }
     end
 
     def validate(data)
