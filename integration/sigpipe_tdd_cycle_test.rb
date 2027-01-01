@@ -19,14 +19,12 @@ class SigpipeTddCycleTest < Minitest::Test
   private
 
   def assert_cycle(cycle, suite)
-    begin
-      data = cycle.prove
-      assert_red_result(data, suite, cycle.kit_revision)
-      cycle.validate
-      assert_includes cycle.reproduce, "REPRODUCED: #{SigpipeTddCycle::PROOF_ID}"
-    ensure
-      cycle.preserve_artifact
-    end
+    data = cycle.prove
+    assert_red_result(data, suite, cycle.kit_revision)
+    cycle.validate
+    assert_includes cycle.reproduce, "REPRODUCED: #{SigpipeTddCycle::PROOF_ID}"
+  ensure
+    cycle.preserve_artifact
   end
 
   def assert_red_result(data, suite, kit)
