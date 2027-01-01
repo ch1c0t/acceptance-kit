@@ -81,17 +81,21 @@ module AcceptanceKit
     end
 
     def publish(data)
+      body = comment_body(data)
+      matches = @api.comments(@repository, @pull_request).select do |item|
+        @matcher.call(item)
+      end
+      reconcile(matches, body)
+    end
+
+    def comment_body(data)
       urls = artifact_urls
-      body = @renderer.render(
+      @renderer.render(
         data,
         head: @head,
         reproducer_url: urls[RedCommentRenderer::REPRODUCER_ARTIFACT_NAME],
         bundle_url: urls[@artifact_name]
       )
-      matches = @api.comments(@repository, @pull_request).select do |item|
-        @matcher.call(item)
-      end
-      reconcile(matches, body)
     end
 
     def artifact_urls
