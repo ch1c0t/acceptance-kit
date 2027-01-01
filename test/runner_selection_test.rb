@@ -18,6 +18,30 @@ class RunnerSelectionTest < Minitest::Test
     assert_empty result.missing
   end
 
+  def test_selects_one_registered_proof
+    proof_id = @manifest.fetch("proofs").first.fetch("id")
+    result = AcceptanceKit::Selection.call(
+      ["spec/acceptance/signals_spec.rb"], @manifest, proof_id
+    )
+    ids = result.proofs.map { |proof| proof.fetch("id") }
+    assert_equal [proof_id], ids
+  end
+
+  def test_rejects_unknown_proof
+    assert_raises(AcceptanceKit::Error) do
+      AcceptanceKit::Selection.call(
+        ["spec/acceptance/signals_spec.rb"], @manifest, "unknown.proof"
+      )
+    end
+  end
+
+  def test_rejects_proof_outside_changed_tests
+    proof_id = @manifest.fetch("proofs").first.fetch("id")
+    assert_raises(AcceptanceKit::Error) do
+      AcceptanceKit::Selection.call(["README.md"], @manifest, proof_id)
+    end
+  end
+
   def test_selects_all_for_shared_support
     result = AcceptanceKit::Selection.call(
       ["spec/support/process.rb"], @manifest

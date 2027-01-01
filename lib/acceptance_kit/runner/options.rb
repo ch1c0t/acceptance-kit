@@ -6,7 +6,7 @@ module AcceptanceKit
   # Parses and stores command-line and environment options for proof execution.
   class RunnerOptions
     attr_reader :root, :manifest, :base, :head, :work_dir, :evidence, :report, :change_id, :change_url, :run_id, :run_url, :attempt,
-                :kit_revision, :artifact_name
+                :kit_revision, :artifact_name, :proof
 
     def initialize(values)
       values.each { |key, value| instance_variable_set("@#{key}", value) }
@@ -32,7 +32,7 @@ module AcceptanceKit
       { root: Dir.pwd, manifest: ".acceptance-kit.yml",
         work_dir: "build/acceptance-proof-work",
         evidence: "build/acceptance.red-evidence.json",
-        report: "build/acceptance.red-report.md" }
+        report: "build/acceptance.red-report.md", proof: nil }
     end
 
     def self.run_options(env)

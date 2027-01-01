@@ -1,0 +1,52 @@
+# frozen_string_literal: true
+
+require "tmpdir"
+require_relative "reproduction_bundle/validator"
+require_relative "reproduction_bundle/comparison"
+
+module AcceptanceKit
+  # Replays a validated RED proof artifact and compares the new evidence.
+  class ReproductionBundle
+    Context = Struct.new(
+      :evidence, :proofs, :script, :pull_request, keyword_init: true
+    )
+
+    def initialize(directory, proof_id = nil)
+      @directory = File.expand_path(directory)
+      @proof_id = proof_id
+    end
+
+    def validate
+      ReproductionBundleValidator.new(@directory, @proof_id).call
+    end
+
+    def call
+      context = validate
+      workspace = Dir.mktmpdir("acceptance-kit-reproduction-", @directory)
+      replay(context, workspace)
+      0
+    end
+
+    private
+
+    def replay(context, workspace)
+      env = { "ACCEPTANCE_REPRODUCE_DIR" => workspace }
+      env["ACCEPTANCE_REPRODUCE_PROOF"] = @proof_id if @proof_id
+      puts "Validated RED evidence and reproduction script."
+      raise Error, "reproduction script failed" unless
+        system(env, "bash", context.script)
+
+      compare(context, workspace)
+      puts "Replay workspace: #{workspace}"
+    end
+
+    def compare(context, workspace)
+      path = File.join(workspace, "acceptance-suite", "build",
+                       "acceptance.red-evidence.json")
+      replayed = Evidence.load(path)
+      ReproductionComparison.new(context).call(replayed)
+      ids = context.proofs.map { |proof| proof.fetch("id") }
+      puts "REPRODUCED: #{ids.join(", ")}"
+    end
+  end
+end

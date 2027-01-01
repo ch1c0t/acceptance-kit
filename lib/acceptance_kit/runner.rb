@@ -34,7 +34,7 @@ module AcceptanceKit
 
     def run_selection(root, manifest)
       changes = Changes.call(root, @options.base, @options.head)
-      selection = Selection.call(changes, manifest)
+      selection = Selection.call(changes, manifest, @options.proof)
       return report_without_proofs(changes, selection, root, manifest, 1) unless
         selection.missing.empty?
       return report_without_proofs(changes, selection, root, manifest, 0) if
