@@ -34,7 +34,7 @@ module AcceptanceKit
       kit = Validation.revision(options.kit_revision, "Acceptance Kit revision")
       suite = manifest.fetch("suite").fetch("repository")
       Inputs.new(
-        suite: suite, number: number, base: options.base, head: options.head,
+        suite: suite, number: number.to_i, base: options.base, head: options.head,
         kit: kit, manifest: manifest_path(root, options.manifest),
         format: git_format(root), change_id: options.change_id,
         change_url: options.change_url,
