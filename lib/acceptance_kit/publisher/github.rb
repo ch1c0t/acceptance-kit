@@ -28,7 +28,6 @@ module AcceptanceKit
       artifact_urls(repository, number, artifacts, names)
     end
 
-
     def create_comment(repository, number, body)
       request("repos/#{repository}/issues/#{number}/comments",
               method: "POST", body: body)
@@ -57,6 +56,7 @@ module AcceptanceKit
         urls[name] = url
       end
     end
+
     def numeric_run_id(run_id)
       Integer(run_id.to_s, 10)
     rescue ArgumentError
