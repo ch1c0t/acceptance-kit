@@ -102,7 +102,7 @@ module AcceptanceKit
       return comment_url(existing) if existing
 
       body = @renderer.render_archive(
-        data, head: @head, marker: archive_marker,
+        head: @head, marker: archive_marker,
         reproducer: File.read(path), reproducer_sha256: digest
       )
       return unless body
