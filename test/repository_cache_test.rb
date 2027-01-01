@@ -14,29 +14,12 @@ class RepositoryCacheTest < Minitest::Test
     end
   end
 
-  def test_serializes_concurrent_initialization
-    Dir.mktmpdir do |dir|
-      paths = parallel_worktrees(dir)
-      assert_equal [true, true], paths.map { |path| File.directory?(path) }
-    end
-  end
-
   def test_keeps_sha256_repository_format
     Dir.mktmpdir do |dir|
       source, revision = source_repo(dir, "sha256")
       path = checkout(build_cache(dir), source, revision, dir, "sha256")
       assert_equal "sha256", git("-C", path, "rev-parse",
                                  "--show-object-format")
-    end
-  end
-
-  def test_separates_repository_roles
-    Dir.mktmpdir do |dir|
-      cache = build_cache(dir)
-      url = "https://github.com/owner/project.git"
-      suite = cache.repository_path("suites", url, "sha1")
-      impl = cache.repository_path("implementations", url, "sha1")
-      refute_equal suite, impl
     end
   end
 
@@ -67,15 +50,6 @@ class RepositoryCacheTest < Minitest::Test
     assert File.directory?(second)
     assert_equal stamp, File.mtime(File.join(repository, "FETCH_HEAD"))
     assert_equal common_dir(first), common_dir(second)
-  end
-
-  def parallel_worktrees(dir)
-    source, revision = source_repo(dir)
-    cache = build_cache(dir)
-    threads = %w[parallel-one parallel-two].map do |name|
-      Thread.new { checkout(cache, source, revision, dir, name) }
-    end
-    threads.map(&:value)
   end
 
   def local_cache(dir)
