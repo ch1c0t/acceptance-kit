@@ -49,10 +49,10 @@ module AcceptanceKit
     end
 
     def command_finished(label:, exit_code:, duration_ms:)
+      message = "#{label} finished (exit #{exit_code}, #{duration_ms} ms)"
       event(
-        "command.finished", "#{label} finished (exit #{exit_code}, " \
-        "#{duration_ms} ms)", label: label, exit_code: exit_code,
-        duration_ms: duration_ms
+        "command.finished", message, label: label,
+        exit_code: exit_code, duration_ms: duration_ms
       )
     end
 

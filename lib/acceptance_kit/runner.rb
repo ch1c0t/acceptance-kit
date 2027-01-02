@@ -77,13 +77,17 @@ module AcceptanceKit
       result = Command.capture(
         args, cwd: root, progress: @progress, label: label
       )
-      record = CommandLog::Record.new(
+      CommandLog.append(setup_record(root, work, args, label, result),
+                        progress: @progress)
+      raise CommandLog.failure(args, result, progress: @progress) unless
+        result.status.success?
+    end
+
+    def setup_record(root, work, args, label, result)
+      CommandLog::Record.new(
         path: File.join(work, "logs", "setup.log"),
         label: label, args: args, cwd: root, result: result
       )
-      CommandLog.append(record, progress: @progress)
-      raise CommandLog.failure(args, result, progress: @progress) unless
-        result.status.success?
     end
 
     def verify_head(root)

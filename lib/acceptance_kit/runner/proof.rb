@@ -28,8 +28,8 @@ module AcceptanceKit
       ProofVerifier.call(observed, proof.fetch("expected"))
       verified(proof, observed)
       result(proof, "verified", observed, nil)
-    rescue StandardError => error
-      failed_result(proof, observed, error)
+    rescue StandardError => e
+      failed_result(proof, observed, e)
     end
 
     def execute(proof)

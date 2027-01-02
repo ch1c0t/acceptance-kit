@@ -4,6 +4,7 @@ require "open3"
 require "rubygems/version"
 require_relative "workspace"
 require_relative "proof_runner"
+require_relative "repositories"
 
 module AcceptanceKit
   # Checks compatibility, checks out pinned sources, and delegates proof replay.
@@ -17,8 +18,8 @@ module AcceptanceKit
       workspace = ReproductionWorkspace.new
       prepare_progress(workspace)
       replay(workspace)
-    rescue StandardError => error
-      report_error(error)
+    rescue StandardError => e
+      report_error(e)
       raise
     ensure
       print_progress_path(workspace)
@@ -115,29 +116,9 @@ module AcceptanceKit
     end
 
     def checkout_repositories(workspace)
-      cache = RepositoryCache.new(
-        cache_root: workspace.cache_home, state_root: workspace.state_home,
-        progress: @progress
-      )
-      cache.checkout(kit_request(workspace.path))
-      cache.checkout(suite_request(workspace.path))
-    end
-
-    def kit_request(workspace)
-      RepositoryCache::Request.new(
-        role: "kit", url: @config.fetch("kit_url"),
-        revision: @config.fetch("kit_sha"),
-        workspace: workspace, name: "acceptance-kit"
-      )
-    end
-
-    def suite_request(workspace)
-      RepositoryCache::Request.new(
-        role: "suites", url: @config.fetch("suite_url"),
-        revision: @config.fetch("head_sha"),
-        revisions: [@config.fetch("base_sha")],
-        workspace: workspace, name: "acceptance-suite"
-      )
+      ReproductionRepositoryCheckout.new(
+        @config, workspace, @progress
+      ).call
     end
   end
 end

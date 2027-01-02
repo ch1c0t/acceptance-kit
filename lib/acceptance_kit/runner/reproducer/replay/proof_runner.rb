@@ -16,8 +16,8 @@ module AcceptanceKit
 
     def call
       ReproductionProofOutcome.new(@workspace, @progress).call(execute)
-    rescue StandardError => error
-      report_error(error)
+    rescue StandardError => e
+      report_error(e)
       raise
     ensure
       print_log_path

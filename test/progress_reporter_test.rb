@@ -18,14 +18,14 @@ class ProgressReporterTest < Minitest::Test
 
   def assert_event_record(dir)
     path = File.join(dir, "progress.jsonl")
-    output, = capture_io do
+    _output, error = capture_io do
       AcceptanceKit::ProgressReporter.new(log_path: path).event(
         "reproduction.started", "Starting replay", head: "abc"
       )
     end
     event = JSON.parse(File.read(path))
     assert_event_fields(event, path)
-    assert_includes output, "[acceptance-kit] Starting replay"
+    assert_includes error, "[acceptance-kit] Starting replay"
   end
 
   def assert_event_fields(event, path)

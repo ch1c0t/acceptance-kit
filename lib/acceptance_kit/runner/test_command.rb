@@ -23,8 +23,11 @@ module AcceptanceKit
       env = environment(request)
       label = "acceptance tests: #{request.tests.join(", ")}"
       result = Command.capture(
-        args, cwd: request.root, env: env,
-        progress: progress, label: label
+        args,
+        cwd: request.root,
+        env: env,
+        progress: progress,
+        label: label
       )
       append_log(request, args, result, progress)
       result

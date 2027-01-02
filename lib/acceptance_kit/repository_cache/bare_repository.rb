@@ -3,6 +3,7 @@
 require "fileutils"
 require_relative "git"
 require_relative "progress"
+require_relative "integrity"
 
 module AcceptanceKit
   # Serializes Git access to one bare repository and creates worktrees.
@@ -39,9 +40,7 @@ module AcceptanceKit
       return initialize_repository unless cache_exists?
 
       @progress.cache_hit(@path)
-      verify_directory
-      verify_format
-      verify_remote
+      RepositoryCacheIntegrity.new(@path, @url, @format, @git).verify
     end
 
     def cache_exists?
@@ -54,21 +53,6 @@ module AcceptanceKit
         "init", "--bare", "--object-format=#{@format}", @path
       )
       @git.run("remote", "add", "origin", @url)
-    end
-
-    def verify_directory
-      valid = File.directory?(@path) && !File.symlink?(@path)
-      raise Error, "repository cache is not a directory" unless valid
-    end
-
-    def verify_format
-      actual = @git.run("rev-parse", "--show-object-format")
-      raise Error, "cached Git object format differs" unless actual == @format
-    end
-
-    def verify_remote
-      actual = @git.run("remote", "get-url", "origin")
-      raise Error, "cached repository remote differs" unless actual == @url
     end
 
     def fetch_refs(refspecs)

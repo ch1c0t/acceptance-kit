@@ -24,8 +24,8 @@ module AcceptanceKit
       result = stream(args, cwd, env)
       report_finished(progress, label, result, started)
       result
-    rescue StandardError => error
-      report_error(progress, label, error)
+    rescue StandardError => e
+      report_error(progress, label, e)
       raise
     end
 

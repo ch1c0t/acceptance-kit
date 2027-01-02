@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require "json"
+require_relative "evidence"
 
 module AcceptanceKit
   # Classifies replay evidence independently of the child process exit code.
@@ -8,10 +8,11 @@ module AcceptanceKit
     def initialize(workspace, progress)
       @workspace = workspace
       @progress = progress
+      @evidence = ReproductionProofEvidence.new(workspace)
     end
 
     def call(status)
-      proofs = read_proofs
+      proofs = @evidence.read
       return no_proof(status) if proofs.empty?
 
       failures = proofs.reject { |proof| proof["status"] == "verified" }
@@ -98,33 +99,12 @@ module AcceptanceKit
     end
 
     def no_proof_message(code)
-      return ["result.no_proof",
-              "NO RED PROOF EXECUTED: no evidence was produced"] if code.zero?
-
-      ["result.infrastructure_error",
-       "INFRASTRUCTURE ERROR: pinned runner exited without proof evidence"]
-    end
-
-    def read_proofs
-      path = evidence_path
-      return [] unless File.file?(path)
-
-      parse_proofs(File.read(path))
-    end
-
-    def parse_proofs(source)
-      document = JSON.parse(source)
-      valid = document.is_a?(Hash) && document["proofs"].is_a?(Array)
-      raise Error, "proof evidence has an invalid structure" unless valid
-
-      document.fetch("proofs")
-    rescue JSON::ParserError => e
-      raise Error, "proof evidence is invalid JSON: #{e.message}"
-    end
-
-    def evidence_path
-      File.join(@workspace.path, "acceptance-suite", "build",
-                "acceptance.red-evidence.json")
+      if code.zero?
+        ["result.no_proof", "NO RED PROOF EXECUTED: no evidence was produced"]
+      else
+        ["result.infrastructure_error",
+         "INFRASTRUCTURE ERROR: pinned runner exited without proof evidence"]
+      end
     end
 
     def ids(proofs)
