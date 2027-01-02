@@ -37,13 +37,14 @@ Build and install the packaged CLI:
 
 ```sh
 gem build acceptance-kit.gemspec
-gem install ./acceptance-kit-0.2.0.gem
+gem install ./acceptance-kit-0.2.1.gem
 acceptance-kit validate-manifest .acceptance-kit.yml
 ```
 
 The gem has no runtime gem dependencies. Its executable is installed as
 `acceptance-kit`; the checkout's `bin/acceptance-kit` remains available
-for development.
+for development. Use `acceptance-kit --help` (or `-h`) to list commands and
+`acceptance-kit --version` (or `-v`) to print the installed gem version.
 
 ## Develop and lint
 
@@ -130,7 +131,7 @@ Install a compatible gem before running an archived script or replaying a
 bundle:
 
 ```sh
-gem install acceptance-kit -v ">= 0.2.0"
+gem install acceptance-kit -v ">= 0.2.1"
 ```
 
 Set `ACCEPTANCE_KIT_REVISION` to the exact immutable Kit commit used by CI

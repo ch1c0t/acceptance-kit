@@ -8,11 +8,48 @@ require_relative "cli/upgrade"
 module AcceptanceKit
   # Command-line dispatch and shared validation for Acceptance Kit commands.
   module CLI
+    HELP = <<~TEXT
+      Usage: acceptance-kit COMMAND [OPTIONS]
+
+      Commands:
+        validate-manifest PATH   Validate a suite proof manifest.
+        validate-evidence PATH   Validate a RED evidence document.
+        prove                    Run changed-test RED acceptance proofs.
+        reproduce                Replay a downloaded RED proof bundle.
+        publish-red              Publish a validated RED proof comment.
+        upgrade                  Upgrade pinned Kit and Action revisions.
+
+      Options:
+        -h, --help                Show this help.
+        -v, --version             Show the installed gem version.
+    TEXT
+
     module_function
 
     def call(args)
+      return help if help?(args)
+      return version if version?(args)
+
       command, *rest = args
       dispatch(command, rest)
+    end
+
+    def help?(args)
+      %w[--help -h].include?(args.first) && args.size == 1
+    end
+
+    def version?(args)
+      %w[--version -v].include?(args.first) && args.size == 1
+    end
+
+    def help
+      puts HELP
+      0
+    end
+
+    def version
+      puts "acceptance-kit #{VERSION}"
+      0
     end
 
     def dispatch(command, args)
