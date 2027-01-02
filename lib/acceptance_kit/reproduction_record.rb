@@ -7,9 +7,11 @@ require_relative "reproduction_record/validator"
 module AcceptanceKit
   # Validates and optionally replays an immutable GitHub RED record.
   class ReproductionRecord
-    def initialize(url, fetcher: GitHubCommentFetcher.new)
+    def initialize(url, fetcher: GitHubCommentFetcher.new,
+                   replay: Reproducer.method(:replay))
       @locator = ReproductionRecordLocator.new(url).call
       @fetcher = fetcher
+      @replay = replay
     end
 
     def validate
@@ -23,7 +25,7 @@ module AcceptanceKit
       return 0 unless execute
 
       puts "Executing the validated, pinned RED proof."
-      Reproducer.replay(descriptor, proof_id: proof_id)
+      @replay.call(descriptor, proof_id: proof_id)
     end
 
     private
