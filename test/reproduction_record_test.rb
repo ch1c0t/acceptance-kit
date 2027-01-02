@@ -16,20 +16,24 @@ class ReproductionRecordTest < Minitest::Test
 
   def test_requires_explicit_consent_before_replay
     result = nil
-    replay = ->(descriptor, proof_id:) { result = [descriptor, proof_id]; 0 }
-    AcceptanceKit::Reproducer.stub(:replay, replay) do
-      assert_equal 0, record.call(execute: true, proof_id: "proof.one")
+    replay = lambda do |descriptor, proof_id:|
+      result = [descriptor, proof_id]
+      0
     end
+    assert_equal 0, record(replay: replay).call(
+      execute: true, proof_id: "proof.one"
+    )
     assert_equal [@fixture.descriptor, "proof.one"], result
   end
 
   private
 
-  def record
+  def record(replay: nil)
     fetcher = ->(_locator) { @fixture.comment }
+    options = { fetcher: fetcher }
+    options[:replay] = replay if replay
     AcceptanceKit::ReproductionRecord.new(
-      "https://github.com/ch1c0t/example.acceptance/pull/12" \
-      "#issuecomment-1234", fetcher: fetcher
+      "https://github.com/ch1c0t/example.acceptance/pull/12"       "#issuecomment-1234", **options
     )
   end
 end
