@@ -20,6 +20,32 @@ class RunnerFixtureTest < Minitest::Test
     end
   end
 
+  def test_reports_fixture_checkout_and_build_commands
+    Dir.mktmpdir do |dir|
+      source = source_repo(dir)
+      proof = { "id" => "fixture.progress",
+                "known_bad" => target(source, commit(source)) }
+      log = File.join(dir, "progress.jsonl")
+      progress = AcceptanceKit::ProgressReporter.new(log_path: log)
+      cache = build_cache(dir, progress: progress)
+      fixture = AcceptanceKit::Fixture.new(
+        File.join(dir, "work"), repository_cache: cache, progress: progress
+      )
+      capture_io { fixture.build(proof) }
+      events = File.readlines(log).map do |line|
+        JSON.parse(line).fetch("event")
+      end
+
+      assert_includes events, "fixture.started"
+      assert_includes events, "repository.checkout.started"
+      assert_includes events, "repository.cache.miss"
+      assert_includes events, "repository.worktree.finished"
+      assert_includes events, "fixture.ready"
+      assert_equal 3, events.count("command.started")
+      assert_equal 3, events.count("command.finished")
+    end
+  end
+
   def test_checks_out_sha256_known_bad_repositories
     Dir.mktmpdir do |dir|
       binary = build_fixture(dir, "sha256")
@@ -60,10 +86,10 @@ class RunnerFixtureTest < Minitest::Test
     run_fixture(File.join(dir, "work"), proof, build_cache(dir))
   end
 
-  def build_cache(dir)
+  def build_cache(dir, progress: nil)
     AcceptanceKit::RepositoryCache.new(
       cache_root: File.join(dir, "cache"),
-      state_root: File.join(dir, "state")
+      state_root: File.join(dir, "state"), progress: progress
     )
   end
 

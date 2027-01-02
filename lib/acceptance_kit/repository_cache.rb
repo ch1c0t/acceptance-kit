@@ -16,10 +16,11 @@ module AcceptanceKit
 
     attr_reader :state_root
 
-    def initialize(cache_root: nil, state_root: nil)
+    def initialize(cache_root: nil, state_root: nil, progress: nil)
       @repositories_root = repository_root(cache_root)
       @state_root = state_root_path(state_root)
       @paths = RepositoryCachePath.new(@repositories_root)
+      @progress = progress
     end
 
     def checkout(request)
@@ -27,10 +28,21 @@ module AcceptanceKit
       validate(request, format)
       path = worktree_path(request.workspace, request.name)
       repository = repository_path(request.role, request.url, format)
-      BareRepository.new(repository, request.url, format).checkout(
+      @progress&.event(
+        "repository.checkout.started", "Checking out pinned " \
+        "#{request.role} revision",
+        role: request.role, revision: request.revision
+      )
+      BareRepository.new(
+        repository, request.url, format, progress: @progress
+      ).checkout(
         revision: request.revision, revisions: request.revisions || [],
         refspecs: request.refspecs || [],
         expected_refs: request.expected_refs || {}, worktree: path
+      )
+      @progress&.event(
+        "repository.checkout.finished", "Pinned repository checkout ready",
+        role: request.role, revision: request.revision, path: path
       )
       path
     end

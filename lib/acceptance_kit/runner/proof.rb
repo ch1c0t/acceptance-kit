@@ -1,19 +1,28 @@
 # frozen_string_literal: true
 
 module AcceptanceKit
-  # Executes one proof against its pinned fixture and verifies the observed result.
+  # Executes one proof and classifies mismatches separately from setup failures.
   class ProofRun
-    def initialize(root, work, runner, fixtures)
+    def initialize(root, work, runner, fixtures, progress: nil)
       @root = root
       @work = work
       @runner = runner
       @fixtures = fixtures
+      @progress = progress
     end
 
     def call(proof)
+      observed = nil
+      @progress&.event(
+        "proof.started", "Starting proof #{proof.fetch("id")}",
+        proof_id: proof.fetch("id"), tests: proof.fetch("tests")
+      )
       observed = execute(proof)
+      ProofVerifier.call(observed, proof.fetch("expected"))
+      verified(proof, observed)
       result(proof, "verified", observed, nil)
     rescue StandardError => e
+      report_failure(proof, observed, e)
       result(proof, "failed", observed, e.message)
     end
 
@@ -24,15 +33,34 @@ module AcceptanceKit
         root: @root, config: @runner, tests: proof.fetch("tests"),
         artifact: artifact, report: report, log_path: test_log_path(proof)
       )
-      command = TestCommand.call(request)
-      observed = RSpecReport.call(report, command)
-      ProofVerifier.call(observed, proof.fetch("expected"))
-      observed
+      command = TestCommand.call(request, progress: @progress)
+      RSpecReport.call(report, command)
+    end
+
+    def verified(proof, observed)
+      @progress&.event(
+        "proof.verified", "RED behavior verified for #{proof.fetch("id")}",
+        proof_id: proof.fetch("id"), observed: observed
+      )
+    end
+
+    def report_failure(proof, observed, error)
+      if observed
+        @progress&.event(
+          "proof.not_reproduced", "RED expectation did not match " \
+          "#{proof.fetch("id")}", proof_id: proof.fetch("id"),
+          error_class: error.class.name
+        )
+      else
+        @progress&.event(
+          "proof.infrastructure_error", "Proof could not reach verification",
+          proof_id: proof.fetch("id"), error_class: error.class.name
+        )
+      end
     end
 
     def report_path(proof)
-      name = slug(proof)
-      File.join(@work, "reports", "#{name}.rspec.json")
+      File.join(@work, "reports", "#{slug(proof)}.rspec.json")
     end
 
     def test_log_path(proof)

@@ -6,10 +6,11 @@ require_relative "git"
 module AcceptanceKit
   # Serializes Git access to one bare repository and creates worktrees.
   class BareRepository
-    def initialize(path, url, format)
+    def initialize(path, url, format, progress: nil)
       @path = path
       @url = url
       @format = format
+      @progress = progress
       @git = RepositoryCacheGit.new(path)
     end
 
@@ -34,9 +35,18 @@ module AcceptanceKit
     end
 
     def ensure_repository
-      return initialize_repository unless
-        File.exist?(@path) || File.symlink?(@path)
+      unless File.exist?(@path) || File.symlink?(@path)
+        @progress&.event(
+          "repository.cache.miss", "Creating bare repository cache",
+          path: @path
+        )
+        return initialize_repository
+      end
 
+      @progress&.event(
+        "repository.cache.hit", "Reusing cached bare repository",
+        path: @path
+      )
       verify_directory
       verify_format
       verify_remote
@@ -82,7 +92,18 @@ module AcceptanceKit
     end
 
     def fetch_revision(sha)
-      @git.run("fetch", "--no-tags", "origin", sha) unless @git.commit?(sha)
+      if @git.commit?(sha)
+        @progress&.event(
+          "repository.object.hit", "Pinned commit already exists in cache",
+          revision: sha
+        )
+      else
+        @progress&.event(
+          "repository.fetch.started", "Fetching pinned Git commit",
+          revision: sha
+        )
+        @git.run("fetch", "--no-tags", "origin", sha)
+      end
       raise Error, "fetched revision is not a commit: #{sha}" unless
         @git.commit?(sha)
 
@@ -114,7 +135,15 @@ module AcceptanceKit
 
     def add_worktree(path, revision)
       FileUtils.mkdir_p(File.dirname(path))
+      @progress&.event(
+        "repository.worktree.started", "Creating detached pinned worktree",
+        revision: revision, path: path
+      )
       @git.run("worktree", "add", "--detach", path, revision)
+      @progress&.event(
+        "repository.worktree.finished", "Pinned worktree ready",
+        revision: revision, path: path
+      )
     end
   end
 end

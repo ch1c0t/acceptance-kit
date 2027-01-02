@@ -2,6 +2,7 @@
 
 require_relative "acceptance_kit/version"
 require_relative "acceptance_kit/validation"
+require_relative "acceptance_kit/progress_reporter"
 require_relative "acceptance_kit/manifest"
 require_relative "acceptance_kit/evidence"
 require_relative "acceptance_kit/repository_cache"
