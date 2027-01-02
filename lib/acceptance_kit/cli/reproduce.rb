@@ -45,14 +45,13 @@ module AcceptanceKit
       inputs = [values[:directory], values[:record]].compact
       raise Error, "choose exactly one reproduction input" unless inputs.size == 1
       raise Error, "--head requires --record" if values[:head] && !values[:record]
+      raise Error, "--yes is only valid with --record" if
+        values[:execute] && !values[:record]
       return unless values[:record]
 
       ReproductionRecordLocator.new(
         values[:record], head: values[:head]
       ).call
-      return unless values[:execute] && !values[:record]
-
-      raise Error, "--yes is only valid with --record"
     end
   end
 end
