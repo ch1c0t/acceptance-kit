@@ -21,6 +21,7 @@ module AcceptanceKit
 
       Reproduce options:
         --record URL             Read a permanent pull-request comment.
+        --head SHA               Select a record by suite head from its PR.
         --artifact-dir PATH      Read a downloaded evidence bundle.
         --proof ID               Replay only one registered proof.
         --yes                    Execute a validated permanent record.
