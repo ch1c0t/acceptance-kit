@@ -97,7 +97,7 @@ class ReproductionRecordFixture
   end
 
   def comment_url
-    "https://github.com/ch1c0t/example.acceptance/pull/12"       "#issuecomment-1234"
+    "https://github.com/ch1c0t/example.acceptance/pull/12#issuecomment-1234"
   end
 
   def body
@@ -109,8 +109,8 @@ class ReproductionRecordFixture
     [
       "<!-- acceptance-kit-red-proof-head:#{head} -->",
       "## Immutable RED reproduction record",
-      "**Suite head:** `#{head}`",
-      "**Script SHA-256:** `#{Digest::SHA256.hexdigest(@script)}`",
+      "**Suite head:** \x60#{head}\x60",
+      "**Script SHA-256:** \x60#{Digest::SHA256.hexdigest(@script)}\x60",
       "<details>",
       "<summary>Compact Ruby reproduction launcher</summary>"
     ]
