@@ -46,7 +46,8 @@ module AcceptanceKit
     end
 
     def comment_url(id)
-      "https://github.com/#{@locator.repository}/pull/"         "#{@locator.pull_request}#issuecomment-#{id}"
+      base = "https://github.com/#{@locator.repository}/pull/"
+      "#{base}#{@locator.pull_request}#issuecomment-#{id}"
     end
 
     def extract_record
@@ -54,21 +55,45 @@ module AcceptanceKit
       raise Error, "not an immutable RED reproduction record" unless
         body.include?("## Immutable RED reproduction record")
 
-      heads = body.scan(/<!-- acceptance-kit-red-proof-head:([a-f0-9]{40,64}) -->/)
-      labels = body.scan(/**Suite head:** `([a-f0-9]{40,64})`/)
-      digests = body.scan(/**Script SHA-256:** `([a-f0-9]{64})`/)
-      validate_record_body(body, heads, labels, digests)
-      Record.new(body: body, head: heads.first.first,
-                 digest: digests.first.first)
+      head = marker_head(body)
+      labels = field_values(body, "Suite head")
+      digests = field_values(body, "Script SHA-256")
+      validate_record_fields(head, labels, digests)
+      validate_summary(body)
+      Record.new(body: body, head: head, digest: digests.first)
     end
 
-    def validate_record_body(body, heads, labels, digests)
-      valid_fields = heads.one? && labels.one? && digests.one?
-      valid_heads = valid_fields && heads.first == labels.first
+    def marker_head(body)
+      prefix = "<!-- acceptance-kit-red-proof-head:"
+      markers = body.lines.filter_map do |line|
+        line.delete_prefix(prefix).delete_suffix(" -->\n").delete_suffix(" -->") if
+          line.start_with?(prefix)
+      end
       raise Error, "invalid immutable RED reproduction record" unless
-        valid_heads
+        markers.one?
 
-      validate_summary(body)
+      Validation.revision(markers.first, "suite head")
+    end
+
+    def field_values(body, label)
+      prefix = "**#{label}:** `"
+      body.lines.filter_map do |line|
+        next unless line.start_with?(prefix)
+
+        value = line.delete_prefix(prefix).delete_suffix("`\n")
+          .delete_suffix("`")
+        value if valid_field?(label, value)
+      end
+    end
+
+    def valid_field?(label, value)
+      length = label == "Suite head" ? [40, 64] : [64]
+      length.include?(value.length) && value.match?(/\A[0-9a-f]+\z/)
+    end
+
+    def validate_record_fields(head, labels, digests)
+      valid = labels.one? && digests.one? && labels.first == head
+      raise Error, "invalid immutable RED reproduction record" unless valid
     end
 
     def validate_summary(body)
