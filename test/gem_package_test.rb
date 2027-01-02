@@ -65,17 +65,24 @@ class GemPackageTest < Minitest::Test
 
   def verify_global_options(paths)
     executable = File.join(paths[:gem_home], "bin/acceptance-kit")
-    output = run_command(gem_environment(paths), executable, "--version",
-                         chdir: paths[:root])
-    assert_equal "acceptance-kit #{AcceptanceKit::VERSION}\n", output
-    assert_equal output, run_command(
-      gem_environment(paths), executable, "-v", chdir: paths[:root]
-    )
-    help = run_command(
-      gem_environment(paths), executable, "--help", chdir: paths[:root]
-    )
+    verify_installed_version(paths, executable)
+    verify_installed_help(paths, executable)
+  end
+
+  def verify_installed_version(paths, executable)
+    expected = "acceptance-kit #{AcceptanceKit::VERSION}\n"
+    options = %w[--version -v]
+    options.each { |option| assert_equal expected, run_option(paths, executable, option) }
+  end
+
+  def verify_installed_help(paths, executable)
+    help = run_option(paths, executable, "--help")
     assert_includes help, "Usage: acceptance-kit COMMAND [OPTIONS]"
     assert_includes help, "validate-manifest PATH"
+  end
+
+  def run_option(paths, executable, option)
+    run_command(gem_environment(paths), executable, option, chdir: paths[:root])
   end
 
   def installed_path(paths)
