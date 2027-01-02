@@ -79,6 +79,7 @@ class GemPackageTest < Minitest::Test
     help = run_option(paths, executable, "--help")
     assert_includes help, "Usage: acceptance-kit COMMAND [OPTIONS]"
     assert_includes help, "validate-manifest PATH"
+    assert_includes help, "--record URL"
   end
 
   def run_option(paths, executable, option)

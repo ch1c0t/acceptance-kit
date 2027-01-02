@@ -6,9 +6,10 @@ require "rbconfig"
 module AcceptanceKit
   # Runs prove from the pinned Kit checkout and retains combined output.
   class ReproductionProofRunner
-    def initialize(config, workspace)
+    def initialize(config, workspace, proof_id = nil)
       @config = config
       @workspace = workspace
+      @proof_id = proof_id
     end
 
     def call
@@ -53,7 +54,7 @@ module AcceptanceKit
     end
 
     def proof_arguments
-      proof = ENV["ACCEPTANCE_REPRODUCE_PROOF"]
+      proof = @proof_id || ENV["ACCEPTANCE_REPRODUCE_PROOF"]
       proof && !proof.empty? ? ["--proof", proof] : []
     end
 

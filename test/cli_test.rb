@@ -24,6 +24,7 @@ class CLITest < Minitest::Test
     assert_empty error
     assert_includes output, "Usage: acceptance-kit COMMAND [OPTIONS]"
     assert_includes output, "validate-manifest PATH"
+    assert_includes output, "--record URL"
     assert_includes output, "-v, --version"
   end
 

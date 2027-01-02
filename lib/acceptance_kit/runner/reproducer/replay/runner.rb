@@ -8,8 +8,9 @@ require_relative "proof_runner"
 module AcceptanceKit
   # Checks compatibility, checks out pinned sources, and delegates proof replay.
   class ReproductionRunner
-    def initialize(descriptor)
+    def initialize(descriptor, proof_id: nil)
       @config = ReproductionDescriptor.validate(descriptor)
+      @proof_id = proof_id
     end
 
     def call
@@ -17,7 +18,7 @@ module AcceptanceKit
       workspace = ReproductionWorkspace.new
       announce(workspace)
       checkout_repositories(workspace)
-      ReproductionProofRunner.new(@config, workspace).call
+      ReproductionProofRunner.new(@config, workspace, @proof_id).call
     end
 
     private
