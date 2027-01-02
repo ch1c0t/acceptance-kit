@@ -63,7 +63,8 @@ module AcceptanceKit
     def publish_record(path, digest)
       body = @renderer.render_archive(
         head: @head, marker: marker, reproducer: File.read(path),
-        reproducer_sha256: digest
+        reproducer_sha256: digest, repository: @repository,
+        pull_request: @pull_request
       )
       return unless body
 
