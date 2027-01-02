@@ -32,8 +32,9 @@ class ReproductionRecordTest < Minitest::Test
     fetcher = ->(_locator) { @fixture.comment }
     options = { fetcher: fetcher }
     options[:replay] = replay if replay
+    url = "https://github.com/ch1c0t/example.acceptance/pull/12"
     AcceptanceKit::ReproductionRecord.new(
-      "https://github.com/ch1c0t/example.acceptance/pull/12"       "#issuecomment-1234", **options
+      "#{url}#issuecomment-1234", **options
     )
   end
 end
