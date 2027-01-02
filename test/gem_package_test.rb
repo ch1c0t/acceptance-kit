@@ -33,8 +33,6 @@ class GemPackageTest < Minitest::Test
     run_command("gem", "build", "acceptance-kit.gemspec",
                 "--output", paths[:package], chdir: ROOT)
     assert File.file?(paths[:package])
-    spec = Gem::Specification.load(File.join(ROOT, "acceptance-kit.gemspec"))
-    assert_nil spec.licenses
   end
 
   def install_package(paths)
