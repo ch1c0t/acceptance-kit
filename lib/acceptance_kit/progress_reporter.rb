@@ -50,10 +50,7 @@ module AcceptanceKit
 
     def command_finished(label:, exit_code:, duration_ms:)
       message = "#{label} finished (exit #{exit_code}, #{duration_ms} ms)"
-      event(
-        "command.finished", message, label: label,
-        exit_code: exit_code, duration_ms: duration_ms
-      )
+      event("command.finished", message, label: label, exit_code: exit_code, duration_ms: duration_ms)
     end
 
     def redact_argv(argv)

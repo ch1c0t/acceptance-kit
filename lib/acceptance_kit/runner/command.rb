@@ -6,6 +6,7 @@ module AcceptanceKit
   # Runs external commands and captures their output and exit status.
   module Command
     Result = Struct.new(:stdout, :stderr, :status)
+    Streams = Struct.new(:stdout, :stderr)
 
     def self.capture(args, cwd:, env: {}, progress: nil, label: "command")
       return capture_quietly(args, cwd, env) unless progress
@@ -44,20 +45,19 @@ module AcceptanceKit
     end
 
     def self.stream(args, cwd, env)
-      stdout = +""
-      stderr = +""
+      buffers = Streams.new(+"", +"")
       status = nil
       Open3.popen3(env, *args, chdir: cwd) do |input, out, err, wait|
-        status = read_streams(input, out, err, wait, stdout, stderr)
+        status = read_streams(input, out, err, wait, buffers)
       end
-      Result.new(stdout, stderr, status)
+      Result.new(buffers.stdout, buffers.stderr, status)
     end
 
-    def self.read_streams(input, out, err, wait, stdout, stderr)
+    def self.read_streams(input, out, err, wait, buffers)
       input.close
       readers = [
-        Thread.new { forward(out, stdout, $stdout) },
-        Thread.new { forward(err, stderr, $stderr) }
+        Thread.new { forward(out, buffers.stdout, $stdout) },
+        Thread.new { forward(err, buffers.stderr, $stderr) }
       ]
       readers.each(&:value)
       wait.value

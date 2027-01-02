@@ -20,17 +20,20 @@ module AcceptanceKit
 
     def execute(request, progress)
       args = arguments(request)
-      env = environment(request)
-      label = "acceptance tests: #{request.tests.join(", ")}"
-      result = Command.capture(
-        args,
-        cwd: request.root,
-        env: env,
-        progress: progress,
-        label: label
-      )
+      result = run_command(request, progress, args)
       append_log(request, args, result, progress)
       result
+    end
+
+    def run_command(request, progress, args)
+      Command.capture(
+        args, cwd: request.root, env: environment(request),
+        progress: progress, label: command_label(request)
+      )
+    end
+
+    def command_label(request)
+      "acceptance tests: #{request.tests.join(", ")}"
     end
 
     def append_log(request, args, result, progress)
