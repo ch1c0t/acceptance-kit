@@ -33,6 +33,7 @@ module AcceptanceKit
       kit = "https://github.com/ch1c0t/acceptance-kit.git"
       raise Error, "record suite URL is not canonical" unless
         descriptor.fetch("suite_url") == suite
+
       raise Error, "record Kit URL is not canonical" unless
         descriptor.fetch("kit_url") == kit
     end
@@ -41,6 +42,7 @@ module AcceptanceKit
       expected = descriptor.fetch("expected_ruby")
       raise Error, "expected Ruby #{expected}; found #{RUBY_VERSION}" unless
         expected == RUBY_VERSION
+
       minimum = Gem::Version.new(descriptor.fetch("minimum_gem_version"))
       raise Error, "install acceptance-kit >= #{minimum}" if
         Gem::Version.new(VERSION) < minimum
