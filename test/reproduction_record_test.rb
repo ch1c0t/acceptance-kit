@@ -14,6 +14,10 @@ class ReproductionRecordTest < Minitest::Test
     assert_includes output, "Not executed"
   end
 
+  def test_validates_a_permanent_record_by_pr_and_head
+    assert_equal @fixture.descriptor, record_by_head.validate
+  end
+
   def test_requires_explicit_consent_before_replay
     result = nil
     replay = lambda do |descriptor, proof_id:|
@@ -27,6 +31,14 @@ class ReproductionRecordTest < Minitest::Test
   end
 
   private
+
+  def record_by_head
+    fetcher = ->(_locator) { @fixture.comment }
+    url = "https://github.com/ch1c0t/example.acceptance/pull/12"
+    AcceptanceKit::ReproductionRecord.new(
+      url, head: @fixture.descriptor.fetch("head_sha"), fetcher: fetcher
+    )
+  end
 
   def record(replay: nil)
     fetcher = ->(_locator) { @fixture.comment }

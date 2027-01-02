@@ -61,10 +61,11 @@ module AcceptanceKit
     end
 
     def publish_record(path, digest)
-      body = @renderer.render_archive(
-        head: @head, marker: marker, reproducer: File.read(path),
-        reproducer_sha256: digest
+      record = RedCommentRenderer::Archive.new(
+        head: @head, marker: marker, digest: digest,
+        repository: @repository, pull_request: @pull_request
       )
+      body = @renderer.render_archive(record: record, reproducer: File.read(path))
       return unless body
 
       comment_url(@api.create_comment(@repository, @pull_request, body))

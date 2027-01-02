@@ -14,6 +14,21 @@ class ReproductionRecordCLITest < Minitest::Test
     assert options[:execute]
   end
 
+  def test_parses_pr_head_record_selection
+    head = "a" * 40
+    options = AcceptanceKit::CLI.reproduction_options(
+      ["--record", "https://github.com/o/r/pull/2", "--head", head]
+    )
+    assert_equal head, options[:head]
+  end
+
+  def test_rejects_head_without_a_record
+    error = assert_raises(AcceptanceKit::Error) do
+      AcceptanceKit::CLI.reproduction_options(["--head", "a" * 40])
+    end
+    assert_includes error.message, "requires --record"
+  end
+
   def test_rejects_execution_consent_for_artifact_bundles
     error = assert_raises(AcceptanceKit::Error) do
       AcceptanceKit::CLI.reproduction_options(
