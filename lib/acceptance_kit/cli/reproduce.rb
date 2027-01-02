@@ -40,6 +40,7 @@ module AcceptanceKit
 
     def self.validate_reproduction_options(values, args)
       raise Error, "unexpected arguments: #{args.join(" ")}" unless args.empty?
+
       inputs = [values[:directory], values[:record]].compact
       raise Error, "choose exactly one reproduction input" unless inputs.size == 1
       return unless values[:execute] && !values[:record]
