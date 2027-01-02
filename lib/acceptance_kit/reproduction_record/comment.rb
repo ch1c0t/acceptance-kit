@@ -67,7 +67,7 @@ module AcceptanceKit
     end
 
     def marker_head(body)
-      prefix = "##{RECORD_MARKER}"
+      prefix = "<!-- #{RECORD_MARKER}"
       markers = body.lines.filter_map do |line|
         next unless line.start_with?(prefix)
 
