@@ -11,7 +11,6 @@ Gem::Specification.new do |spec|
     and evidence publication for black-box acceptance testing.
   DESCRIPTION
   spec.authors = ["ch1c0t"]
-  spec.licenses = nil
   spec.homepage = "https://github.com/ch1c0t/acceptance-kit"
   spec.metadata = { "source_code_uri" => spec.homepage }
   spec.required_ruby_version = ">= 4.0"
