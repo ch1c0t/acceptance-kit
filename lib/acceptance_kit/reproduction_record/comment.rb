@@ -82,20 +82,28 @@ module AcceptanceKit
       body.lines.filter_map do |line|
         next unless line.start_with?(prefix)
 
-        line.delete_prefix(prefix).delete_suffix("\x60\n")
-          .delete_suffix("\x60")
+        value = line.delete_prefix(prefix)
+        value = value.delete_suffix("\x60\n")
+        value.delete_suffix("\x60")
       end
     end
 
     def validate_record_fields(head, labels, digests)
-      valid = labels.one? && digests.one? && labels.first == head
-      valid &&= valid_field?(labels.first, [40, 64]) if labels.one?
-      valid &&= valid_field?(digests.first, [64]) if digests.one?
-      raise Error, "invalid immutable RED reproduction record" unless valid
+      raise_invalid_record unless labels.one? && digests.one?
+      raise_invalid_record unless labels.first == head
+
+      validate_field(labels.first, [40, 64])
+      validate_field(digests.first, [64])
     end
 
-    def valid_field?(value, lengths)
-      lengths.include?(value.length) && value.match?(/\A[0-9a-f]+\z/)
+    def validate_field(value, lengths)
+      valid = lengths.include?(value.length)
+      valid &&= value.match?(/\A[0-9a-f]+\z/)
+      raise_invalid_record unless valid
+    end
+
+    def raise_invalid_record
+      raise Error, "invalid immutable RED reproduction record"
     end
 
     def validate_summary(body)
@@ -103,7 +111,7 @@ module AcceptanceKit
         "<summary>Compact Ruby reproduction launcher</summary>",
         "<summary>Standalone Ruby reproducer</summary>"
       ]
-      raise Error, "invalid immutable RED reproduction record" unless
+      raise_invalid_record unless
         summaries.any? { |summary| body.include?(summary) }
     end
   end
