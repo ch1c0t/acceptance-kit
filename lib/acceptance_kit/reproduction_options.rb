@@ -59,6 +59,7 @@ module AcceptanceKit
     def validate_selectors(values)
       raise Error, "--head requires --record" if
         values[:head] && !values[:record]
+
       return unless values[:execute] && !values[:record]
 
       raise Error, "--yes is only valid with --record"
