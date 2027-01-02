@@ -25,8 +25,7 @@ module AcceptanceKit
     private
 
     def fetch_comment(locator)
-      response = request(comment_uri(locator))
-      parse_response(response)
+      parse_response(request(comment_uri(locator)))
     end
 
     def find_record(locator)
@@ -51,17 +50,20 @@ module AcceptanceKit
     def comments(locator)
       records = []
       1.upto(MAX_COMMENT_PAGES) do |page|
-        response = request(comments_uri(locator, page))
-        items = parse_response(response)
-        raise Error, "GitHub comments response must be an array" unless
-          items.is_a?(Array)
-
+        items = comments_page(locator, page)
         records.concat(items)
-        break if items.length < PAGE_SIZE
-        raise Error, "too many GitHub comment pages" if
-          page == MAX_COMMENT_PAGES
+        return records if items.length < PAGE_SIZE
       end
-      records
+      raise Error, "too many GitHub comment pages"
+    end
+
+    def comments_page(locator, page)
+      response = request(comments_uri(locator, page))
+      items = parse_response(response)
+      raise Error, "GitHub comments response must be an array" unless
+        items.is_a?(Array)
+
+      items
     end
 
     def comments_uri(locator, page)
@@ -69,9 +71,7 @@ module AcceptanceKit
         "https://api.github.com/repos/#{locator.repository}/issues/" \
         "#{locator.pull_request}/comments"
       )
-      uri.query = URI.encode_www_form(
-        per_page: PAGE_SIZE, page: page
-      )
+      uri.query = URI.encode_www_form(per_page: PAGE_SIZE, page: page)
       uri
     end
 
@@ -87,9 +87,8 @@ module AcceptanceKit
     end
 
     def parse_response(response)
-      unless response.code.to_i == 200
-        raise Error, "GitHub comment lookup failed (HTTP #{response.code})"
-      end
+      raise Error, "GitHub comment lookup failed (HTTP #{response.code})" unless
+        response.code.to_i == 200
 
       JSON.parse(response.body)
     rescue JSON::ParserError => e
@@ -109,7 +108,8 @@ module AcceptanceKit
     def perform_request(uri, request)
       @http.start(
         uri.host, uri.port, use_ssl: true,
-        open_timeout: 10, read_timeout: 30
+        open_timeout: 10,
+        read_timeout: 30
       ) { |http| http.request(request) }
     end
   end
