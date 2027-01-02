@@ -9,8 +9,8 @@ class ReproductionRecordFetcherTest < Minitest::Test
     comment = AcceptanceKit::GitHubCommentFetcher.new(http: http).call(locator)
     assert_equal 1234, comment.fetch("id")
     assert_equal "/repos/ch1c0t/example.acceptance/issues/comments/1234",
-                 http.request.path
-    assert_equal "application/vnd.github+json", http.request["Accept"]
+                 http.last_request.path
+    assert_equal "application/vnd.github+json", http.last_request["Accept"]
   end
 
   def test_rejects_missing_comments
