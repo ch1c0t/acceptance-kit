@@ -42,10 +42,25 @@ class PublisherArchiveTest < Minitest::Test
     archive = find_comment(api, "Immutable RED reproduction record")
     refute_nil archive
     assert_script_digest(archive)
-    assert_includes archive.fetch("body"), "puts &quot;reproduce&quot;"
+    archive_body = archive.fetch("body")
+    assert_includes archive_body, "puts &quot;reproduce&quot;"
+    assert_includes archive_body,
+                    "acceptance-kit reproduce --record https://github.com/#{@repository}/pull/12 --head #{@head}"
+    assert_includes archive_body, "--head #{@head} --yes"
     summary = find_comment(api, "Acceptance test RED proof")
-    assert_includes summary.fetch("body"), "Permanent per-head"
-    assert_includes summary.fetch("body"), @head
+    summary_body = summary.fetch("body")
+    permalink = "https://github.com/#{@repository}/pull/12#issuecomment-7"
+    assert_includes summary_body, "Permanent per-head"
+    assert_includes summary_body, @head
+    assert_includes summary_body,
+                    "acceptance-kit reproduce --record #{permalink}"
+    assert_includes summary_body,
+                    "acceptance-kit reproduce --record #{permalink} --yes"
+    assert_includes summary_body,
+                    "gh run download 123 --repo #{@repository} " \
+                    "--name acceptance-kit-red-proof --dir red-proof"
+    assert_includes summary_body,
+                    "acceptance-kit reproduce --artifact-dir red-proof"
   end
 
   def assert_script_digest(archive)
