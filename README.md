@@ -37,7 +37,7 @@ Build and install the packaged CLI:
 
 ```sh
 gem build acceptance-kit.gemspec
-gem install ./acceptance-kit-0.2.3.gem
+gem install ./acceptance-kit-0.2.4.gem
 acceptance-kit validate-manifest .acceptance-kit.yml
 ```
 
@@ -131,7 +131,7 @@ Install a compatible gem before running an archived script or replaying a
 bundle:
 
 ```sh
-gem install acceptance-kit -v ">= 0.2.3"
+gem install acceptance-kit -v ">= 0.2.4"
 ```
 
 Set `ACCEPTANCE_KIT_REVISION` to the exact immutable Kit commit used by CI
@@ -204,7 +204,24 @@ gh run download RUN_ID --name acceptance-kit-red-proof --dir red-proof
 acceptance-kit reproduce --artifact-dir red-proof
 ```
 
-A permanent per-head comment can be checked without executing its content:
+A permanent per-head comment includes two ways to select itself.
+The append-only record uses the pull-request URL and its immutable suite
+head SHA because a comment cannot know its own GitHub comment ID before
+publication:
+
+```sh
+# Find and validate the record without executing it.
+acceptance-kit reproduce \
+  --record https://github.com/OWNER/REPO/pull/NUMBER \
+  --head SUITE_HEAD_SHA
+
+# Execute the independently pinned RED proof.
+acceptance-kit reproduce \
+  --record https://github.com/OWNER/REPO/pull/NUMBER \
+  --head SUITE_HEAD_SHA --yes
+```
+
+The mutable summary comment can use the exact permanent-record permalink:
 
 ```sh
 acceptance-kit reproduce \
@@ -214,8 +231,10 @@ acceptance-kit reproduce \
 Record mode verifies the GitHub Actions author, unchanged comment timestamps,
 comment and pull-request identity, per-head marker, launcher SHA-256,
 canonical launcher template, descriptor, source URLs, and runtime pins.
-It does not run setup or build commands unless execution is explicitly
-authorized with `--yes`:
+The `--head` selector searches the PR's comment pages for exactly one
+GitHub Actions record with the requested immutable suite head. It rejects
+missing or duplicate matches. It does not run setup or build commands unless
+execution is explicitly authorized with `--yes`:
 
 ```sh
 acceptance-kit reproduce \
