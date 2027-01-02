@@ -25,8 +25,7 @@ module AcceptanceKit
 
     def request(locator)
       uri = comment_uri(locator)
-      request = build_request(uri)
-      perform_request(uri, request)
+      perform_request(uri, build_request(uri))
     end
 
     def comment_uri(locator)
@@ -45,8 +44,11 @@ module AcceptanceKit
 
     def perform_request(uri, request)
       @http.start(
-        uri.host, uri.port, use_ssl: true,
-        open_timeout: 10, read_timeout: 30
+        uri.host,
+        uri.port,
+        use_ssl: true,
+        open_timeout: 10,
+        read_timeout: 30
       ) { |http| http.request(request) }
     end
   end
