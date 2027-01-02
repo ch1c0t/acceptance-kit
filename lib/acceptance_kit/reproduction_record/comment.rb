@@ -15,8 +15,8 @@ module AcceptanceKit
       verify_unchanged
       verify_permalink
       extract_record
-    rescue KeyError => error
-      raise Error, "incomplete GitHub comment: #{error.key}"
+    rescue KeyError => e
+      raise Error, "incomplete GitHub comment: #{e.key}"
     end
 
     private
@@ -37,6 +37,7 @@ module AcceptanceKit
       id = Validation.integer(@comment.fetch("id"), "comment ID", minimum: 1)
       raise Error, "comment ID differs from permalink" unless
         id == @locator.comment_id
+
       path = "/repos/#{@locator.repository}/issues/#{@locator.pull_request}"
       raise Error, "comment belongs to another pull request" unless
         @comment.fetch("issue_url") == "https://api.github.com#{path}"
@@ -45,31 +46,38 @@ module AcceptanceKit
     end
 
     def comment_url(id)
-      "https://github.com/#{@locator.repository}/pull/" \
-        "#{@locator.pull_request}#issuecomment-#{id}"
+      "https://github.com/#{@locator.repository}/pull/"         "#{@locator.pull_request}#issuecomment-#{id}"
     end
 
     def extract_record
       body = Validation.string(@comment.fetch("body"), "comment body")
       raise Error, "not an immutable RED reproduction record" unless
         body.include?("## Immutable RED reproduction record")
+
       heads = body.scan(/<!-- acceptance-kit-red-proof-head:([a-f0-9]{40,64}) -->/)
-      labels = body.scan(/\*\*Suite head:\*\* \x60([a-f0-9]{40,64})\x60/)
-      digests = body.scan(/\*\*Script SHA-256:\*\* \x60([a-f0-9]{64})\x60/)
+      labels = body.scan(/**Suite head:** `([a-f0-9]{40,64})`/)
+      digests = body.scan(/**Script SHA-256:** `([a-f0-9]{64})`/)
       validate_record_body(body, heads, labels, digests)
       Record.new(body: body, head: heads.first.first,
                  digest: digests.first.first)
     end
 
     def validate_record_body(body, heads, labels, digests)
+      valid_fields = heads.one? && labels.one? && digests.one?
+      valid_heads = valid_fields && heads.first == labels.first
+      raise Error, "invalid immutable RED reproduction record" unless
+        valid_heads
+
+      validate_summary(body)
+    end
+
+    def validate_summary(body)
       summaries = [
         "<summary>Compact Ruby reproduction launcher</summary>",
         "<summary>Standalone Ruby reproducer</summary>"
       ]
-      valid = heads.size == 1 && labels.size == 1 && digests.size == 1
-      valid &&= heads.first == labels.first if heads.size == 1 && labels.size == 1
-      valid &&= summaries.any? { |summary| body.include?(summary) }
-      raise Error, "invalid immutable RED reproduction record" unless valid
+      raise Error, "invalid immutable RED reproduction record" unless
+        summaries.any? { |summary| body.include?(summary) }
     end
   end
 end
