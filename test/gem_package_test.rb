@@ -14,6 +14,7 @@ class GemPackageTest < Minitest::Test
       install_package(paths)
       verify_installed_files(paths)
       verify_installed_command(paths)
+      verify_global_options(paths)
     end
   end
 
@@ -32,6 +33,8 @@ class GemPackageTest < Minitest::Test
     run_command("gem", "build", "acceptance-kit.gemspec",
                 "--output", paths[:package], chdir: ROOT)
     assert File.file?(paths[:package])
+    spec = Gem::Specification.load(File.join(ROOT, "acceptance-kit.gemspec"))
+    assert_nil spec.licenses
   end
 
   def install_package(paths)
@@ -60,6 +63,21 @@ class GemPackageTest < Minitest::Test
       "validate-manifest", ".acceptance-kit.yml", chdir: paths[:suite]
     )
     assert_includes output, "VALID: .acceptance-kit.yml"
+  end
+
+  def verify_global_options(paths)
+    executable = File.join(paths[:gem_home], "bin/acceptance-kit")
+    output = run_command(gem_environment(paths), executable, "--version",
+                         chdir: paths[:root])
+    assert_equal "acceptance-kit #{AcceptanceKit::VERSION}\n", output
+    assert_equal output, run_command(
+      gem_environment(paths), executable, "-v", chdir: paths[:root]
+    )
+    help = run_command(
+      gem_environment(paths), executable, "--help", chdir: paths[:root]
+    )
+    assert_includes help, "Usage: acceptance-kit COMMAND [OPTIONS]"
+    assert_includes help, "validate-manifest PATH"
   end
 
   def installed_path(paths)
