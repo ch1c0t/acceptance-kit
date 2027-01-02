@@ -35,9 +35,8 @@ module AcceptanceKit
 
     def verify_permalink
       id = Validation.integer(@comment.fetch("id"), "comment ID", minimum: 1)
-      if @locator.comment_id && id != @locator.comment_id
-        raise Error, "comment ID differs from permalink"
-      end
+      raise Error, "comment ID differs from permalink" if
+        @locator.comment_id && id != @locator.comment_id
 
       path = "/repos/#{@locator.repository}/issues/#{@locator.pull_request}"
       raise Error, "comment belongs to another pull request" unless
@@ -81,6 +80,7 @@ module AcceptanceKit
 
     def validate_selected_head(head)
       return unless @locator.head_sha
+
       raise Error, "suite head differs from selected record" unless
         head == @locator.head_sha
     end
