@@ -76,56 +76,6 @@ module AcceptanceKit
       [
         "Replay and compare the complete CI evidence bundle:", "",
         "~~~sh",
-        "gh run download #{run_id} --repo #{repository} " \\
-        "--name #{@artifact_name} --dir red-proof",
-        "acceptance-kit reproduce --artifact-dir red-proof",
-        "~~~", ""
-      ]
-    end
-
-    private
-
-    def install_command
-      "gem install acceptance-kit -v \">= #{VERSION}\""
-    end
-
-    def archive_intro(url, head)
-      [
-        "", "### Reproduce this permanent record", "",
-        "Install a compatible Acceptance Kit:", "",
-        "~~~sh", install_command, "~~~", "",
-        "Verify the record without executing it:", "",
-        "~~~sh", record_command(url, head), "~~~", ""
-      ]
-    end
-
-    def archive_execution(url, head)
-      [
-        "Execute the independently pinned RED proof:", "",
-        "~~~sh", "#{record_command(url, head)} --yes", "~~~", "",
-        "<details>", "<summary>Compact Ruby reproduction launcher</summary>", ""
-      ]
-    end
-
-    def record_command(url, head)
-      "acceptance-kit reproduce --record #{url} --head #{head}"
-    end
-
-    def record_commands(url)
-      [
-        "Verify the permanent record without executing it:", "",
-        "~~~sh", install_command,
-        "acceptance-kit reproduce --record #{url}", "~~~", "",
-        "Replay the pinned RED proof:", "",
-        "~~~sh",
-        "acceptance-kit reproduce --record #{url} --yes", "~~~", ""
-      ]
-    end
-
-    def bundle_commands(repository, run_id)
-      [
-        "Replay and compare the complete CI evidence bundle:", "",
-        "~~~sh",
         "gh run download #{run_id} --repo #{repository} " \
         "--name #{@artifact_name} --dir red-proof",
         "acceptance-kit reproduce --artifact-dir red-proof",
