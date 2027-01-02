@@ -20,17 +20,18 @@ module AcceptanceKit
     end
 
     def self.replay_record(values)
-      ReproductionRecord.new(values[:record]).call(
-        execute: values[:execute], proof_id: values[:proof]
-      )
+      ReproductionRecord.new(
+        values[:record], head: values[:head]
+      ).call(execute: values[:execute], proof_id: values[:proof])
     end
 
     def self.reproduction_options(args)
-      values = { proof: nil, execute: false }
+      values = { proof: nil, execute: false, head: nil }
       OptionParser.new do |opts|
         opts.banner = "usage: acceptance-kit reproduce (--record URL | --artifact-dir PATH)"
         opts.on("--artifact-dir PATH") { |value| values[:directory] = value }
         opts.on("--record URL") { |value| values[:record] = value }
+        opts.on("--head SHA") { |value| values[:head] = value }
         opts.on("--proof ID") { |value| values[:proof] = value }
         opts.on("--yes") { values[:execute] = true }
       end.parse!(args)
@@ -43,6 +44,12 @@ module AcceptanceKit
 
       inputs = [values[:directory], values[:record]].compact
       raise Error, "choose exactly one reproduction input" unless inputs.size == 1
+      raise Error, "--head requires --record" if values[:head] && !values[:record]
+      return unless values[:record]
+
+      ReproductionRecordLocator.new(
+        values[:record], head: values[:head]
+      ).call
       return unless values[:execute] && !values[:record]
 
       raise Error, "--yes is only valid with --record"
