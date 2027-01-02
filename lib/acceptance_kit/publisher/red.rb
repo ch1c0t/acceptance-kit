@@ -36,17 +36,24 @@ module AcceptanceKit
     end
 
     def initialize_helpers(request)
+      initialize_renderer(request)
+      @matcher = RedCommentMatcher.new(marker: @marker)
+      initialize_archive
+    end
+
+    def initialize_renderer(request)
       @renderer = RedCommentRenderer.new(
         marker: @marker, report: request.report,
         artifact_name: @artifact_name
       )
-      @matcher = RedCommentMatcher.new(marker: @marker)
-      @archive = RedArchivePublisher.new(
-        RedArchivePublisher::Request.new(
-          api: @api, repository: @repository, pull_request: @pull_request,
-          head: @head, evidence: @evidence, renderer: @renderer
-        )
+    end
+
+    def initialize_archive
+      archive_request = RedArchivePublisher::Request.new(
+        api: @api, repository: @repository, pull_request: @pull_request,
+        head: @head, evidence: @evidence, renderer: @renderer
       )
+      @archive = RedArchivePublisher.new(archive_request)
     end
 
     def call
