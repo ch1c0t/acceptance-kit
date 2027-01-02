@@ -35,7 +35,10 @@ module AcceptanceKit
     end
 
     def initialize_helpers(request)
-      @renderer = RedCommentRenderer.new(marker: @marker, report: request.report)
+      @renderer = RedCommentRenderer.new(
+        marker: @marker, report: request.report,
+        artifact_name: @artifact_name
+      )
       @matcher = RedCommentMatcher.new(marker: @marker)
       @archive = RedArchivePublisher.new(
         RedArchivePublisher::Request.new(
@@ -103,7 +106,7 @@ module AcceptanceKit
         head: @head,
         reproducer_url: urls[RedCommentRenderer::REPRODUCER_ARTIFACT_NAME],
         bundle_url: urls[@artifact_name],
-        archive_url: archive_url, artifact_name: @artifact_name
+        archive_url: archive_url
       )
     end
 
