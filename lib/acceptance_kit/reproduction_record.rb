@@ -7,9 +7,9 @@ require_relative "reproduction_record/validator"
 module AcceptanceKit
   # Validates and optionally replays an immutable GitHub RED record.
   class ReproductionRecord
-    def initialize(url, fetcher: GitHubCommentFetcher.new,
+    def initialize(url, head: nil, fetcher: GitHubCommentFetcher.new,
                    replay: Reproducer.method(:replay))
-      @locator = ReproductionRecordLocator.new(url).call
+      @locator = ReproductionRecordLocator.new(url, head: head).call
       @fetcher = fetcher
       @replay = replay
     end
