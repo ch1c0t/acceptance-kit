@@ -49,8 +49,10 @@ class ReproductionRecordFixture
   end
 
   def build_descriptor
-    descriptor_identity.merge(descriptor_revisions)
-      .merge(descriptor_sources).merge(descriptor_change)
+    descriptor_identity
+      .merge(descriptor_revisions)
+      .merge(descriptor_sources)
+      .merge(descriptor_change)
   end
 
   def descriptor_identity
