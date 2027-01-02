@@ -16,35 +16,54 @@ module AcceptanceKit
     end
 
     def render(data, head:, reproducer_url: nil, bundle_url: nil,
-               archive_url: nil)
+               archive_url: nil, artifact_name: nil)
       run = data.fetch("run")
       lines = header(data, run, head)
-      lines.concat(
-        reproduction_links(reproducer_url, bundle_url, archive_url)
-      )
+      lines.concat(reproduction_links(
+        reproducer_url, bundle_url, archive_url
+      ))
+      lines.concat(reproduction_commands(
+        data, run, archive_url, bundle_url, artifact_name
+      ))
       lines.concat(known_bad_links(data.fetch("proofs")))
       lines.concat(report_section)
       lines.join("\n")
     end
 
-    def render_archive(head:, marker:, reproducer:,
-                       reproducer_sha256:)
+    def render_archive(head:, marker:, reproducer:, reproducer_sha256:,
+                       repository:, pull_request:)
       escaped = CGI.escapeHTML(reproducer)
       return if escaped.bytesize > ARCHIVE_SCRIPT_LIMIT
 
-      lines = archive_header(marker, head, reproducer_sha256)
+      lines = archive_header(
+        marker, head, reproducer_sha256, repository, pull_request
+      )
       lines.concat(["<pre>#{escaped}</pre>", "", "</details>", ""])
       lines.join("\n")
     end
 
-    def archive_header(marker, head, digest)
+    def archive_header(marker, head, digest, repository, pull_request)
+      url = "https://github.com/#{repository}/pull/#{pull_request}"
       [
         marker, "## Immutable RED reproduction record", "",
         "**Suite head:** `#{head}`", "",
         "**Script SHA-256:** `#{digest}`", "",
         "Extract the script and verify its digest before execution.",
         "The script still requires its pinned Git sources.",
-        "", "<details>", "<summary>Compact Ruby reproduction launcher</summary>", ""
+        "", "### Reproduce this permanent record", "",
+        "Install a compatible Acceptance Kit:", "",
+        "~~~sh",
+        "gem install acceptance-kit -v \">= #{VERSION}\"",
+        "~~~", "",
+        "Verify the record without executing it:", "",
+        "~~~sh",
+        "acceptance-kit reproduce --record #{url} --head #{head}",
+        "~~~", "",
+        "Execute the independently pinned RED proof:", "",
+        "~~~sh",
+        "acceptance-kit reproduce --record #{url} --head #{head} --yes",
+        "~~~", "", "<details>",
+        "<summary>Compact Ruby reproduction launcher</summary>", ""
       ]
     end
 
@@ -59,6 +78,43 @@ module AcceptanceKit
       return [] if links.empty?
 
       ["", "### Reproduce", *links, ""]
+    end
+
+    def reproduction_commands(data, run, archive_url, bundle_url, artifact_name)
+      commands = []
+      if archive_url
+        commands.concat(record_commands(archive_url))
+      end
+      if bundle_url
+        commands.concat(bundle_commands(
+          data.fetch("suite").fetch("repository"),
+          run.fetch("id"), artifact_name
+        ))
+      end
+      commands
+    end
+
+    def record_commands(archive_url)
+      [
+        "Verify the permanent record without executing it:", "",
+        "~~~sh", "gem install acceptance-kit -v \">= #{VERSION}\"",
+        "acceptance-kit reproduce --record #{archive_url}", "~~~", "",
+        "Replay the pinned RED proof:", "",
+        "~~~sh",
+        "acceptance-kit reproduce --record #{archive_url} --yes",
+        "~~~", ""
+      ]
+    end
+
+    def bundle_commands(repository, run_id, artifact_name)
+      [
+        "Replay and compare the complete CI evidence bundle:", "",
+        "~~~sh",
+        "gh run download #{run_id} --repo #{repository} " \
+        "--name #{artifact_name} --dir red-proof",
+        "acceptance-kit reproduce --artifact-dir red-proof",
+        "~~~", ""
+      ]
     end
 
     def header(data, run, head)
