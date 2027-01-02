@@ -12,18 +12,24 @@ module AcceptanceKit
     end
 
     def call(proof)
-      observed = nil
+      report_started(proof)
+      execute_and_verify(proof)
+    end
+
+    def report_started(proof)
       @progress&.event(
         "proof.started", "Starting proof #{proof.fetch("id")}",
         proof_id: proof.fetch("id"), tests: proof.fetch("tests")
       )
+    end
+
+    def execute_and_verify(proof)
       observed = execute(proof)
       ProofVerifier.call(observed, proof.fetch("expected"))
       verified(proof, observed)
       result(proof, "verified", observed, nil)
-    rescue StandardError => e
-      report_failure(proof, observed, e)
-      result(proof, "failed", observed, e.message)
+    rescue StandardError => error
+      failed_result(proof, observed, error)
     end
 
     def execute(proof)
@@ -44,19 +50,30 @@ module AcceptanceKit
       )
     end
 
+    def failed_result(proof, observed, error)
+      report_failure(proof, observed, error)
+      result(proof, "failed", observed, error.message)
+    end
+
     def report_failure(proof, observed, error)
-      if observed
-        @progress&.event(
-          "proof.not_reproduced", "RED expectation did not match " \
-          "#{proof.fetch("id")}", proof_id: proof.fetch("id"),
-          error_class: error.class.name
-        )
-      else
-        @progress&.event(
-          "proof.infrastructure_error", "Proof could not reach verification",
-          proof_id: proof.fetch("id"), error_class: error.class.name
-        )
-      end
+      return report_not_reproduced(proof, error) if observed
+
+      report_infrastructure_error(proof, error)
+    end
+
+    def report_not_reproduced(proof, error)
+      @progress&.event(
+        "proof.not_reproduced", "RED expectation did not match " \
+        "#{proof.fetch("id")}",
+        proof_id: proof.fetch("id"), error_class: error.class.name
+      )
+    end
+
+    def report_infrastructure_error(proof, error)
+      @progress&.event(
+        "proof.infrastructure_error", "Proof could not reach verification",
+        proof_id: proof.fetch("id"), error_class: error.class.name
+      )
     end
 
     def report_path(proof)

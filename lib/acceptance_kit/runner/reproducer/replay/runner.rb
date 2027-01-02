@@ -15,6 +15,18 @@ module AcceptanceKit
 
     def call
       workspace = ReproductionWorkspace.new
+      prepare_progress(workspace)
+      replay(workspace)
+    rescue StandardError => error
+      report_error(error)
+      raise
+    ensure
+      print_progress_path(workspace)
+    end
+
+    private
+
+    def prepare_progress(workspace)
       @progress = ProgressReporter.new(
         log_path: File.join(workspace.path, "progress.jsonl")
       )
@@ -23,9 +35,16 @@ module AcceptanceKit
         expected_ruby: @config.fetch("expected_ruby"),
         minimum_gem_version: @config.fetch("minimum_gem_version")
       )
+    end
+
+    def replay(workspace)
       git_version = verify_runtime
       announce(workspace, git_version)
       checkout_repositories(workspace)
+      run_proof(workspace)
+    end
+
+    def run_proof(workspace)
       status = ReproductionProofRunner.new(
         @config, workspace, @proof_id, progress: @progress
       ).call
@@ -34,19 +53,22 @@ module AcceptanceKit
         exit_code: status
       )
       status
-    rescue StandardError => e
+    end
+
+    def report_error(error)
       @progress&.event(
         "reproduction.infrastructure_error",
         "Replay stopped before a verified result",
-        error_class: e.class.name
+        error_class: error.class.name
       )
-      raise
-    ensure
-      path = File.join(workspace.path, "progress.jsonl") if workspace
-      puts "Progress events: #{path}" if path && File.file?(path)
     end
 
-    private
+    def print_progress_path(workspace)
+      return unless workspace
+
+      path = File.join(workspace.path, "progress.jsonl")
+      puts "Progress events: #{path}" if File.file?(path)
+    end
 
     def verify_runtime
       expected = @config.fetch("expected_ruby")
@@ -68,6 +90,11 @@ module AcceptanceKit
     end
 
     def announce(workspace, git_version)
+      report_reproduction(workspace, git_version)
+      print_reproduction(workspace)
+    end
+
+    def report_reproduction(workspace, git_version)
       @progress.event(
         "reproduction.started", "Starting pinned RED reproduction",
         ruby_version: RUBY_VERSION, acceptance_kit_version: VERSION,
@@ -78,6 +105,9 @@ module AcceptanceKit
         suite_head: @config.fetch("head_sha"),
         kit_revision: @config.fetch("kit_sha")
       )
+    end
+
+    def print_reproduction(workspace)
       puts "Reproduction workspace: #{workspace.path}"
       puts "Repository cache: #{File.join(workspace.cache_home, "repositories")}"
       puts "Pinned Acceptance Kit: #{@config.fetch("kit_sha")}"

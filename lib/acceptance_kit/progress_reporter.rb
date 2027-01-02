@@ -57,24 +57,30 @@ module AcceptanceKit
     end
 
     def redact_argv(argv)
-      hidden = false
-      argv.map do |value|
-        argument = value.to_s
-        if hidden
-          hidden = false
-          "[REDACTED]"
-        elsif SECRET_SWITCH.match?(argument)
-          hidden = true
-          argument
-        elsif SECRET_ASSIGNMENT.match?(argument)
-          "#{argument.split("=", 2).first}=[REDACTED]"
-        else
-          argument
-        end
-      end
+      redact_arguments(argv.map(&:to_s))
     end
 
     private
+
+    def redact_arguments(arguments)
+      hidden = false
+      arguments.map do |argument|
+        value = redact_argument(argument, hidden)
+        hidden = !hidden && SECRET_SWITCH.match?(argument)
+        value
+      end
+    end
+
+    def redact_argument(argument, hidden)
+      return "[REDACTED]" if hidden
+      return assignment_value(argument) if SECRET_ASSIGNMENT.match?(argument)
+
+      argument
+    end
+
+    def assignment_value(argument)
+      "#{argument.split("=", 2).first}=[REDACTED]"
+    end
 
     def write(entry)
       FileUtils.mkdir_p(File.dirname(@log_path))

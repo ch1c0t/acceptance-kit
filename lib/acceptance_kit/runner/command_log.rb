@@ -8,14 +8,20 @@ module AcceptanceKit
   module CommandLog
     module_function
 
-    def run(path, label, args, cwd:, env: {}, progress: nil)
+    Record = Struct.new(
+      :path, :label, :args, :cwd, :result, keyword_init: true
+    )
+
+    def run(path, label, args, cwd:, progress: nil)
       result = Command.capture(
-        args, cwd: cwd, env: env, progress: progress, label: label
+        args, cwd: cwd, progress: progress, label: label
       )
-      append(path, label, args, cwd, result, progress: progress)
-      unless result.status.success?
-        raise failure(args, result, progress: progress)
-      end
+      record = Record.new(
+        path: path, label: label, args: args, cwd: cwd, result: result
+      )
+      append(record, progress: progress)
+      raise failure(args, result, progress: progress) unless
+        result.status.success?
 
       result
     end
@@ -27,20 +33,20 @@ module AcceptanceKit
       end
     end
 
-    def append(path, label, args, cwd, result, progress: nil)
-      FileUtils.mkdir_p(File.dirname(path))
-      File.open(path, "a") do |file|
-        file.puts JSON.generate(entry(label, args, cwd, result, progress))
-        output(file, "stdout", result.stdout)
-        output(file, "stderr", result.stderr)
+    def append(record, progress: nil)
+      FileUtils.mkdir_p(File.dirname(record.path))
+      File.open(record.path, "a") do |file|
+        file.puts JSON.generate(entry(record, progress))
+        output(file, "stdout", record.result.stdout)
+        output(file, "stderr", record.result.stderr)
         file.puts
       end
     end
 
-    def entry(label, args, cwd, result, progress)
-      argv = progress ? progress.redact_argv(args) : args
-      { "step" => label, "argv" => argv, "cwd" => cwd,
-        "exit_code" => Command.exit_code(result.status) }
+    def entry(record, progress)
+      argv = progress ? progress.redact_argv(record.args) : record.args
+      { "step" => record.label, "argv" => argv, "cwd" => record.cwd,
+        "exit_code" => Command.exit_code(record.result.status) }
     end
 
     def output(file, stream, value)

@@ -2,6 +2,7 @@
 
 require "fileutils"
 require_relative "git"
+require_relative "progress"
 
 module AcceptanceKit
   # Serializes Git access to one bare repository and creates worktrees.
@@ -10,7 +11,7 @@ module AcceptanceKit
       @path = path
       @url = url
       @format = format
-      @progress = progress
+      @progress = RepositoryCacheProgress.new(progress)
       @git = RepositoryCacheGit.new(path)
     end
 
@@ -35,24 +36,20 @@ module AcceptanceKit
     end
 
     def ensure_repository
-      unless File.exist?(@path) || File.symlink?(@path)
-        @progress&.event(
-          "repository.cache.miss", "Creating bare repository cache",
-          path: @path
-        )
-        return initialize_repository
-      end
+      return initialize_repository unless cache_exists?
 
-      @progress&.event(
-        "repository.cache.hit", "Reusing cached bare repository",
-        path: @path
-      )
+      @progress.cache_hit(@path)
       verify_directory
       verify_format
       verify_remote
     end
 
+    def cache_exists?
+      File.exist?(@path) || File.symlink?(@path)
+    end
+
     def initialize_repository
+      @progress.cache_miss(@path)
       RepositoryCacheGit.new.run(
         "init", "--bare", "--object-format=#{@format}", @path
       )
@@ -92,21 +89,25 @@ module AcceptanceKit
     end
 
     def fetch_revision(sha)
-      if @git.commit?(sha)
-        @progress&.event(
-          "repository.object.hit", "Pinned commit already exists in cache",
-          revision: sha
-        )
-      else
-        @progress&.event(
-          "repository.fetch.started", "Fetching pinned Git commit",
-          revision: sha
-        )
-        @git.run("fetch", "--no-tags", "origin", sha)
-      end
-      raise Error, "fetched revision is not a commit: #{sha}" unless
-        @git.commit?(sha)
+      fetch_commit(sha)
+      verify_commit(sha)
+      pin_revision(sha)
+    end
 
+    def fetch_commit(sha)
+      return @progress.object_hit(sha) if @git.commit?(sha)
+
+      @progress.fetch_started(sha)
+      @git.run("fetch", "--no-tags", "origin", sha)
+    end
+
+    def verify_commit(sha)
+      return if @git.commit?(sha)
+
+      raise Error, "fetched revision is not a commit: #{sha}"
+    end
+
+    def pin_revision(sha)
       @git.run("update-ref", "refs/acceptance-kit/revisions/#{sha}", sha)
     end
 
@@ -135,15 +136,9 @@ module AcceptanceKit
 
     def add_worktree(path, revision)
       FileUtils.mkdir_p(File.dirname(path))
-      @progress&.event(
-        "repository.worktree.started", "Creating detached pinned worktree",
-        revision: revision, path: path
-      )
+      @progress.worktree_started(path, revision)
       @git.run("worktree", "add", "--detach", path, revision)
-      @progress&.event(
-        "repository.worktree.finished", "Pinned worktree ready",
-        revision: revision, path: path
-      )
+      @progress.worktree_finished(path, revision)
     end
   end
 end

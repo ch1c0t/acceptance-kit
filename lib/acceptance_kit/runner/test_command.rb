@@ -15,6 +15,10 @@ module AcceptanceKit
 
     def call(request, progress: nil)
       prepare_report(request.report)
+      execute(request, progress)
+    end
+
+    def execute(request, progress)
       args = arguments(request)
       env = environment(request)
       label = "acceptance tests: #{request.tests.join(", ")}"
@@ -22,13 +26,18 @@ module AcceptanceKit
         args, cwd: request.root, env: env,
         progress: progress, label: label
       )
-      if request.log_path
-        CommandLog.append(
-          request.log_path, "test runner", args, request.root,
-          result, progress: progress
-        )
-      end
+      append_log(request, args, result, progress)
       result
+    end
+
+    def append_log(request, args, result, progress)
+      return unless request.log_path
+
+      record = CommandLog::Record.new(
+        path: request.log_path, label: "test runner", args: args,
+        cwd: request.root, result: result
+      )
+      CommandLog.append(record, progress: progress)
     end
 
     def prepare_report(report)

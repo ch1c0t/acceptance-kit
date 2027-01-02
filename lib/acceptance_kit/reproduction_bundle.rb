@@ -27,18 +27,22 @@ module AcceptanceKit
     def call
       context = validate
       workspace = create_workspace
-      @progress = ProgressReporter.new(
-        log_path: File.join(workspace, "progress.jsonl")
-      )
+      start_progress(context, workspace)
+      replay(context, workspace)
+      0
+    ensure
+      announce_workspace(workspace) if workspace
+    end
+
+    private
+
+    def start_progress(context, workspace)
+      @progress = ProgressReporter.new(log_path: progress_path(workspace))
       @progress.event(
         "bundle.validated", "Validated archived RED evidence and launcher",
         proof_ids: context.proofs.map { |proof| proof.fetch("id") }
       )
-      replay(context, workspace)
-      0
     end
-
-    private
 
     def create_workspace
       root = File.join(@repository_cache.state_root, "reproductions")
@@ -47,18 +51,23 @@ module AcceptanceKit
     end
 
     def replay(context, workspace)
+      @progress.event("bundle.replay.started", "Executing archived launcher")
+      run_script(context, workspace)
+      compare(context, workspace)
+    end
+
+    def run_script(context, workspace)
+      raise Error, "reproduction script failed" unless
+        system(replay_environment(workspace), *script_command(context.script))
+    end
+
+    def replay_environment(workspace)
       env = {
         "ACCEPTANCE_REPRODUCE_DIR" => workspace,
         ProgressReporter::ENVIRONMENT_KEY => progress_path(workspace)
       }
       env["ACCEPTANCE_REPRODUCE_PROOF"] = @proof_id if @proof_id
-      @progress.event("bundle.replay.started", "Executing archived launcher")
-      raise Error, "reproduction script failed" unless
-        system(env, *script_command(context.script))
-
-      compare(context, workspace)
-      puts "Replay workspace: #{workspace}"
-      puts "Progress events: #{progress_path(workspace)}"
+      env
     end
 
     def script_command(script)
@@ -68,10 +77,17 @@ module AcceptanceKit
     end
 
     def compare(context, workspace)
-      path = File.join(workspace, "acceptance-suite", "build",
-                       "acceptance.red-evidence.json")
-      replayed = Evidence.load(path)
+      replayed = Evidence.load(evidence_path(workspace))
       ReproductionComparison.new(context).call(replayed)
+      report_comparison(context)
+    end
+
+    def evidence_path(workspace)
+      File.join(workspace, "acceptance-suite", "build",
+                "acceptance.red-evidence.json")
+    end
+
+    def report_comparison(context)
       ids = context.proofs.map { |proof| proof.fetch("id") }
       @progress.event(
         "bundle.comparison.verified",
@@ -79,6 +95,11 @@ module AcceptanceKit
         proof_ids: ids
       )
       puts "REPRODUCED: #{ids.join(", ")}"
+    end
+
+    def announce_workspace(workspace)
+      puts "Replay workspace: #{workspace}"
+      puts "Progress events: #{progress_path(workspace)}"
     end
 
     def progress_path(workspace)

@@ -12,16 +12,20 @@ module AcceptanceKit
 
     def call(status)
       proofs = read_proofs
-      failures = proofs.reject { |proof| proof["status"] == "verified" }
-      return verified(proofs) if proofs.any? && failures.empty? &&
-                                 status.success?
-      return runner_failed(status, proofs) if proofs.any? && failures.empty?
-      return failed(status, failures) unless failures.empty?
+      return no_proof(status) if proofs.empty?
 
-      no_proof(status)
+      failures = proofs.reject { |proof| proof["status"] == "verified" }
+      classify(status, proofs, failures)
     end
 
     private
+
+    def classify(status, proofs, failures)
+      return verified(proofs) if failures.empty? && status.success?
+      return runner_failed(status, proofs) if failures.empty?
+
+      failed(status, failures)
+    end
 
     def verified(proofs)
       @progress&.event(
@@ -49,13 +53,11 @@ module AcceptanceKit
     end
 
     def report_failures(status, mismatches, infrastructure)
-      if mismatches.any? && infrastructure.any?
-        incomplete(status, mismatches, infrastructure)
-      elsif mismatches.any?
-        not_reproduced(status, mismatches)
-      else
-        infrastructure_error(status, infrastructure)
-      end
+      return incomplete(status, mismatches, infrastructure) if
+        mismatches.any? && infrastructure.any?
+      return not_reproduced(status, mismatches) if mismatches.any?
+
+      infrastructure_error(status, infrastructure)
     end
 
     def incomplete(status, mismatches, infrastructure)
@@ -86,28 +88,43 @@ module AcceptanceKit
 
     def no_proof(status)
       code = exit_code(status)
-      name = code.zero? ? "result.no_proof" : "result.infrastructure_error"
-      message = code.zero? ?
-        "NO RED PROOF EXECUTED: no evidence was produced" :
-        "INFRASTRUCTURE ERROR: pinned runner exited without proof evidence"
-      @progress&.event(name, message, exit_code: code)
+      report_no_proof(code)
       code.zero? ? 1 : code
     end
 
+    def report_no_proof(code)
+      name, message = no_proof_message(code)
+      @progress&.event(name, message, exit_code: code)
+    end
+
+    def no_proof_message(code)
+      return ["result.no_proof",
+              "NO RED PROOF EXECUTED: no evidence was produced"] if code.zero?
+
+      ["result.infrastructure_error",
+       "INFRASTRUCTURE ERROR: pinned runner exited without proof evidence"]
+    end
+
     def read_proofs
-      path = File.join(
-        @workspace.path, "acceptance-suite", "build",
-        "acceptance.red-evidence.json"
-      )
+      path = evidence_path
       return [] unless File.file?(path)
 
-      document = JSON.parse(File.read(path))
+      parse_proofs(File.read(path))
+    end
+
+    def parse_proofs(source)
+      document = JSON.parse(source)
       valid = document.is_a?(Hash) && document["proofs"].is_a?(Array)
       raise Error, "proof evidence has an invalid structure" unless valid
 
       document.fetch("proofs")
     rescue JSON::ParserError => e
       raise Error, "proof evidence is invalid JSON: #{e.message}"
+    end
+
+    def evidence_path
+      File.join(@workspace.path, "acceptance-suite", "build",
+                "acceptance.red-evidence.json")
     end
 
     def ids(proofs)

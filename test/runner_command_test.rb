@@ -24,49 +24,67 @@ class RunnerCommandTest < Minitest::Test
   end
 
   def test_streams_output_and_records_command_metadata
-    Dir.mktmpdir do |dir|
-      path = File.join(dir, "progress.jsonl")
-      reporter = AcceptanceKit::ProgressReporter.new(log_path: path)
-      output, error = capture_io do
-        result = AcceptanceKit::Command.capture(
-          [RbConfig.ruby, "-e", "puts 'stdout'; warn 'stderr'"],
-          cwd: dir, progress: reporter, label: "fixture build"
-        )
-        assert result.status.success?
-      end
-      events = File.readlines(path).map { |line| JSON.parse(line) }
-
-      assert_includes output, "stdout"
-      assert_includes error, "stderr"
-      assert_equal %w[command.started command.finished],
-                   events.map { |event| event.fetch("event") }
-      assert_equal 0, events.last.fetch("exit_code")
-      assert_operator events.last.fetch("duration_ms"), :>=, 0
-      assert_equal File.expand_path(dir), events.first.fetch("cwd")
-    end
+    Dir.mktmpdir { |dir| assert_streamed_command(dir) }
   end
 
   def test_redacts_command_arguments_in_persisted_logs
-    Dir.mktmpdir do |dir|
-      path = File.join(dir, "command.log")
-      progress = AcceptanceKit::ProgressReporter.new(
-        log_path: File.join(dir, "progress.jsonl")
-      )
-      status = Struct.new(:success?, :exitstatus, :termsig).new(true, 0, nil)
-      result = AcceptanceKit::Command::Result.new("", "", status)
-      AcceptanceKit::CommandLog.append(
-        path, "secret command", ["tool", "--token", "hidden", "API_KEY=also-hidden"],
-        dir, result, progress: progress
-      )
-      contents = File.read(path)
-
-      refute_includes contents, "hidden"
-      refute_includes contents, "also-hidden"
-      assert_includes contents, "[REDACTED]"
-    end
+    Dir.mktmpdir { |dir| assert_redacted_command_log(dir) }
   end
 
   private
+
+  def assert_streamed_command(dir)
+    path = File.join(dir, "progress.jsonl")
+    reporter = AcceptanceKit::ProgressReporter.new(log_path: path)
+    output, error = capture_io { run_streamed_command(dir, reporter) }
+    events = read_events(path)
+    assert_includes output, "stdout"
+    assert_includes error, "stderr"
+    assert_command_events(events, dir)
+  end
+
+  def run_streamed_command(dir, reporter)
+    result = AcceptanceKit::Command.capture(
+      [RbConfig.ruby, "-e", "puts 'stdout'; warn 'stderr'"],
+      cwd: dir, progress: reporter, label: "fixture build"
+    )
+    assert result.status.success?
+  end
+
+  def assert_command_events(events, dir)
+    names = events.map { |event| event.fetch("event") }
+    assert_equal %w[command.started command.finished], names
+    assert_equal 0, events.last.fetch("exit_code")
+    assert_operator events.last.fetch("duration_ms"), :>=, 0
+    assert_equal File.expand_path(dir), events.first.fetch("cwd")
+  end
+
+  def read_events(path)
+    File.readlines(path).map { |line| JSON.parse(line) }
+  end
+
+  def assert_redacted_command_log(dir)
+    path = File.join(dir, "command.log")
+    progress = AcceptanceKit::ProgressReporter.new(
+      log_path: File.join(dir, "progress.jsonl")
+    )
+    append_secret_command(path, dir, progress)
+    contents = File.read(path)
+    refute_includes contents, "hidden"
+    refute_includes contents, "also-hidden"
+    assert_includes contents, "[REDACTED]"
+  end
+
+  def append_secret_command(path, dir, progress)
+    status = Struct.new(:success?, :exitstatus, :termsig).new(true, 0, nil)
+    result = AcceptanceKit::Command::Result.new("", "", status)
+    record = AcceptanceKit::CommandLog::Record.new(
+      path: path, label: "secret command",
+      args: ["tool", "--token", "hidden", "API_KEY=also-hidden"],
+      cwd: dir, result: result
+    )
+    AcceptanceKit::CommandLog.append(record, progress: progress)
+  end
 
   def test_request(dir)
     artifact, report, log = command_paths(dir)

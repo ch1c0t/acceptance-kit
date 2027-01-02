@@ -19,21 +19,28 @@ module AcceptanceKit
     end
 
     def self.capture_with_progress(args, cwd, env, progress, label)
-      started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      started = monotonic_time
       progress.command_started(label: label, argv: args, cwd: cwd)
       result = stream(args, cwd, env)
-      duration = elapsed_milliseconds(started)
+      report_finished(progress, label, result, started)
+      result
+    rescue StandardError => error
+      report_error(progress, label, error)
+      raise
+    end
+
+    def self.report_finished(progress, label, result, started)
       progress.command_finished(
         label: label, exit_code: exit_code(result.status),
-        duration_ms: duration
+        duration_ms: elapsed_milliseconds(started)
       )
-      result
-    rescue StandardError => e
+    end
+
+    def self.report_error(progress, label, error)
       progress.event(
         "command.error", "#{label} could not be completed",
-        label: label, error_class: e.class.name
+        label: label, error_class: error.class.name
       )
-      raise
     end
 
     def self.stream(args, cwd, env)
@@ -41,15 +48,19 @@ module AcceptanceKit
       stderr = +""
       status = nil
       Open3.popen3(env, *args, chdir: cwd) do |input, out, err, wait|
-        input.close
-        readers = [
-          Thread.new { forward(out, stdout, $stdout) },
-          Thread.new { forward(err, stderr, $stderr) }
-        ]
-        readers.each(&:value)
-        status = wait.value
+        status = read_streams(input, out, err, wait, stdout, stderr)
       end
       Result.new(stdout, stderr, status)
+    end
+
+    def self.read_streams(input, out, err, wait, stdout, stderr)
+      input.close
+      readers = [
+        Thread.new { forward(out, stdout, $stdout) },
+        Thread.new { forward(err, stderr, $stderr) }
+      ]
+      readers.each(&:value)
+      wait.value
     end
 
     def self.forward(source, buffer, destination)
@@ -60,9 +71,12 @@ module AcceptanceKit
       end
     end
 
+    def self.monotonic_time
+      Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    end
+
     def self.elapsed_milliseconds(started)
-      ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - started) * 1_000)
-        .round
+      ((monotonic_time - started) * 1_000).round
     end
 
     def self.run(args, cwd:, env: {})

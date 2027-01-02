@@ -24,51 +24,64 @@ class ReproductionProofOutcomeTest < Minitest::Test
   end
 
   def test_distinguishes_behavior_mismatch_from_infrastructure_failure
-    Dir.mktmpdir do |dir|
-      proofs = [
-        { "id" => "proof.mismatch", "status" => "failed",
-          "observed" => { "tests_failed" => 0 } },
-        { "id" => "proof.build", "status" => "failed",
-          "error" => "build failed" }
-      ]
-      write_evidence(dir, proofs)
-      result, events = classify(dir, success: false)
-      assert_equal 1, result
-      assert_includes events, "result.incomplete"
-      refute_includes events, "result.red_not_reproduced"
-    end
+    Dir.mktmpdir { |dir| assert_mixed_outcome(dir) }
   end
 
   private
+
+  def assert_mixed_outcome(dir)
+    proofs = [
+      { "id" => "proof.mismatch", "status" => "failed",
+        "observed" => { "tests_failed" => 0 } },
+      { "id" => "proof.build", "status" => "failed", "error" => "build failed" }
+    ]
+    write_evidence(dir, proofs)
+    result, events = classify(dir, success: false)
+    assert_equal 1, result
+    assert_includes events, "result.incomplete"
+    refute_includes events, "result.red_not_reproduced"
+  end
 
   def classify(dir, success:)
     reporter = AcceptanceKit::ProgressReporter.new(
       log_path: File.join(dir, "progress.jsonl")
     )
-    status = Struct.new(:success?, :exitstatus, :termsig).new(
-      success, success ? 0 : 1, nil
-    )
+    result = execute_outcome(dir, reporter, success)
+    [result, read_events(dir)]
+  end
+
+  def execute_outcome(dir, reporter, success)
+    status = process_status(success)
     result = nil
     _output, = capture_io do
       result = AcceptanceKit::ReproductionProofOutcome.new(
         workspace(dir), reporter
       ).call(status)
     end
-    events = File.readlines(File.join(dir, "progress.jsonl")).map do |line|
-      JSON.parse(line).fetch("event")
-    end
-    [result, events]
+    result
+  end
+
+  def process_status(success)
+    Struct.new(:success?, :exitstatus, :termsig).new(
+      success, success ? 0 : 1, nil
+    )
+  end
+
+  def read_events(dir)
+    path = File.join(dir, "progress.jsonl")
+    File.readlines(path).map { |line| JSON.parse(line).fetch("event") }
   end
 
   def workspace(dir)
-    FileUtils.mkdir_p(File.join(dir, "acceptance-suite", "build"))
     Struct.new(:path).new(dir)
   end
 
   def write_evidence(dir, proofs)
-    path = File.join(
-      dir, "acceptance-suite", "build", "acceptance.red-evidence.json"
+    folder = File.join(dir, "acceptance-suite", "build")
+    FileUtils.mkdir_p(folder)
+    File.write(
+      File.join(folder, "acceptance.red-evidence.json"),
+      JSON.generate("proofs" => proofs)
     )
-    File.write(path, JSON.generate("proofs" => proofs))
   end
 end

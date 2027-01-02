@@ -4,6 +4,20 @@ require "fileutils"
 
 # Creates local remotes and revisions for standalone replay integration tests.
 class ReproductionGitRepositories
+  FAKE_KIT = <<~'SCRIPT'
+    require "fileutils"
+    require "json"
+    options = ARGV.drop(1).each_slice(2).to_h
+    root = options.fetch("--root")
+    proof = options.fetch("--proof", "proof.one")
+    FileUtils.mkdir_p(File.join(root, "build"))
+    evidence = { "status" => "verified",
+                 "proofs" => [{ "id" => proof, "status" => "verified" }] }
+    path = File.join(root, "build", "acceptance.red-evidence.json")
+    File.write(path, JSON.generate(evidence))
+    puts "fake prove: " + ARGV.join(" ")
+  SCRIPT
+
   def suite(root)
     work, remote, base, head = source_repository(root, "suite")
     git("--git-dir=#{remote}", "update-ref", "refs/pull/24/head", head)
@@ -42,19 +56,15 @@ class ReproductionGitRepositories
     FileUtils.mkdir_p(File.join(work, "bin"))
     git("init", "--quiet", work)
     configure_git(work)
-    File.write(File.join(work, "bin/acceptance-kit"), <<~SCRIPT)
-      require "fileutils"
-      require "json"
-      options = ARGV.drop(1).each_slice(2).to_h
-      root = options.fetch("--root")
-      proof = options.fetch("--proof", "proof.one")
-      FileUtils.mkdir_p(File.join(root, "build"))
-      evidence = { "status" => "verified",
-                   "proofs" => [{ "id" => proof, "status" => "verified" }] }
-      path = File.join(root, "build", "acceptance.red-evidence.json")
-      File.write(path, JSON.generate(evidence))
-      puts "fake prove: " + ARGV.join(" ")
-    SCRIPT
+    write_fake_kit(work)
+    commit_fake_kit(work)
+  end
+
+  def write_fake_kit(work)
+    File.write(File.join(work, "bin/acceptance-kit"), FAKE_KIT)
+  end
+
+  def commit_fake_kit(work)
     git("-C", work, "add", "bin/acceptance-kit")
     git("-C", work, "commit", "-m", "fake kit")
   end

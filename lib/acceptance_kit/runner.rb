@@ -69,17 +69,21 @@ module AcceptanceKit
 
     def prepare(root, commands, work = File.join(root,
                                                  "build/acceptance-proof-work"))
-      log = File.join(work, "logs", "setup.log")
-      commands.each_with_index do |args, index|
-        label = "suite setup #{index + 1}"
-        result = Command.capture(
-          args, cwd: root, progress: @progress, label: label
-        )
-        CommandLog.append(log, label, args, root, result, progress: @progress)
-        unless result.status.success?
-          raise CommandLog.failure(args, result, progress: @progress)
-        end
-      end
+      commands.each_with_index { |args, index| run_setup(root, work, args, index) }
+    end
+
+    def run_setup(root, work, args, index)
+      label = "suite setup #{index + 1}"
+      result = Command.capture(
+        args, cwd: root, progress: @progress, label: label
+      )
+      record = CommandLog::Record.new(
+        path: File.join(work, "logs", "setup.log"),
+        label: label, args: args, cwd: root, result: result
+      )
+      CommandLog.append(record, progress: @progress)
+      raise CommandLog.failure(args, result, progress: @progress) unless
+        result.status.success?
     end
 
     def verify_head(root)

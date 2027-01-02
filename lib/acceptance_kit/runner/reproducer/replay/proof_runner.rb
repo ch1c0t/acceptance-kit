@@ -15,30 +15,46 @@ module AcceptanceKit
     end
 
     def call
+      ReproductionProofOutcome.new(@workspace, @progress).call(execute)
+    rescue StandardError => error
+      report_error(error)
+      raise
+    ensure
+      print_log_path
+    end
+
+    private
+
+    def execute
       argv = command
-      started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      started = Command.monotonic_time
       @progress&.command_started(
         label: "pinned Acceptance Kit prove", argv: argv, cwd: Dir.pwd
       )
       status = run_command(argv)
+      report_finished(status, started)
+      status
+    end
+
+    def report_finished(status, started)
       @progress&.command_finished(
         label: "pinned Acceptance Kit prove",
         exit_code: Command.exit_code(status),
-        duration_ms: elapsed_milliseconds(started)
+        duration_ms: Command.elapsed_milliseconds(started)
       )
-      ReproductionProofOutcome.new(@workspace, @progress).call(status)
-    rescue StandardError => e
+    end
+
+    def report_error(error)
       @progress&.event(
         "proof_runner.infrastructure_error",
         "Pinned proof runner could not complete",
-        error_class: e.class.name
+        error_class: error.class.name
       )
-      raise
-    ensure
-      puts "Reproduction logs: #{log_path}" if File.file?(log_path)
     end
 
-    private
+    def print_log_path
+      puts "Reproduction logs: #{log_path}" if File.file?(log_path)
+    end
 
     def run_command(argv)
       File.open(log_path, "w") do |file|
@@ -55,11 +71,6 @@ module AcceptanceKit
       file.write(line)
       $stdout.flush
       file.flush
-    end
-
-    def elapsed_milliseconds(started)
-      ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - started) * 1_000)
-        .round
     end
 
     def log_path

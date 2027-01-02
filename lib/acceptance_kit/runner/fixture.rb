@@ -25,28 +25,46 @@ module AcceptanceKit
 
     def build(proof)
       target = proof.fetch("known_bad")
-      name = slug(proof.fetch("id"))
-      log = File.join(@logs, "#{name}.fixture.log")
       key = cache_key(target)
-      if @cache.key?(key)
-        @progress&.event(
-          "fixture.reused", "Reusing known-bad fixture in this run",
-          proof_id: proof.fetch("id"), path: @cache.fetch(key)
-        )
-        return reuse(key, log)
-      end
+      log = fixture_log(proof)
+      return reuse_fixture(proof, key, log) if @cache.key?(key)
 
+      build_fixture(proof, target, key, log)
+    end
+
+    def build_fixture(proof, target, key, log)
+      report_started(proof, target)
+      @cache[key] = create(target, key, log)
+      report_ready(proof, @cache.fetch(key))
+      @cache.fetch(key)
+    end
+
+    def reuse_fixture(proof, key, log)
+      @progress&.event(
+        "fixture.reused", "Reusing known-bad fixture in this run",
+        proof_id: proof.fetch("id"), path: @cache.fetch(key)
+      )
+      reuse(key, log)
+    end
+
+    def report_started(proof, target)
       @progress&.event(
         "fixture.started", "Preparing the pinned known-bad implementation",
         proof_id: proof.fetch("id"), repository: target.fetch("repository"),
         revision: target.fetch("revision")
       )
-      @cache[key] = create(target, key, log)
+    end
+
+    def report_ready(proof, artifact)
       @progress&.event(
         "fixture.ready", "Known-bad fixture is ready",
-        proof_id: proof.fetch("id"), artifact: @cache.fetch(key)
+        proof_id: proof.fetch("id"), artifact: artifact
       )
-      @cache.fetch(key)
+    end
+
+    def fixture_log(proof)
+      name = slug(proof.fetch("id"))
+      File.join(@logs, "#{name}.fixture.log")
     end
 
     def cache_key(target)
