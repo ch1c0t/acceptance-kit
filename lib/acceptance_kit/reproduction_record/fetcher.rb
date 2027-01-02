@@ -107,7 +107,8 @@ module AcceptanceKit
 
     def perform_request(uri, request)
       @http.start(
-        uri.host, uri.port, use_ssl: true,
+        uri.host, uri.port,
+        use_ssl: true,
         open_timeout: 10,
         read_timeout: 30
       ) { |http| http.request(request) }
