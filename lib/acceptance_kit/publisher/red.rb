@@ -4,6 +4,7 @@ require_relative "../evidence"
 require_relative "red_archive_publisher"
 require_relative "red_comment_renderer"
 require_relative "red_comment_matcher"
+require_relative "red_identity"
 
 module AcceptanceKit
   # Publishes validated RED evidence and append-only per-head records.
@@ -69,21 +70,9 @@ module AcceptanceKit
     end
 
     def validate_identity(data)
-      validate_revisions(data)
-      validate_run(data.fetch("run"))
-    end
-
-    def validate_revisions(data)
-      [data.fetch("suite"), data.fetch("change")].each do |item|
-        valid = item.fetch("repository") == @repository &&
-                item.fetch("revision") == @head
-        raise Error, "evidence does not match the requested PR head" unless valid
-      end
-    end
-
-    def validate_run(run)
-      raise Error, "evidence run ID does not match" unless
-        run.fetch("id").to_s == @run_id
+      RedPublisherIdentity.new(
+        repository: @repository, head: @head, run_id: @run_id
+      ).call(data)
     end
 
     def current_head
