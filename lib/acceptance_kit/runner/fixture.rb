@@ -10,12 +10,14 @@ require_relative "command_log"
 module AcceptanceKit
   # Builds pinned implementation fixtures from shared cached repositories.
   class Fixture
-    def initialize(work, repository_cache: RepositoryCache.new)
+    def initialize(work, repository_cache: nil, progress: nil)
       @work = File.join(work, "fixtures")
       @logs = File.join(File.dirname(@work), "logs")
-      @repository_cache = repository_cache
+      @progress = progress
+      @repository_cache = repository_cache ||
+                          RepositoryCache.new(progress: progress)
       @workspace = File.join(
-        repository_cache.state_root, "fixture-worktrees",
+        @repository_cache.state_root, "fixture-worktrees",
         "#{Process.pid}-#{SecureRandom.hex(8)}"
       )
       @cache = {}
@@ -23,12 +25,46 @@ module AcceptanceKit
 
     def build(proof)
       target = proof.fetch("known_bad")
-      name = slug(proof.fetch("id"))
-      log = File.join(@logs, "#{name}.fixture.log")
       key = cache_key(target)
-      return reuse(key, log) if @cache.key?(key)
+      log = fixture_log(proof)
+      return reuse_fixture(proof, key, log) if @cache.key?(key)
 
+      build_fixture(proof, target, key, log)
+    end
+
+    def build_fixture(proof, target, key, log)
+      report_started(proof, target)
       @cache[key] = create(target, key, log)
+      report_ready(proof, @cache.fetch(key))
+      @cache.fetch(key)
+    end
+
+    def reuse_fixture(proof, key, log)
+      @progress&.event(
+        "fixture.reused", "Reusing known-bad fixture in this run",
+        proof_id: proof.fetch("id"), path: @cache.fetch(key)
+      )
+      reuse(key, log)
+    end
+
+    def report_started(proof, target)
+      @progress&.event(
+        "fixture.started", "Preparing the pinned known-bad implementation",
+        proof_id: proof.fetch("id"), repository: target.fetch("repository"),
+        revision: target.fetch("revision")
+      )
+    end
+
+    def report_ready(proof, artifact)
+      @progress&.event(
+        "fixture.ready", "Known-bad fixture is ready",
+        proof_id: proof.fetch("id"), artifact: artifact
+      )
+    end
+
+    def fixture_log(proof)
+      name = slug(proof.fetch("id"))
+      File.join(@logs, "#{name}.fixture.log")
     end
 
     def cache_key(target)
@@ -66,10 +102,12 @@ module AcceptanceKit
 
     def build_commands(target, path, log)
       target.fetch("prepare", []).each_with_index do |args, index|
-        CommandLog.run(log, "prepare #{index + 1}", args, cwd: path)
+        label = "fixture prepare #{index + 1}"
+        CommandLog.run(log, label, args, cwd: path, progress: @progress)
       end
       target.fetch("build").each_with_index do |args, index|
-        CommandLog.run(log, "build #{index + 1}", args, cwd: path)
+        label = "fixture build #{index + 1}"
+        CommandLog.run(log, label, args, cwd: path, progress: @progress)
       end
     end
 

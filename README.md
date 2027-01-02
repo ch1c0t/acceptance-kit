@@ -37,7 +37,7 @@ Build and install the packaged CLI:
 
 ```sh
 gem build acceptance-kit.gemspec
-gem install ./acceptance-kit-0.2.2.gem
+gem install ./acceptance-kit-0.2.3.gem
 acceptance-kit validate-manifest .acceptance-kit.yml
 ```
 
@@ -131,7 +131,7 @@ Install a compatible gem before running an archived script or replaying a
 bundle:
 
 ```sh
-gem install acceptance-kit -v ">= 0.2.2"
+gem install acceptance-kit -v ">= 0.2.3"
 ```
 
 Set `ACCEPTANCE_KIT_REVISION` to the exact immutable Kit commit used by CI
@@ -185,6 +185,8 @@ The runner writes:
   variables.
 - `build/acceptance-proof-work/logs/`: complete fixture, setup, and test
   command output.
+- `progress.jsonl` in each replay workspace: timestamped stage events and
+  redacted command metadata.
 - `build/acceptance-proof-work/reports/`: raw RSpec JSON reports.
 - `build/acceptance-proof-work/diagnostics.json`: index of the diagnostic
   files produced for each proof.
@@ -220,6 +222,30 @@ acceptance-kit reproduce \
   --record https://github.com/OWNER/REPO/pull/NUMBER#issuecomment-COMMENT_ID \
   --yes
 ```
+
+During replay, stage updates and command output are streamed as they happen.
+The runner reports the pinned Ruby, Git, Kit, suite, and workspace; repository
+cache hits and misses; checkout and worktree creation; fixture preparation
+and builds; each test command's working directory, redacted argv, exit status,
+and duration; and the final proof classification. It does not invent
+percentage estimates for work that cannot be measured.
+
+The replay workspace retains two complementary logs:
+
+- `reproduction.log`: combined output from the pinned proof process,
+  including streamed setup, fixture-build, and test output.
+- `progress.jsonl`: timestamped stage and command events, suitable for
+  programmatic inspection. It records credential-redacted argv and is created
+  with owner-only permissions.
+
+The final status distinguishes `RED VERIFIED` (every selected proof matched
+its expected known-bad behavior), `RED NOT REPRODUCED` (the tests ran but
+their observed results differed), `INFRASTRUCTURE ERROR` (setup, checkout,
+build, or report generation stopped verification), and `NO RED PROOF
+EXECUTED` (no proof evidence was produced). A successful child-process exit
+without proof evidence is not reported as a verified RED result. Ordinary
+`acceptance-kit prove` runs remain quiet unless the progress-log environment
+setting is explicitly provided.
 
 Use `--proof PROOF_ID` to replay only one registered proof. The record
 contains no original evidence JSON, so this independently verifies the

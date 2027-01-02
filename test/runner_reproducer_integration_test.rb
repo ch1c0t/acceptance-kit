@@ -66,6 +66,9 @@ class RunnerReproducerIntegrationTest < Minitest::Test
   def replay_environment(cache_home, workspace)
     {
       "ACCEPTANCE_KIT_CACHE_HOME" => cache_home,
+      "ACCEPTANCE_KIT_STATE_HOME" => File.join(
+        File.dirname(cache_home), "state"
+      ),
       "ACCEPTANCE_REPRODUCE_DIR" => workspace,
       "ACCEPTANCE_REPRODUCE_PROOF" => "proof.one",
       "RUBYLIB" => File.expand_path("../lib", __dir__)

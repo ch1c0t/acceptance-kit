@@ -16,22 +16,18 @@ module AcceptanceKit
 
     attr_reader :state_root
 
-    def initialize(cache_root: nil, state_root: nil)
+    def initialize(cache_root: nil, state_root: nil, progress: nil)
       @repositories_root = repository_root(cache_root)
       @state_root = state_root_path(state_root)
       @paths = RepositoryCachePath.new(@repositories_root)
+      @progress = progress
     end
 
     def checkout(request)
       format = object_format(request.revision)
       validate(request, format)
       path = worktree_path(request.workspace, request.name)
-      repository = repository_path(request.role, request.url, format)
-      BareRepository.new(repository, request.url, format).checkout(
-        revision: request.revision, revisions: request.revisions || [],
-        refspecs: request.refspecs || [],
-        expected_refs: request.expected_refs || {}, worktree: path
-      )
+      checkout_repository(request, format, path)
       path
     end
 
@@ -45,6 +41,38 @@ module AcceptanceKit
     end
 
     private
+
+    def checkout_repository(request, format, path)
+      repository = repository_path(request.role, request.url, format)
+      report_checkout_started(request)
+      checkout_bare_repository(repository, request, format, path)
+      report_checkout_finished(request, path)
+    end
+
+    def report_checkout_started(request)
+      @progress&.event(
+        "repository.checkout.started", "Checking out pinned " \
+        "#{request.role} revision",
+        role: request.role, revision: request.revision
+      )
+    end
+
+    def report_checkout_finished(request, path)
+      @progress&.event(
+        "repository.checkout.finished", "Pinned repository checkout ready",
+        role: request.role, revision: request.revision, path: path
+      )
+    end
+
+    def checkout_bare_repository(repository, request, format, path)
+      BareRepository.new(
+        repository, request.url, format, progress: @progress
+      ).checkout(
+        revision: request.revision, revisions: request.revisions || [],
+        refspecs: request.refspecs || [],
+        expected_refs: request.expected_refs || {}, worktree: path
+      )
+    end
 
     def repository_root(value)
       return File.join(File.expand_path(value), "repositories") if value

@@ -19,10 +19,11 @@ require_relative "runner/evidence_builder"
 require_relative "runner/report"
 
 module AcceptanceKit
-  # Coordinates selection, execution, evidence creation, and reporting for acceptance proofs.
+  # Coordinates proof selection, execution, evidence, and reporting.
   class Runner
-    def initialize(options)
+    def initialize(options, progress: ProgressReporter.from_env)
       @options = options
+      @progress = progress
     end
 
     def call
@@ -68,14 +69,25 @@ module AcceptanceKit
 
     def prepare(root, commands, work = File.join(root,
                                                  "build/acceptance-proof-work"))
-      log = File.join(work, "logs", "setup.log")
-      commands.each_with_index do |args, index|
-        result = Command.capture(args, cwd: root)
-        CommandLog.append(log, "setup #{index + 1}", args, root, result)
-        $stdout.write(result.stdout)
-        $stderr.write(result.stderr)
-        raise CommandLog.failure(args, result) unless result.status.success?
-      end
+      commands.each_with_index { |args, index| run_setup(root, work, args, index) }
+    end
+
+    def run_setup(root, work, args, index)
+      label = "suite setup #{index + 1}"
+      result = Command.capture(
+        args, cwd: root, progress: @progress, label: label
+      )
+      CommandLog.append(setup_record(root, work, args, label, result),
+                        progress: @progress)
+      raise CommandLog.failure(args, result, progress: @progress) unless
+        result.status.success?
+    end
+
+    def setup_record(root, work, args, label, result)
+      CommandLog::Record.new(
+        path: File.join(work, "logs", "setup.log"),
+        label: label, args: args, cwd: root, result: result
+      )
     end
 
     def verify_head(root)
@@ -86,9 +98,11 @@ module AcceptanceKit
     end
 
     def execute(root, work, manifest, proofs)
-      fixtures = Fixture.new(work)
+      fixtures = Fixture.new(work, progress: @progress)
       proofs.map do |proof|
-        ProofRun.new(root, work, manifest.fetch("runner"), fixtures).call(proof)
+        ProofRun.new(
+          root, work, manifest.fetch("runner"), fixtures, progress: @progress
+        ).call(proof)
       end
     end
 

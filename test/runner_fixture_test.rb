@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "test_helper"
+require_relative "support/fixture_test_source"
 require "fileutils"
 require "open3"
 require "tmpdir"
@@ -9,23 +10,18 @@ require "tmpdir"
 class RunnerFixtureTest < Minitest::Test
   def test_builds_and_caches_pinned_fixture
     Dir.mktmpdir do |dir|
-      source = source_repo(dir)
-      proof = { "id" => "fixture.one",
-                "known_bad" => target(source, commit(source)) }
-      fixture = AcceptanceKit::Fixture.new(
-        File.join(dir, "work"), repository_cache: build_cache(dir)
-      )
-      binary = fixture.build(proof)
+      source = FixtureTestSource.new(dir)
+      binary = fixture_for(dir).build(source.proof("fixture.one"))
       assert_cached_binary(binary, dir)
     end
   end
 
   def test_checks_out_sha256_known_bad_repositories
     Dir.mktmpdir do |dir|
-      binary = build_fixture(dir, "sha256")
-      root = fixture_root(binary)
-      assert_equal "sha256", git("-C", root, "rev-parse",
-                                 "--show-object-format")
+      source = FixtureTestSource.new(dir, format: "sha256")
+      binary = fixture_for(dir).build(source.proof("fixture.sha256"))
+      assert_equal "sha256", git("-C", fixture_root(binary),
+                                 "rev-parse", "--show-object-format")
     end
   end
 
@@ -37,10 +33,11 @@ class RunnerFixtureTest < Minitest::Test
     end
   end
 
+  private
+
   def build_across_runs(dir)
-    source = source_repo(dir)
-    proof = { "id" => "fixture.shared",
-              "known_bad" => target(source, commit(source)) }
+    source = FixtureTestSource.new(dir)
+    proof = source.proof("fixture.shared")
     cache = build_cache(dir)
     first = run_fixture(File.join(dir, "first"), proof, cache)
     second = run_fixture(File.join(dir, "second"), proof, cache)
@@ -48,16 +45,13 @@ class RunnerFixtureTest < Minitest::Test
   end
 
   def run_fixture(work, proof, cache)
-    AcceptanceKit::Fixture.new(
-      work, repository_cache: cache
-    ).build(proof)
+    AcceptanceKit::Fixture.new(work, repository_cache: cache).build(proof)
   end
 
-  def build_fixture(dir, format)
-    source = source_repo(dir, format: format)
-    proof = { "id" => "fixture.#{format}",
-              "known_bad" => target(source, commit(source)) }
-    run_fixture(File.join(dir, "work"), proof, build_cache(dir))
+  def fixture_for(dir)
+    AcceptanceKit::Fixture.new(
+      File.join(dir, "work"), repository_cache: build_cache(dir)
+    )
   end
 
   def build_cache(dir)
@@ -75,29 +69,6 @@ class RunnerFixtureTest < Minitest::Test
 
   def fixture_root(binary)
     File.dirname(File.dirname(binary))
-  end
-
-  def source_repo(dir, format: "sha1")
-    source = File.join(dir, "source")
-    FileUtils.mkdir_p(source)
-    git("init", "--object-format=#{format}", source)
-    git("-C", source, "config", "user.name", "Fixture")
-    git("-C", source, "config", "user.email", "fixture@example.test")
-    File.write(File.join(source, "marker"), "fixture")
-    git("-C", source, "add", "marker")
-    git("-C", source, "commit", "-m", "fixture")
-    source
-  end
-
-  def commit(source)
-    git("-C", source, "rev-parse", "HEAD")
-  end
-
-  def target(source, revision)
-    { "repository" => "owner/project",
-      "clone_url" => "file://#{source}", "revision" => revision,
-      "build" => [["mkdir", "-p", "out"], ["touch", "out/app"],
-                  ["chmod", "+x", "out/app"]], "artifact" => "out/app" }
   end
 
   def common_dir(path)
