@@ -2,11 +2,13 @@
 
 require "fileutils"
 require_relative "report/formatting"
+require_relative "reproducer/descriptor"
 require_relative "reproducer/metadata_writer"
 require_relative "reproducer/script"
+require_relative "reproducer/replay"
 
 module AcceptanceKit
-  # Writes a standalone script that reproduces a proof with pinned inputs.
+  # Writes compact launchers that replay proofs using the installed Kit.
   module Reproducer
     module_function
 
@@ -29,14 +31,47 @@ module AcceptanceKit
       number = ReportFormatting.pull_request_number(options.change_url)
       return unless number && options.kit_revision
 
-      kit = Validation.revision(options.kit_revision, "Acceptance Kit revision")
-      Inputs.new(
-        suite: manifest.fetch("suite").fetch("repository"), number: number,
-        base: options.base, head: options.head, kit: kit,
-        manifest: options.manifest, format: git_format(root),
-        change_id: options.change_id, change_url: options.change_url,
-        suite_url: nil, kit_url: nil
-      )
+      build_inputs(root, options, manifest, number)
+    end
+
+    def build_inputs(root, options, manifest, number)
+      suite = manifest.fetch("suite").fetch("repository")
+      Inputs.new(**input_values(root, options, suite, number))
+    end
+
+    def input_values(root, options, suite, number)
+      suite_fields(suite, number, options)
+        .merge(revision_fields(root, options))
+        .merge(change_fields(options))
+    end
+
+    def suite_fields(suite, number, options)
+      {
+        suite: suite, number: number.to_i, base: options.base,
+        head: options.head, suite_url: "https://github.com/#{suite}.git"
+      }
+    end
+
+    def revision_fields(root, options)
+      {
+        kit: Validation.revision(options.kit_revision, "Acceptance Kit revision"),
+        manifest: manifest_path(root, options.manifest),
+        format: git_format(root),
+        kit_url: "https://github.com/ch1c0t/acceptance-kit.git"
+      }
+    end
+
+    def change_fields(options)
+      { change_id: options.change_id, change_url: options.change_url }
+    end
+
+    def manifest_path(root, value)
+      path = File.expand_path(value, root)
+      prefix = File.expand_path(root) + File::SEPARATOR
+      raise Error, "manifest must be inside the suite checkout" unless
+        path.start_with?(prefix)
+
+      path.delete_prefix(prefix)
     end
 
     def git_format(root)
@@ -54,37 +89,7 @@ module AcceptanceKit
     end
 
     def render(input)
-      ReproductionScript.render(assignment_values(input))
-    end
-
-    def assignment_values(input)
-      suite_values(input).merge(revision_values(input)).merge(change_values(input))
-    end
-
-    def suite_values(input)
-      {
-        "suite_repository" => input.suite,
-        "suite_url" => input.suite_url ||
-          "https://github.com/#{input.suite}.git",
-        "pull_request_number" => input.number
-      }
-    end
-
-    def revision_values(input)
-      {
-        "base_sha" => input.base,
-        "head_sha" => input.head,
-        "kit_sha" => input.kit,
-        "kit_url" => input.kit_url ||
-          "https://github.com/ch1c0t/acceptance-kit.git",
-        "manifest_path" => input.manifest,
-        "git_object_format" => input.format,
-        "expected_ruby" => RUBY_VERSION
-      }
-    end
-
-    def change_values(input)
-      { "change_id" => input.change_id, "change_url" => input.change_url }
+      ReproductionScript.render(ReproductionDescriptor.build(input))
     end
   end
 end

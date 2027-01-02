@@ -18,7 +18,7 @@ module AcceptanceKit
     end
 
     def self.attributes(input)
-      identity(input).merge(change_fields(input))
+      identity(input).merge(change_fields(input)).merge(replay_fields(input))
     end
 
     def self.identity(input)
@@ -46,6 +46,17 @@ module AcceptanceKit
 
     def self.change_fields(input)
       { "change_id" => input.change_id, "change_url" => input.change_url }
+    end
+
+    def self.replay_fields(input)
+      descriptor = ReproductionDescriptor.build(input)
+      {
+        "replay_protocol" => descriptor.fetch("protocol"),
+        "minimum_gem_version" => descriptor.fetch("minimum_gem_version"),
+        "manifest_path" => descriptor.fetch("manifest_path"),
+        "suite_url" => descriptor.fetch("suite_url"),
+        "kit_url" => descriptor.fetch("kit_url")
+      }
     end
 
     def self.git_format(revision)

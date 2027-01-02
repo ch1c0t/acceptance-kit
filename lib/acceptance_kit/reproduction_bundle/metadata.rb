@@ -3,6 +3,8 @@
 require "digest"
 require "json"
 require "uri"
+require_relative "../runner/reproducer/descriptor"
+require_relative "descriptor_metadata"
 
 module AcceptanceKit
   # Checks the reproduction pins against RED evidence and script bytes.
@@ -23,18 +25,23 @@ module AcceptanceKit
 
     def call
       data = read
-      validate_schema(data)
-      validate_fields(data)
-      validate_formats(data)
-      validate_pins(data)
-      validate_change(data)
-      validate_digest(data)
+      validate_metadata(data)
       data.fetch("pull_request")
     rescue KeyError => e
       raise Error, "missing reproduction metadata field: #{e.key}"
     end
 
     private
+
+    def validate_metadata(data)
+      validate_schema(data)
+      validate_fields(data)
+      validate_formats(data)
+      validate_pins(data)
+      validate_change(data)
+      validate_descriptor(data)
+      validate_digest(data)
+    end
 
     def read
       Validation.object(JSON.parse(File.read(@path)), "reproduction metadata")
@@ -50,10 +57,14 @@ module AcceptanceKit
     def validate_fields(data)
       Validation.repository(data.fetch("suite_repository"), "suite repository")
       Validation.integer(data.fetch("pull_request"), "pull request", minimum: 1)
+      validate_revisions(data)
+      Validation.string(data.fetch("ruby_version"), "Ruby version")
+    end
+
+    def validate_revisions(data)
       %w[base_revision head_revision kit_revision].each do |field|
         Validation.revision(data.fetch(field), field)
       end
-      Validation.string(data.fetch("ruby_version"), "Ruby version")
     end
 
     def validate_formats(data)
@@ -92,6 +103,12 @@ module AcceptanceKit
       raise Error, "change URL does not match reproduction pins" unless valid
     rescue URI::InvalidURIError
       raise Error, "invalid change URL in RED evidence"
+    end
+
+    def validate_descriptor(data)
+      return unless data.key?("replay_protocol")
+
+      ReproductionDescriptorMetadata.new(@script, data).call
     end
 
     def validate_digest(data)
