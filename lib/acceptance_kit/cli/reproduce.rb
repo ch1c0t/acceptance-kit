@@ -42,9 +42,9 @@ module AcceptanceKit
     def self.validate_reproduction_options(values, args)
       raise Error, "unexpected arguments: #{args.join(" ")}" unless args.empty?
 
+      raise Error, "--head requires --record" if values[:head] && !values[:record]
       inputs = [values[:directory], values[:record]].compact
       raise Error, "choose exactly one reproduction input" unless inputs.size == 1
-      raise Error, "--head requires --record" if values[:head] && !values[:record]
       raise Error, "--yes is only valid with --record" if
         values[:execute] && !values[:record]
       return unless values[:record]
