@@ -27,9 +27,7 @@ module AcceptanceKit
                archive_url: nil)
       run = data.fetch("run")
       lines = header(data, run, head)
-      lines.concat(reproduction_links(
-                       reproducer_url, bundle_url, archive_url
-                     ))
+      lines.concat(reproduction_links(reproducer_url, bundle_url, archive_url))
       lines.concat(reproduction_commands(data, run, archive_url, bundle_url))
       lines.concat(known_bad_links(data.fetch("proofs")))
       lines.concat(report_section)
@@ -40,32 +38,9 @@ module AcceptanceKit
       escaped = CGI.escapeHTML(reproducer)
       return if escaped.bytesize > ARCHIVE_SCRIPT_LIMIT
 
-      lines = archive_header(record)
+      lines = @reproduction.archive_header(record)
       lines.concat(["<pre>#{escaped}</pre>", "", "</details>", ""])
       lines.join("\n")
-    end
-
-    def archive_header(record)
-      record_metadata(record) + reproduction_instructions(record)
-    end
-
-    def record_metadata(record)
-      [
-        record.marker, "## Immutable RED reproduction record", "",
-        "**Suite head:** `#{record.head}`", "",
-        "**Script SHA-256:** `#{record.digest}`", "",
-        "Extract the script and verify its digest before execution.",
-        "The script still requires its pinned Git sources."
-      ]
-    end
-
-    def reproduction_instructions(record)
-      lines = @reproduction.archive_commands(
-        repository: record.repository, pull_request: record.pull_request,
-        head: record.head
-      )
-      lines + ["<details>",
-               "<summary>Compact Ruby reproduction launcher</summary>", ""]
     end
 
     def reproduction_links(reproducer_url, bundle_url, archive_url)
