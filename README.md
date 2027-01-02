@@ -43,7 +43,8 @@ acceptance-kit validate-manifest .acceptance-kit.yml
 
 The gem has no runtime gem dependencies. Its executable is installed as
 `acceptance-kit`; the checkout's `bin/acceptance-kit` remains available
-for development.
+for development. Use `acceptance-kit --help` (or `-h`) to list commands and
+`acceptance-kit --version` (or `-v`) to print the installed gem version.
 
 ## Develop and lint
 
