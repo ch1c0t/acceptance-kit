@@ -103,7 +103,7 @@ module AcceptanceKit
         head: @head,
         reproducer_url: urls[RedCommentRenderer::REPRODUCER_ARTIFACT_NAME],
         bundle_url: urls[@artifact_name],
-        archive_url: archive_url
+        archive_url: archive_url, artifact_name: @artifact_name
       )
     end
 
