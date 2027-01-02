@@ -26,10 +26,7 @@ module AcceptanceKit
     end
 
     def run_command(request, progress, args)
-      Command.capture(
-        args, cwd: request.root, env: environment(request),
-        progress: progress, label: command_label(request)
-      )
+      Command.capture(args, cwd: request.root, env: environment(request), progress: progress, label: command_label(request))
     end
 
     def command_label(request)
