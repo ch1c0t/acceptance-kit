@@ -12,9 +12,10 @@ module AcceptanceKit
     end
 
     def call
-      encoded = @record.body.scan(/<pre>(.*?)<\/pre>/m)
+      encoded = @record.body.scan(%r{<pre>(.*?)</pre>}m)
       raise Error, "record must contain one Ruby launcher" unless
         encoded.size == 1
+
       script = CGI.unescapeHTML(encoded.first.first)
       verify_digest(script)
       descriptor = ReproductionDescriptor.validate(
