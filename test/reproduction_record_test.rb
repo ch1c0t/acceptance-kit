@@ -36,8 +36,7 @@ class ReproductionRecordTest < Minitest::Test
     fetcher = ->(_locator) { @fixture.comment }
     url = "https://github.com/ch1c0t/example.acceptance/pull/12"
     AcceptanceKit::ReproductionRecord.new(
-      url, head: @fixture.descriptor.fetch("head_sha"),
-      fetcher: fetcher
+      url, head: @fixture.descriptor.fetch("head_sha"), fetcher: fetcher
     )
   end
 
