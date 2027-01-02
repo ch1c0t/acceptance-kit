@@ -15,9 +15,15 @@ module AcceptanceKit
         validate-manifest PATH   Validate a suite proof manifest.
         validate-evidence PATH   Validate a RED evidence document.
         prove                    Run changed-test RED acceptance proofs.
-        reproduce                Replay a downloaded RED proof bundle.
+        reproduce                Verify or replay a RED proof record or bundle.
         publish-red              Publish a validated RED proof comment.
         upgrade                  Upgrade pinned Kit and Action revisions.
+
+      Reproduce options:
+        --record URL             Read a permanent pull-request comment.
+        --artifact-dir PATH      Read a downloaded evidence bundle.
+        --proof ID               Replay only one registered proof.
+        --yes                    Execute a validated permanent record.
 
       Options:
         -h, --help                Show this help.

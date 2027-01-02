@@ -7,8 +7,8 @@ module AcceptanceKit
   module Reproducer
     module_function
 
-    def replay(descriptor)
-      ReproductionRunner.new(descriptor).call
+    def replay(descriptor, proof_id: nil)
+      ReproductionRunner.new(descriptor, proof_id: proof_id).call
     end
   end
 end

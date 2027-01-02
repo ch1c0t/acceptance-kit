@@ -37,7 +37,7 @@ Build and install the packaged CLI:
 
 ```sh
 gem build acceptance-kit.gemspec
-gem install ./acceptance-kit-0.2.1.gem
+gem install ./acceptance-kit-0.2.2.gem
 acceptance-kit validate-manifest .acceptance-kit.yml
 ```
 
@@ -131,7 +131,7 @@ Install a compatible gem before running an archived script or replaying a
 bundle:
 
 ```sh
-gem install acceptance-kit -v ">= 0.2.1"
+gem install acceptance-kit -v ">= 0.2.2"
 ```
 
 Set `ACCEPTANCE_KIT_REVISION` to the exact immutable Kit commit used by CI
@@ -201,6 +201,30 @@ Download the bundle with GitHub CLI, then validate and replay it:
 gh run download RUN_ID --name acceptance-kit-red-proof --dir red-proof
 acceptance-kit reproduce --artifact-dir red-proof
 ```
+
+A permanent per-head comment can be checked without executing its content:
+
+```sh
+acceptance-kit reproduce \
+  --record https://github.com/OWNER/REPO/pull/NUMBER#issuecomment-COMMENT_ID
+```
+
+Record mode verifies the GitHub Actions author, unchanged comment timestamps,
+comment and pull-request identity, per-head marker, launcher SHA-256,
+canonical launcher template, descriptor, source URLs, and runtime pins.
+It does not run setup or build commands unless execution is explicitly
+authorized with `--yes`:
+
+```sh
+acceptance-kit reproduce \
+  --record https://github.com/OWNER/REPO/pull/NUMBER#issuecomment-COMMENT_ID \
+  --yes
+```
+
+Use `--proof PROOF_ID` to replay only one registered proof. The record
+contains no original evidence JSON, so this independently verifies the
+pinned RED behavior but cannot compare the replay with the original evidence.
+Use the complete evidence bundle when that comparison is required.
 
 Replay one proof without rebuilding the other fixtures by adding its ID:
 
