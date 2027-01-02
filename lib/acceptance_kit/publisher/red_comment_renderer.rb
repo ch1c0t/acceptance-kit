@@ -46,20 +46,26 @@ module AcceptanceKit
     end
 
     def archive_header(record)
-      lines = [
+      record_metadata(record) + reproduction_instructions(record)
+    end
+
+    def record_metadata(record)
+      [
         record.marker, "## Immutable RED reproduction record", "",
         "**Suite head:** `#{record.head}`", "",
         "**Script SHA-256:** `#{record.digest}`", "",
         "Extract the script and verify its digest before execution.",
         "The script still requires its pinned Git sources."
       ]
-      lines.concat(@reproduction.archive_commands(
+    end
+
+    def reproduction_instructions(record)
+      lines = @reproduction.archive_commands(
         repository: record.repository, pull_request: record.pull_request,
         head: record.head
-      ))
-      lines.concat(["<details>", 
-                    "<summary>Compact Ruby reproduction launcher</summary>", ""])
-      lines
+      )
+      lines + ["<details>",
+               "<summary>Compact Ruby reproduction launcher</summary>", ""]
     end
 
     def reproduction_links(reproducer_url, bundle_url, archive_url)
