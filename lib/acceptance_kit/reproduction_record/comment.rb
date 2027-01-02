@@ -41,13 +41,14 @@ module AcceptanceKit
       path = "/repos/#{@locator.repository}/issues/#{@locator.pull_request}"
       raise Error, "comment belongs to another pull request" unless
         @comment.fetch("issue_url") == "https://api.github.com#{path}"
+
       raise Error, "comment permalink differs" unless
         @comment.fetch("html_url") == comment_url(id)
     end
 
     def comment_url(id)
-      base = "https://github.com/#{@locator.repository}/pull/"
-      "#{base}#{@locator.pull_request}#issuecomment-#{id}"
+      "https://github.com/#{@locator.repository}/pull/" \
+        "#{@locator.pull_request}#issuecomment-#{id}"
     end
 
     def extract_record
@@ -66,8 +67,9 @@ module AcceptanceKit
     def marker_head(body)
       prefix = "<!-- acceptance-kit-red-proof-head:"
       markers = body.lines.filter_map do |line|
-        line.delete_prefix(prefix).delete_suffix(" -->\n").delete_suffix(" -->") if
-          line.start_with?(prefix)
+        next unless line.start_with?(prefix)
+
+        line.delete_prefix(prefix).delete_suffix(" -->\n").delete_suffix(" -->")
       end
       raise Error, "invalid immutable RED reproduction record" unless
         markers.one?
@@ -76,24 +78,24 @@ module AcceptanceKit
     end
 
     def field_values(body, label)
-      prefix = "**#{label}:** `"
+      prefix = "**#{label}:** \x60"
       body.lines.filter_map do |line|
         next unless line.start_with?(prefix)
 
-        value = line.delete_prefix(prefix).delete_suffix("`\n")
-          .delete_suffix("`")
-        value if valid_field?(label, value)
+        line.delete_prefix(prefix).delete_suffix("\x60\n")
+          .delete_suffix("\x60")
       end
-    end
-
-    def valid_field?(label, value)
-      length = label == "Suite head" ? [40, 64] : [64]
-      length.include?(value.length) && value.match?(/\A[0-9a-f]+\z/)
     end
 
     def validate_record_fields(head, labels, digests)
       valid = labels.one? && digests.one? && labels.first == head
+      valid &&= valid_field?(labels.first, [40, 64]) if labels.one?
+      valid &&= valid_field?(digests.first, [64]) if digests.one?
       raise Error, "invalid immutable RED reproduction record" unless valid
+    end
+
+    def valid_field?(value, lengths)
+      lengths.include?(value.length) && value.match?(/\A[0-9a-f]+\z/)
     end
 
     def validate_summary(body)
