@@ -8,7 +8,7 @@ require_relative "cli/upgrade"
 module AcceptanceKit
   # Command-line dispatch and shared validation for Acceptance Kit commands.
   module CLI
-    HELP = <<~TEXT.freeze
+    HELP = <<~TEXT
       Usage: acceptance-kit COMMAND [OPTIONS]
 
       Commands:
