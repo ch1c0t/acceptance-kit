@@ -9,15 +9,7 @@ module AcceptanceKit
 
     def archive_commands(repository:, pull_request:, head:)
       url = "https://github.com/#{repository}/pull/#{pull_request}"
-      [
-        "", "### Reproduce this permanent record", "",
-        "Install a compatible Acceptance Kit:", "",
-        "~~~sh", install_command, "~~~", "",
-        "Verify the record without executing it:", "",
-        "~~~sh", record_command(url, head), "~~~", "",
-        "Execute the independently pinned RED proof:", "",
-        "~~~sh", "#{record_command(url, head)} --yes", "~~~", ""
-      ]
+      archive_intro(url, head) + archive_execution(url, head)
     end
 
     def summary_commands(archive_url:, bundle_url:, repository:, run_id:)
@@ -31,6 +23,24 @@ module AcceptanceKit
 
     def install_command
       "gem install acceptance-kit -v \">= #{VERSION}\""
+    end
+
+    def archive_intro(url, head)
+      [
+        "", "### Reproduce this permanent record", "",
+        "Install a compatible Acceptance Kit:", "",
+        "~~~sh", install_command, "~~~", "",
+        "Verify the record without executing it:", "",
+        "~~~sh", record_command(url, head), "~~~", ""
+      ]
+    end
+
+    def archive_execution(url, head)
+      [
+        "Execute the independently pinned RED proof:", "",
+        "~~~sh", "#{record_command(url, head)} --yes", "~~~", "",
+        "<details>", "<summary>Compact Ruby reproduction launcher</summary>", ""
+      ]
     end
 
     def record_command(url, head)
