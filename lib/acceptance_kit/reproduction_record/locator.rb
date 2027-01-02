@@ -15,20 +15,35 @@ module AcceptanceKit
 
     def call
       uri = URI.parse(@url)
+      matches = url_matches(uri)
+      raise Error, "expected a GitHub pull-request comment URL" unless matches
+
+      build_locator(*matches)
+    rescue URI::InvalidURIError => e
+      raise Error, "invalid reproduction record URL: #{e.message}"
+    end
+
+    private
+
+    def url_matches(uri)
+      return unless github_url?(uri)
+
       path = uri.path.match(%r{\A/([^/]+/[^/]+)/pull/([1-9]\d*)\z})
       comment = uri.fragment&.match(/\Aissuecomment-([1-9]\d*)\z/)
-      valid = uri.scheme == "https" && uri.host == "github.com"
-      valid &&= uri.port == 443 && uri.userinfo.nil? && uri.query.nil?
-      raise Error, "expected a GitHub pull-request comment URL" unless
-        valid && path && comment
+      [path, comment] if path && comment
+    end
 
-      Validation.repository(path[1], "record repository")
+    def github_url?(uri)
+      uri.scheme == "https" && uri.host == "github.com" &&
+        uri.port == 443 && uri.userinfo.nil? && uri.query.nil?
+    end
+
+    def build_locator(path, comment)
+      repository = Validation.repository(path[1], "record repository")
       Locator.new(
-        repository: path[1], pull_request: path[2].to_i,
+        repository: repository, pull_request: path[2].to_i,
         comment_id: comment[1].to_i
       )
-    rescue URI::InvalidURIError => error
-      raise Error, "invalid reproduction record URL: #{error.message}"
     end
   end
 end
