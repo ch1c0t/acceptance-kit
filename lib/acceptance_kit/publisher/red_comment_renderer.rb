@@ -28,8 +28,8 @@ module AcceptanceKit
       run = data.fetch("run")
       lines = header(data, run, head)
       lines.concat(reproduction_links(
-        reproducer_url, bundle_url, archive_url
-      ))
+                       reproducer_url, bundle_url, archive_url
+                     ))
       lines.concat(reproduction_commands(data, run, archive_url, bundle_url))
       lines.concat(known_bad_links(data.fetch("proofs")))
       lines.concat(report_section)
@@ -69,16 +69,10 @@ module AcceptanceKit
     end
 
     def reproduction_links(reproducer_url, bundle_url, archive_url)
-      links = []
-      links << "- [Permanent per-head reproduction record](#{archive_url})" if
-        archive_url
-      links << "- [Download compact Ruby reproducer](#{reproducer_url})" if
-        reproducer_url
-      links << "- [Download complete evidence bundle (ZIP)](#{bundle_url})" if
-        bundle_url
-      return [] if links.empty?
-
-      ["", "### Reproduce", *links, ""]
+      @reproduction.links(
+        reproducer_url: reproducer_url,
+        bundle_url: bundle_url, archive_url: archive_url
+      )
     end
 
     def reproduction_commands(data, run, archive_url, bundle_url)
