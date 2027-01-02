@@ -3,7 +3,7 @@
 # Minimal Net::HTTP replacement for comment-fetcher tests.
 class ReproductionRecordFakeHTTP
   Response = Struct.new(:code, :body)
-  attr_reader :request
+  attr_reader :last_request
 
   def initialize(body, code: "200")
     @body = body
@@ -18,7 +18,7 @@ class ReproductionRecordFakeHTTP
   end
 
   def request(value)
-    @request = value
+    @last_request = value
     Response.new(@code, @body)
   end
 end
