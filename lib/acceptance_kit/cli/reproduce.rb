@@ -27,6 +27,12 @@ module AcceptanceKit
 
     def self.reproduction_options(args)
       values = { proof: nil, execute: false, head: nil }
+      parse_reproduction_options(args, values)
+      validate_reproduction_options(values, args)
+      values
+    end
+
+    def self.parse_reproduction_options(args, values)
       OptionParser.new do |opts|
         opts.banner = "usage: acceptance-kit reproduce (--record URL | --artifact-dir PATH)"
         opts.on("--artifact-dir PATH") { |value| values[:directory] = value }
@@ -35,18 +41,28 @@ module AcceptanceKit
         opts.on("--proof ID") { |value| values[:proof] = value }
         opts.on("--yes") { values[:execute] = true }
       end.parse!(args)
-      validate_reproduction_options(values, args)
-      values
     end
 
     def self.validate_reproduction_options(values, args)
+      validate_selector_flags(values)
+      validate_input_count(values)
       raise Error, "unexpected arguments: #{args.join(" ")}" unless args.empty?
+      validate_record_url(values)
+    end
 
+    def self.validate_selector_flags(values)
       raise Error, "--head requires --record" if values[:head] && !values[:record]
-      inputs = [values[:directory], values[:record]].compact
-      raise Error, "choose exactly one reproduction input" unless inputs.size == 1
+
       raise Error, "--yes is only valid with --record" if
         values[:execute] && !values[:record]
+    end
+
+    def self.validate_input_count(values)
+      inputs = [values[:directory], values[:record]].compact
+      raise Error, "choose exactly one reproduction input" unless inputs.size == 1
+    end
+
+    def self.validate_record_url(values)
       return unless values[:record]
 
       ReproductionRecordLocator.new(
