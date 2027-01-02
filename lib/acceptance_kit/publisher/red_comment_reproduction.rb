@@ -12,6 +12,10 @@ module AcceptanceKit
       archive_intro(url, head) + archive_execution(url, head)
     end
 
+    def archive_header(record)
+      archive_metadata(record) + archive_details(record)
+    end
+
     def summary_commands(archive_url:, bundle_url:, repository:, run_id:)
       commands = []
       commands.concat(record_commands(archive_url)) if archive_url
@@ -30,6 +34,25 @@ module AcceptanceKit
     end
 
     private
+
+    def archive_metadata(record)
+      [
+        record.marker, "## Immutable RED reproduction record", "",
+        "**Suite head:** `#{record.head}`", "",
+        "**Script SHA-256:** `#{record.digest}`", "",
+        "Extract the script and verify its digest before execution.",
+        "The script still requires its pinned Git sources."
+      ]
+    end
+
+    def archive_details(record)
+      archive_commands(
+        repository: record.repository,
+        pull_request: record.pull_request, head: record.head
+      ) + [
+        "<details>", "<summary>Compact Ruby reproduction launcher</summary>", ""
+      ]
+    end
 
     def append_link(links, label, url)
       links << "- [#{label}](#{url})" if url
